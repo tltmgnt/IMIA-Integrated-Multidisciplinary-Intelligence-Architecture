@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from imia.research_event_store import (
@@ -86,6 +86,8 @@ def verify_and_record_alr_signed_evidence(
     trusted_key_id: str,
     verifier_commit: str,
     timeout_seconds: float = 30.0,
+    trust_policy_binding: Mapping[str, Any] | None = None,
+    policy_authorization_error: str | None = None,
 ) -> dict[str, Any]:
     """Invoke the Rust verifier and durably record accepted or rejected attempts.
 
@@ -134,7 +136,10 @@ def verify_and_record_alr_signed_evidence(
     partial_stdout = b""
     partial_stderr = b""
 
-    if input_error is None:
+    if policy_authorization_error is not None:
+        failure_class = "TRUST_POLICY_DENIED"
+        failure_detail = str(policy_authorization_error)[:1000]
+    if input_error is None and policy_authorization_error is None:
         command = [str(item) for item in verifier_command]
         command.extend([str(path), trusted_public_key_hex, signature_hex])
         try:
@@ -199,6 +204,7 @@ def verify_and_record_alr_signed_evidence(
         "bundle_path": str(path),
         "bundle_bytes_sha256": _sha256(bundle_bytes) if bundle_bytes is not None else None,
         "signature_sha256": signature_digest,
+        "trust_policy_binding": dict(trust_policy_binding) if trust_policy_binding is not None else None,
         "verifier_commit": verifier_commit,
         "verifier_exit_code": completed.returncode if completed else None,
         "failure_class": failure_class,
@@ -231,3 +237,92 @@ def verify_and_record_alr_signed_evidence(
     if accepted:
         return report
     return report
+
+
+def verify_and_record_alr_evidence_with_trust_policy(
+    *,
+    bundle_path: str | Path,
+    signature_hex: str,
+    trust_policy: Mapping[str, Any],
+    authority_public_key: Any,
+    key_id: str,
+    required_scope: str,
+    verification_time: str,
+    verifier_command: Sequence[str],
+    event_store: ResearchEventStore,
+    session_id: str,
+    verifier_commit: str,
+    timeout_seconds: float = 30.0,
+) -> dict[str, Any]:
+    """Authorize an ALR signer under a verified policy, then durably audit the result.
+
+    Policy-denied attempts are recorded as rejections without invoking the Rust
+    verifier. Accepted policy decisions pass the policy-resolved public key to
+    the Rust verifier. Every event binds the policy ID, generation, digest,
+    scope, key ID/fingerprint, and caller-supplied evaluation time.
+    """
+    import base64
+    from imia.alr_trusted_key_policy import authorize_alr_signer
+
+    authorization = authorize_alr_signer(
+        policy=trust_policy,
+        authority_public_key=authority_public_key,
+        key_id=key_id,
+        required_scope=required_scope,
+        verification_time=verification_time,
+    )
+    binding = {
+        "policy_id": trust_policy.get("policy_id") if isinstance(trust_policy, Mapping) else None,
+        "policy_generation": trust_policy.get("generation") if isinstance(trust_policy, Mapping) else None,
+        "policy_digest_sha256": trust_policy.get("policy_digest_sha256") if isinstance(trust_policy, Mapping) else None,
+        "key_id": key_id,
+        "required_scope": required_scope,
+        "verification_time": verification_time,
+        "authorized": authorization.get("authorized") is True,
+        "key_fingerprint_sha256": authorization.get("key_fingerprint_sha256"),
+    }
+    if authorization.get("authorized") is not True:
+        detail = "; ".join(authorization.get("errors") or ["signer authorization denied"])
+        return verify_and_record_alr_signed_evidence(
+            bundle_path=bundle_path,
+            trusted_public_key_hex="",
+            signature_hex=signature_hex,
+            verifier_command=verifier_command,
+            event_store=event_store,
+            session_id=session_id,
+            trusted_key_id=key_id,
+            verifier_commit=verifier_commit,
+            timeout_seconds=timeout_seconds,
+            trust_policy_binding=binding,
+            policy_authorization_error=detail,
+        )
+    try:
+        raw_key = base64.b64decode(authorization["public_key_base64"], validate=True)
+    except (KeyError, TypeError, ValueError) as exc:
+        detail = f"authorized policy key encoding invalid: {type(exc).__name__}"
+        binding["authorized"] = False
+        return verify_and_record_alr_signed_evidence(
+            bundle_path=bundle_path,
+            trusted_public_key_hex="",
+            signature_hex=signature_hex,
+            verifier_command=verifier_command,
+            event_store=event_store,
+            session_id=session_id,
+            trusted_key_id=key_id,
+            verifier_commit=verifier_commit,
+            timeout_seconds=timeout_seconds,
+            trust_policy_binding=binding,
+            policy_authorization_error=detail,
+        )
+    return verify_and_record_alr_signed_evidence(
+        bundle_path=bundle_path,
+        trusted_public_key_hex=raw_key.hex(),
+        signature_hex=signature_hex,
+        verifier_command=verifier_command,
+        event_store=event_store,
+        session_id=session_id,
+        trusted_key_id=key_id,
+        verifier_commit=verifier_commit,
+        timeout_seconds=timeout_seconds,
+        trust_policy_binding=binding,
+    )
