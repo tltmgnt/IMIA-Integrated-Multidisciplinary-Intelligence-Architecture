@@ -157,3 +157,30 @@ Use precise language. “Implemented” means code was committed. “Tested” m
 ## PR #1187 execution note
 
 For the current journal PR, begin from the live PR head rather than assuming a prior conversation's SHA is current. Specifically inspect the append/reload path, canonical serialization, hash-chain verification, duplicate-run handling, partial-write recovery, file permissions/concurrency assumptions, and all journal regression tests. Treat the CNF handler change as in scope only if its failing CI evidence is still present and demonstrably related to this PR. Preserve the documented boundary: hash chaining is tamper-evident relative to the stored chain, not writer authentication, trusted time, immutable storage, or scientific verification.
+
+## Executable orchestration contract (E9)
+
+The reusable Python coordinator is implemented in `src/imia/tect_pr_repair.py`.
+It accepts seven separately supplied, read-only agent adapters and executes
+their reviews concurrently against one immutable `RepairTask.head_sha`.
+Each adapter must return an `AgentReport` with its assigned role, status,
+source SHA, summary, evidence references, and findings.
+
+The coordinator:
+- rejects role mismatches, invalid statuses, malformed reports, and source-SHA drift;
+- records adapter exceptions without exposing exception messages or secrets;
+- blocks readiness when a role is missing, fails, or provides no evidence reference;
+- produces a deterministic, SHA-256-bound JSON dossier;
+- emits only BLOCKED, REJECT, or READY_FOR_INDEPENDENT_REVIEW;
+- never self-approves, merges, or promotes scientific claims.
+
+The runtime is an orchestration contract, not a bundled model-agent service.
+Real LLM/provider adapters, credential isolation, process/container sandboxing,
+hard cancellation, and GitHub write adapters are not supplied by this module.
+Agent adapters must enforce read-only permissions themselves. The coordinator's
+concurrent thread execution is not a security sandbox and cannot forcibly stop
+a non-cooperative adapter. Do not deploy untrusted adapters in-process.
+
+A focused GitHub Actions workflow validates the orchestration and journal
+contracts. Passing those tests is software-contract evidence only, not proof
+that external model agents are independent, scientifically correct, or safe.
