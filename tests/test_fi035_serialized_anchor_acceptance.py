@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-import threading
-
 import pytest
+import threading
 
 from imia.approval_policy import create_signed_approval_policy_snapshot
 from imia.approval_policy_anchor import (
