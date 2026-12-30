@@ -915,3 +915,12 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - GitHub PR metadata reports mergeable=true. Compare reports 26 ahead / 0 behind after merge commit 86a86db89053fba9d7503caba4e93c30f43b7193.
 - Exact-head regression and catalog/schema validation remain pending. The initial focused pass at 1ed6dfb... covers only the original 9 tests and is stale for current acceptance.
 - Keep PR draft. Inspect completed run jobs and logs before promoting any catalog status.
+
+
+### UEE contract alignment
+
+- Inspected UEE reference repository at commit 28d424b27227635913f6e250a7253e964f73462d: Rust core, JSON Schema, integration contract, architecture, roadmap, and Lean scaffold.
+- Aligned ALR-05 coverage dimension names with UEE: detection, classification, handling, persistence, governance, verification. Recovery remains a cross-cutting handling/recovery eventuality, not a replacement dimension.
+- Catalog distinguishes MAPPED (requirement/control mapping exists) from VERIFIED (requires passing evidence bound to exact source commit). Current catalog has 18/18 mapped and 0/18 verified per dimension; no exact-head pass is inferred.
+- UEE remains a reference contract only in this PR: no runtime dependency on the UEE crate is introduced, and no E001–E160 meanings are invented. Existing ResearchEventStore and TECT-X authorities remain unchanged.
+- Compatibility note: ALR adapter currently accepts 40- or 64-hex Git commit identifiers; UEE v0 schema currently specifies 40-hex identifiers. A versioned adapter compatibility decision remains pending.
