@@ -370,6 +370,8 @@ pub const E14_GRAPH_PATH: &str = "docs/E14_EVENT_DEPENDENCY_GRAPH.json";
 /// Canonical event identity and runtime coverage remain owned by the universal
 /// registry and assurance crate; this command never assigns EV-to-E mappings.
 pub fn e14_taxonomy_audit(root: &Path) -> Result<String, String> {
+    // The canonical registry remains the source of event identity and coverage.
+    let _canonical_audit = catalog_audit(root)?;
     let overlay_bytes = fs::read(root.join(E14_OVERLAY_PATH))
         .map_err(|e| format!("cannot read E14 taxonomy overlay: {e}"))?;
     let overlay: Value = serde_json::from_slice(&overlay_bytes)
