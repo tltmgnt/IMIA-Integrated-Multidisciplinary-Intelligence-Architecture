@@ -8,7 +8,8 @@ pytest.importorskip("cryptography")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from imia.approval_policy import (
-    ApprovalPolicyError, create_signed_approval_policy_snapshot,
+    ApprovalPolicyError,
+    create_signed_approval_policy_snapshot,
     verify_signed_approval_policy_snapshot,
 )
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
