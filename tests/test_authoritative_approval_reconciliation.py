@@ -302,7 +302,10 @@ def test_stale_policy_snapshot_quarantines_before_any_event_store_read(tmp_path,
 
 
 def test_required_policy_version_without_snapshot_quarantines(tmp_path):
-    guard = authenticated_guard(tmp_path)
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "approvals.sqlite3", receipt_signing_key=SIGNING_KEY,
+        receipt_key_id="fi017-test-key",
+    )
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     result = reconcile_authoritative_approval(
         APPROVAL, guard=guard, event_store=store, session_id="session-1",
