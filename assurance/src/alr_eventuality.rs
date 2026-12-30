@@ -161,6 +161,29 @@ pub fn append_alr_verifier_rejection(
         curriculum_reference: None,
         supersedes: None,
     };
+    let rejected = AlrEventualityOccurrence {
+        record_id: format!("{}:rejected", rejection.occurrence_id),
+        local_event_id: local_id,
+        event_type: if known_local_id {
+            format!("{}_REJECTED", rejection.rejection_code)
+        } else {
+            format!("UNKNOWN_EVENT:{}:REJECTED", rejection.local_event_id)
+        },
+        occurred_at: rejection.occurred_at.clone(),
+        source_component: rejection.source_component.clone(),
+        input_digest: Some(rejection.input_digest.clone()),
+        artifact_digests: vec![rejection.diagnostic_digest.clone()],
+        previous_state: Some(LifecycleState::Created),
+        proposed_state: LifecycleState::Invalid,
+        evidence_refs: common_refs,
+        verification_status: VerificationStatus::Failed,
+        severity: Severity::High,
+        recovery_action: "PRESERVE_ORIGINAL;INVESTIGATE;RETRY_AS_NEW_OCCURRENCE".into(),
+        governance_decision: GovernanceDecision::Pending,
+        commit_sha: rejection.commit_sha.clone(),
+        curriculum_reference: None,
+        supersedes: None,
+    };
     let records = vec![
         created.into_event_record()?,
         rejected.into_event_record()?,
