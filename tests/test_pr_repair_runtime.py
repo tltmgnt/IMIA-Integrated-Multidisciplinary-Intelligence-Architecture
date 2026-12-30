@@ -235,3 +235,19 @@ def test_planner_redacts_secret_like_log_and_source_context(monkeypatch):
     assert "inline-secret" not in request_text
     assert "source-secret" not in request_text
     assert "host-only-provider-key" not in request_text
+
+
+
+def test_patch_parser_rejects_executable_and_mode_only_changes():
+    from imia.pr_repair_runtime import _patch_paths
+
+    with pytest.raises(RepairRuntimeError, match="mode changes"):
+        _patch_paths(
+            "diff --git a/src/module.py b/src/module.py\\n"
+            "old mode 100644\\nnew mode 100755\\n"
+        )
+    with pytest.raises(RepairRuntimeError, match="100644"):
+        _patch_paths(
+            "diff --git a/src/new.py b/src/new.py\\n"
+            "new file mode 100755\\n"
+        )
