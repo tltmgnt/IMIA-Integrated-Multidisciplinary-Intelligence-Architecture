@@ -62,6 +62,26 @@ def run_gate(gate_id: str, command: Sequence[str], cwd: Path,
     ), proc.stdout, proc.stderr
 
 
+
+def verify_fixture_output(log_path: Path) -> None:
+    output = log_path.read_text(encoding="utf-8")
+    required = [
+        '"declaration":"IMIA.Assurance.E14Fixture.fixtureAxiom"',
+        '"declaration_is_axiom":true',
+        '"declaration":"IMIA.Assurance.E14Fixture.fixtureTheorem"',
+        '"type":"True"',
+        '"module":"IMIA.Assurance.E14DependencyAuditFixture"',
+        '"source_range"', '"selection_start"', '"transitive_dependencies"',
+        '"axioms":["IMIA.Assurance.E14Fixture.fixtureAxiom"]',
+        '"declaration":"IMIA.Assurance.E14Fixture.fixtureQuantified"',
+        '"declaration":"IMIA.Assurance.E14Fixture.fixtureNoncomputable"',
+        '"type":"Nat"', '"unresolved_dependencies":[]',
+    ]
+    missing = [marker for marker in required if marker not in output]
+    if missing:
+        raise ValueError("fixture exporter output missing required markers: " + ", ".join(missing))
+
+
 def verify_scope(log_path: Path, report_path: Path) -> tuple[bool, str]:
     records, summaries = [], []
     for line in log_path.read_text(encoding="utf-8").splitlines():
@@ -153,7 +173,7 @@ def execute(artifact_dir: Path) -> dict:
         ("rust_taxonomy_audit", ["cargo", "run", "--manifest-path", "tools/imia-engineering-agent/Cargo.toml", "--", "e14-taxonomy-audit", "."], ROOT, ["rust_tests"]),
         ("lean_build", ["lake", "build", "IMIA.DependencyExport", "IMIA.Assurance.E14DependencyAuditFixture"], LEAN_ROOT, ["rust_taxonomy_audit"]),
         ("lean_fixture_export", ["lake", "env", "lean", "IMIA/Assurance/E14DependencyExportSmoke.lean"], LEAN_ROOT, ["lean_build"]),
-        ("lean_aggregate_build", ["lake", "build", "IMIA"], LEAN_ROOT, ["lean_fixture_export"]),
+        ("lean_aggregate_build", ["lake", "build", "IMIA"], LEAN_ROOT, ["lean_fixture_export", "lean_fixture_assertions"]),
         ("lean_repository_export", ["lake", "env", "lean", "IMIA/E14RepositoryAudit.lean"], LEAN_ROOT, ["lean_aggregate_build"]),
         ("inventory_generate", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "e14-source-inventory", "--", "formal/lean", str(inventory)], ROOT, ["lean_repository_export", "lean_scope_coverage"]),
         ("inventory_e15_verify", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "verify-e15-inventory", "--", str(inventory), "formal/lean"], ROOT, ["inventory_generate"]),
@@ -183,6 +203,14 @@ def execute(artifact_dir: Path) -> dict:
         outputs[gate_id] = (out, err)
         if result.status != "PASS":
             failed.add(gate_id)
+        if gate_id == "lean_fixture_export" and result.status == "PASS":
+            try:
+                verify_fixture_output(fixture_log)
+            except Exception as exc:
+                failed.add("lean_fixture_assertions")
+                results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "FAIL", 1, "", "", 0, str(exc)))
+            else:
+                results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, "", "", 0))
         if gate_id == "lean_repository_export" and result.status == "PASS":
             try:
                 verify_scope(declarations_log, scope_report)
