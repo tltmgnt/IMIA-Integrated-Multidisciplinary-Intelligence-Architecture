@@ -28,6 +28,8 @@ def audit_proof_artifact(
         errors.append("verifier record is not LEAN_ACCEPTED")
     if verifier_record.get("theorem_contract_sha256", theorem_digest) != theorem_digest:
         errors.append("theorem digest mismatch")
+    if "axioms" not in verifier_record:
+        errors.append("verifier record must explicitly provide the axiom inventory")
     reported = verifier_record.get("axioms", [])
     if not isinstance(reported, list) or any(not isinstance(x, str) for x in reported):
         errors.append("axioms must be an array of names")
