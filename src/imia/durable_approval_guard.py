@@ -11,7 +11,7 @@ import hmac
 import json
 import math
 import sqlite3
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +24,10 @@ def _canonical(value: Any) -> bytes:
         value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
         allow_nan=False,
     ).encode("utf-8")
+
+
+class RevokedReceiptKeyError(sqlite3.DatabaseError):
+    """A receipt references a key explicitly revoked by host policy."""
 
 
 @dataclass(frozen=True)
@@ -47,6 +51,8 @@ class DurableApprovalConsumptionGuard:
         timeout: float = 5.0,
         receipt_signing_key: bytes | None = None,
         receipt_key_id: str = "default",
+        receipt_verification_keys: Mapping[str, bytes] | None = None,
+        revoked_receipt_key_ids: Iterable[str] = (),
     ) -> None:
         if not isinstance(database, (str, Path)) or not str(database).strip():
             raise ValueError("database path is required")
@@ -61,8 +67,30 @@ class DurableApprovalConsumptionGuard:
             raise ValueError("receipt_key_id must be non-empty")
         self.database = Path(database)
         self.timeout = float(timeout)
+        if receipt_verification_keys is not None and not isinstance(receipt_verification_keys, Mapping):
+            raise TypeError("receipt_verification_keys must be a mapping")
+        verification_keys = dict(receipt_verification_keys or {})
+        for key_id, key in verification_keys.items():
+            if not isinstance(key_id, str) or not key_id.strip():
+                raise ValueError("verification key IDs must be non-empty strings")
+            if not isinstance(key, bytes) or len(key) < 32:
+                raise ValueError("each verification key must contain at least 32 bytes")
+        if receipt_signing_key is not None:
+            existing = verification_keys.get(receipt_key_id)
+            if existing is not None and not hmac.compare_digest(existing, receipt_signing_key):
+                raise ValueError("active signing key conflicts with verification key ring")
+            verification_keys[receipt_key_id] = receipt_signing_key
+        if isinstance(revoked_receipt_key_ids, (str, bytes)):
+            raise TypeError("revoked_receipt_key_ids must be an iterable of key IDs")
+        revoked = frozenset(revoked_receipt_key_ids)
+        if any(not isinstance(key_id, str) or not key_id.strip() for key_id in revoked):
+            raise ValueError("revoked key IDs must be non-empty strings")
+        if receipt_signing_key is not None and receipt_key_id in revoked:
+            raise ValueError("active signing key cannot be revoked")
         self._receipt_signing_key = receipt_signing_key
         self._receipt_key_id = receipt_key_id
+        self._receipt_verification_keys = verification_keys
+        self._revoked_receipt_key_ids = revoked
         self.database.parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as connection:
             connection.execute("PRAGMA synchronous = FULL")
@@ -142,13 +170,17 @@ class DurableApprovalConsumptionGuard:
         elif version == 1:
             if self._receipt_signing_key is None:
                 raise sqlite3.DatabaseError("authenticated approval receipt requires its verification key")
-            if key_id != self._receipt_key_id or not isinstance(mac, str):
+            if key_id in self._revoked_receipt_key_ids:
+                raise RevokedReceiptKeyError(f"approval receipt key is revoked: {key_id}")
+            verification_key = self._receipt_verification_keys.get(key_id)
+            if verification_key is None or not isinstance(mac, str):
                 raise sqlite3.DatabaseError("approval receipt key identity is unavailable or mismatched")
             payload = self._receipt_payload(
                 str(approval_id), str(request_digest), str(consumer_id),
                 float(consumed_at), str(key_id),
             )
-            if not hmac.compare_digest(self._mac(payload), mac):
+            expected_mac = hmac.new(verification_key, _canonical(payload), hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(expected_mac, mac):
                 raise sqlite3.DatabaseError("approval receipt authentication failed")
         else:
             raise sqlite3.DatabaseError("unsupported approval receipt version")
@@ -276,7 +308,15 @@ class DurableApprovalConsumptionGuard:
                 status="NOT_PRESENT", receipt=None,
                 verification_method="sqlite_integrity_check_and_authoritative_lookup",
             )
-        receipt = self._decode_row(row)
+        try:
+            receipt = self._decode_row(row)
+        except RevokedReceiptKeyError:
+            return ReceiptLookupVerification(
+                status="REVOKED_KEY", receipt=None,
+                verification_method="host_key_revocation_policy",
+                receipt_version=int(row[4]),
+                key_id=row[5] if isinstance(row[5], str) else None,
+            )
         version = int(row[4])
         return ReceiptLookupVerification(
             status="AUTHENTICATED" if version == 1 else "UNAUTHENTICATED",
