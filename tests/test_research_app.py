@@ -1,3 +1,9 @@
+import pytest
+
+pytest.importorskip(
+    "streamlit", reason="Streamlit is an optional app extra; the app workflow installs it"
+)
+
 from streamlit.testing.v1 import AppTest
 
 
