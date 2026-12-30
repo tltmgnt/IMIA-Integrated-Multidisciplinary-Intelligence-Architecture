@@ -62,14 +62,14 @@ class AgentRunJournalTests(unittest.TestCase):
             journal.append({"run_id": "run-1"})
             record = json.loads(path.read_text(encoding="utf-8"))
             record["sequence"] = True
-            path.write_text(json.dumps(record) + "\\n", encoding="utf-8")
+            path.write_text(json.dumps(record) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(JournalIntegrityError, "sequence mismatch"):
                 journal.read_all()
 
     def test_rejects_invalid_utf8_as_journal_integrity_error(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "runs.jsonl"
-            path.write_bytes(b"\\xff\\xfe\\n")
+            path.write_bytes(b"\\xff\\xfe\n")
             journal = AgentRunJournal(path)
             with self.assertRaisesRegex(JournalIntegrityError, "invalid journal record"):
                 journal.read_all()
