@@ -1,0 +1,43 @@
+name: Agentic repair runtime
+
+on:
+  pull_request:
+    branches: [feat/agentic-pr-repair-controller-1189]
+    paths:
+      - ".github/workflows/agentic-repair-runtime.yml"
+      - "src/imia/pr_repair_agent.py"
+      - "src/imia/pr_repair_orchestrator.py"
+      - "docs/PR_REPAIR_RUNTIME_EVENTUALITY_MATRIX.md"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
+      - "docs/AGENTIC_PR_REPAIR_CONTROLLER.md"
+      - "docs/AGENTIC_PR_REPAIR_EXECUTION_GOVERNANCE.md"
+      - "src/imia/pr_repair_runtime.py"
+      - "tests/test_pr_repair_runtime.py"
+      - "docs/PR_REPAIR_RUNTIME_EVENTUALITY_CATALOG.json"
+      - "schemas/pr_repair_runtime_event.schema.json"
+  push:
+    branches: [feat/model-planner-bubblewrap-repair-executor]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model-planner-sandbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install bubblewrap and project test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes bubblewrap
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint model planner and sandbox executor
+        run: ruff check src/imia/pr_repair_runtime.py tests/test_pr_repair_runtime.py src/imia/pr_repair_agent.py src/imia/pr_repair_orchestrator.py
+      - name: Run model planner, policy, and real bubblewrap integration tests
+        run: pytest -q tests/test_pr_repair_runtime.py tests/test_pr_repair_agent.py tests/test_pr_repair_orchestrator.py
