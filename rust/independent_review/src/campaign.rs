@@ -417,6 +417,26 @@ mod tests {
     }
 
     #[test]
+    fn optional_unestablished_research_gate_does_not_block_required_contract_gates() {
+        let mut c = campaign();
+        c.evidence.push(EvidenceRecord {
+            id: "a-refinement-theorem".into(),
+            workstream_id: "pr-1122".into(),
+            source_sha: sha('a'),
+            evidence_type: "formal-proof".into(),
+            gate_state: GateState::NotEstablished,
+            artifact_sha256: None,
+        });
+        c.gates.push(Gate {
+            id: "a-refinement-theorem-gate".into(),
+            workstream_id: "pr-1122".into(),
+            required: false,
+            evidence_ids: vec!["a-refinement-theorem".into()],
+        });
+        assert_eq!(c.validate(), Ok(()));
+    }
+
+    #[test]
     fn rejects_duplicate_evidence_and_duplicate_gate_references() {
         let mut c = campaign();
         c.evidence.push(c.evidence[0].clone());
