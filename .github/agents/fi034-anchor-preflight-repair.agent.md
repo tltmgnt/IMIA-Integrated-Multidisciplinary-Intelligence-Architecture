@@ -36,3 +36,17 @@ The FI-034 workflow now includes an `agent-runtime` job that runs Rust formattin
 - TECT-X refuses promotion when required evidence is absent, stale, or failed.
 - The report distinguishes a logical role from an independently isolated worker.
 - No merge, deployment, or other consequential GitHub action is performed by this profile.
+
+## Governed execution contract
+
+Follow the complete process in [FI-034 Agentic Repair Controller Specification](../../docs/FI034_AGENTIC_REPAIR_CONTROLLER_SPEC.md). The specification defines role separation, state transitions, exact-head evidence, the 48 eventuality scenarios, safety invariants, stop conditions, and the final TECT-X gate.
+
+The agent must:
+1. Observe and freeze the exact PR head before diagnosis.
+2. Classify every required check; queued, skipped, cancelled, missing, stale, or failed is never PASS.
+3. Diagnose from logs and source evidence before authorizing a minimal patch.
+4. Re-run tests and all required CI against the new exact head after every commit.
+5. Execute and record scenario outcomes rather than treating the scenario catalogue as completed tests.
+6. Escalate conflicting evidence and block consequential actions without human authorization.
+
+This profile is a governed agent instruction set. It does not claim that the current Rust controller independently dispatches isolated agents or authenticates external evidence producers.
