@@ -7,6 +7,8 @@ promote scientific claims or authorize physical laboratory execution.
 from __future__ import annotations
 
 import json
+import os
+from pathlib import Path
 from typing import Any
 
 import streamlit as st
@@ -17,6 +19,7 @@ from imia.contracts import ScientificSystem
 from imia.engine import run_analysis
 from imia.examples import biology_pair
 from imia.millennium import list_problems
+from imia.research_workspace import add_question, init_workspace, load_workspace
 
 st.set_page_config(page_title="IMIA Ω ResearchOS", page_icon="🧬", layout="wide")
 
@@ -43,6 +46,7 @@ pages = [
     "Topology & Gap Analysis",
     "Open Research Frontier",
     "Autonomous Laboratory",
+    "Research Workbench",
     "Millennium Workspaces",
     "Evidence & Assurance",
 ]
@@ -160,6 +164,60 @@ elif page == "Autonomous Laboratory":
             st.download_button("Download execution record", json.dumps(record, indent=2), "imia-alr-simulation.json", "application/json")
         except (ValueError, TypeError, PermissionError) as exc:
             st.error(str(exc))
+
+elif page == "Research Workbench":
+    st.header("IMIA Ω · Research Workbench")
+    st.write("Capture a research question in the repository's versioned, local workspace. Question intake is not a proof attempt or a solution claim.")
+    workspace_path = Path(os.environ.get("IMIA_WORKSPACE_PATH", ".imia/research-workspace.json")).expanduser()
+    st.caption(f"Local workspace file: {workspace_path}")
+    if workspace_path.exists():
+        try:
+            saved_workspace = load_workspace(workspace_path)
+            st.metric("Saved research questions", len(saved_workspace["questions"]))
+            if saved_workspace["questions"]:
+                with st.expander("Previously saved questions", expanded=True):
+                    for item in reversed(saved_workspace["questions"]):
+                        st.markdown(f"**{item['title']}** · {item['domain']} · {item['status']}")
+                        st.write(item["question"])
+                        st.caption(f"Scope: {item['scope']} · Desired output: {item['desired_output']}")
+        except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+            st.error(f"Could not read the local workspace: {exc}")
+    with st.form("research_intake_form"):
+        research_title = st.text_input("Research title", "P versus NP investigation")
+        research_question = st.text_area("Research question", "N vs NP solution", height=110)
+        research_domain = st.selectbox(
+            "Domain",
+            ["mathematics", "physics", "chemistry", "biology", "engineering", "AI research", "interdisciplinary"],
+        )
+        research_scope = st.text_area(
+            "Scope and model assumptions",
+            "Standard deterministic polynomial-time complexity classes and polynomial-time reductions.",
+        )
+        desired_output = st.text_input(
+            "Desired output",
+            "A proof or counterexample with explicit definitions, dependencies, formal checks, and independent review.",
+        )
+        assumptions_raw = st.text_area("Assumptions (one per line)", "Standard Turing-machine model")
+        save_question = st.form_submit_button("Save research question", type="primary")
+    if save_question:
+        try:
+            if not workspace_path.exists():
+                init_workspace(workspace_path)
+            record = add_question(
+                workspace_path,
+                title=research_title,
+                question=research_question,
+                domain=research_domain,
+                scope=research_scope,
+                desired_output=desired_output,
+                assumptions=[line.strip() for line in assumptions_raw.splitlines() if line.strip()],
+            )
+            st.success(f"Saved question {record['id']} to the local IMIA workspace.")
+            st.info("Saved means recorded, not validated, solved, independently reproduced, or accepted.")
+            st.json(record)
+        except (OSError, ValueError, KeyError) as exc:
+            st.error(f"Research intake error: {exc}")
+    st.caption("Persistence is local to the app host unless IMIA_WORKSPACE_PATH is configured to a durable mounted volume. Do not deploy this unauthenticated local workspace with sensitive data.")
 
 elif page == "Millennium Workspaces":
     st.header("Millennium research registry")
