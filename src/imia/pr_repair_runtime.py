@@ -20,10 +20,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from .pr_repair_agent import RepairEvidence
+from .pr_repair_agent import RepairEvidence, assess_repair
 from .pr_repair_orchestrator import (
     CheckEvidence, HostAuthorization, IndependentReview, PatchFile, PatchProposal,
-    RepairPolicyError, assess_acceptance, validate_proposal,
+    RepairPolicyError, _utc, assess_acceptance, validate_proposal,
 )
 
 _MAX_CONTEXT_BYTES = 48_000
@@ -509,3 +509,101 @@ def evaluate_independent_repair_acceptance(
         review=independent_review,
         implementation_worker_id=implementation_worker_id,
     )
+
+
+
+def plan_and_execute_repair(
+    *, repository_root: str | Path,
+    evidence: RepairEvidence,
+    authorization: HostAuthorization,
+    planner: OpenAICompatibleRepairPlanner,
+    executor: BubblewrapRepairExecutor,
+    host_selected_test_argv: Sequence[Sequence[str]],
+    now: str,
+) -> dict[str, Any]:
+    """Connect deterministic diagnosis, model proposal, host policy, and sandbox tests."""
+    assessment = assess_repair(evidence)
+    if assessment.decision != "PATCH_PLAN":
+        return {
+            "status": assessment.decision,
+            "phase": assessment.phase,
+            "assessment": assessment.to_dict(),
+            "model_invoked": False,
+            "execution": None,
+        }
+    if (
+        evidence.repository != authorization.repository
+        or evidence.pr_number != authorization.pr_number
+        or evidence.pr_head_sha != authorization.base_sha
+    ):
+        return {
+            "status": "BLOCKED",
+            "phase": "HOST_AUTHORIZATION",
+            "assessment": assessment.to_dict(),
+            "model_invoked": False,
+            "errors": ["host authorization does not bind exact observed repository, PR and head"],
+        }
+    if not _utc(authorization.issued_at) <= _utc(now) < _utc(authorization.expires_at):
+        return {
+            "status": "BLOCKED",
+            "phase": "HOST_AUTHORIZATION",
+            "assessment": assessment.to_dict(),
+            "model_invoked": False,
+            "errors": ["host authorization is not currently valid"],
+        }
+    if not authorization.allowed_paths or authorization.max_files < 1:
+        return {
+            "status": "BLOCKED",
+            "phase": "HOST_AUTHORIZATION",
+            "assessment": assessment.to_dict(),
+            "model_invoked": False,
+            "errors": ["host authorization has no usable patch scope"],
+        }
+    root = Path(repository_root).resolve()
+    source_context: dict[str, str] = {}
+    total_bytes = 0
+    try:
+        _validate_paths(authorization.allowed_paths, authorization.allowed_paths)
+        for relative in authorization.allowed_paths:
+            source = root / relative
+            if not source.exists():
+                continue
+            resolved = source.resolve(strict=True)
+            if root not in resolved.parents or source.is_symlink():
+                raise RepairRuntimeError(f"authorized source path escapes repository or is a symlink: {relative}")
+            if not resolved.is_file():
+                raise RepairRuntimeError(f"authorized source path is not a regular file: {relative}")
+            raw = resolved.read_bytes()
+            total_bytes += len(raw)
+            if total_bytes > _MAX_CONTEXT_BYTES:
+                raise RepairRuntimeError("authorized source context exceeds configured byte limit")
+            source_context[relative] = raw.decode("utf-8")
+        plan = planner.plan(
+            evidence, authorized_paths=authorization.allowed_paths,
+            source_context=source_context,
+        )
+        execution = executor.execute(
+            repository_root=root, evidence=evidence, authorization=authorization,
+            plan=plan, host_selected_test_argv=host_selected_test_argv, now=now,
+        )
+        return {
+            "status": "SANDBOX_TESTED_UNVERIFIED" if execution.status == "TESTS_PASSED" else execution.status,
+            "phase": "SANDBOX_EXECUTION",
+            "assessment": assessment.to_dict(),
+            "model_invoked": True,
+            "plan": plan.to_dict(),
+            "execution": execution.to_dict(),
+            "independent_review_required": True,
+            "fresh_remote_ci_required": True,
+            "commit_push_merge_performed": False,
+        }
+    except (RepairRuntimeError, OSError, UnicodeDecodeError, ValueError) as exc:
+        return {
+            "status": "ERROR",
+            "phase": "MODEL_OR_SANDBOX_EXECUTION",
+            "assessment": assessment.to_dict(),
+            "model_invoked": True,
+            "errors": [str(exc)],
+            "execution": None,
+            "claim_promotion": False,
+        }
