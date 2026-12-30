@@ -58,19 +58,21 @@ below are local to this verifier document and are not E001-E160 assignments.
 | ALRSIG-009 | Weak/non-canonical Ed25519 key/signature encodings | Strict verifier rejects | weak-key regression test; broader corpus pending | NOT_TESTED at latest head |
 | ALRSIG-010 | Trust-store key revoked, unknown, or identity mismatch | Caller must reject before trusting key | NOT IMPLEMENTED here; external governance | NOT_IMPLEMENTED |
 | ALRSIG-011 | Key rotation/revocation during verification | Bind key snapshot/version to verification record | NOT IMPLEMENTED | NOT_IMPLEMENTED |
-| ALRSIG-012 | Interruption, resource exhaustion, or persistence failure | Host records failure and retries/rejects without promotion | NOT IMPLEMENTED in this CLI | NOT_IMPLEMENTED |
+| ALRSIG-012 | Verifier timeout/unavailability or event-store persistence failure | Record classified rejection when storage is writable; if storage fails, raise and do not return success | `tests/test_alr_signed_evidence_audit.py` | IMPLEMENTED in host adapter; exact-head verification pending |
 | ALRSIG-013 | Cross-language digest disagreement | Preserve both digests and reject | golden Unicode vector; generated differential corpus pending | NOT_TESTED at latest head |
 
 ### Lifecycle and evidence boundary
 
-The verifier is a stateless validation operation. It does not own an experiment
-lifecycle, durable event store, signer identity registry, key rotation system,
-or recovery orchestration. It returns success only after strict signature
-verification and full ALR bundle validation. A failed invocation is a rejection,
-not an independently verified, independently reproduced, or governed transition.
-Callers must retain input digests, exact tool/commit identity, trusted-key
-provenance, failure disposition, and recovery attempts in existing
-ResearchEventStore and CampaignEvidenceRegistry authorities.
+The Rust verifier remains a stateless validation operation. The companion host
+adapter in `src/imia/alr_signed_evidence_audit.py` invokes it and records accepted
+and rejected attempts in the existing `ResearchEventStore` hash chain. It records
+input/signature/key fingerprints, verifier commit, process outcome and output
+digests without storing raw signature or private-key material. A successful
+return requires both the Rust authenticated-and-semantically-valid verdict and
+a verified durable event append. The adapter does not own a signer identity
+registry, key rotation system, external audit anchor, or TECT-X transition.
+`CampaignEvidenceRegistry` remains authoritative for independent-reproduction
+records and claim dependencies.
 
 ### Coverage status
 
@@ -94,3 +96,19 @@ recovery coverage is 0/13. This is a scoped statement about this verifier, not
 a repository-wide event-coverage score. Documentation does not count as
 executable coverage. Recompute these values only after exact-head test evidence
 is available.
+
+
+## ALR-02 durable audit integration
+
+The companion host adapter `src/imia/alr_signed_evidence_audit.py` now wraps the
+existing Rust signature CLI and appends both accepted and rejected verification
+attempts to `ResearchEventStore`. It verifies the event chain before and after
+the append, records a key fingerprint and signature digest rather than raw key
+or signature text, and refuses to return success if durable persistence fails.
+
+See [docs/ALR_SIGNED_EVIDENCE_AUDIT.md](ALR_SIGNED_EVIDENCE_AUDIT.md) and
+[tests/test_alr_signed_evidence_audit.py](../tests/test_alr_signed_evidence_audit.py).
+The adapter is an audit integration, not a key lifecycle manager. Key
+enrollment, role authorization, rotation, revocation, anti-rollback protection,
+external audit anchoring, TECT-X governance, and independent reproduction
+remain separate obligations.
