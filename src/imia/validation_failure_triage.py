@@ -146,6 +146,69 @@ def evaluate_validation_failure_points(snapshot: Mapping[str, Any]) -> dict[str,
                 "recommended_action": "Wait for completion; do not treat pending checks as acceptance.",
             })
 
+        # FI-012: when a workflow snapshot declares its required job names,
+        # verify those jobs explicitly. Omitted declarations preserve legacy
+        # workflow-level snapshots; declared requirements fail closed.
+        for run in exact_runs:
+            required_jobs = run.get("required_jobs")
+            if required_jobs is None:
+                continue
+            if (
+                not isinstance(required_jobs, list)
+                or not required_jobs
+                or any(not isinstance(name, str) or not name.strip() for name in required_jobs)
+                or len(required_jobs) != len(set(required_jobs))
+            ):
+                findings.append({
+                    "priority": "P0",
+                    "category": "EXACT_HEAD_REQUIRED_JOB_CONTRACT_INVALID",
+                    "target": f"PR #{number}",
+                    "evidence": f"{run.get('name', 'unnamed workflow')} has an invalid required_jobs declaration.",
+                    "recommended_action": "Correct the required job contract; do not infer coverage from malformed metadata.",
+                })
+                continue
+            jobs = run.get("jobs")
+            if not isinstance(jobs, list):
+                findings.append({
+                    "priority": "P0",
+                    "category": "EXACT_HEAD_REQUIRED_JOB_EVIDENCE_MISSING",
+                    "target": f"PR #{number}",
+                    "evidence": f"{run.get('name', 'unnamed workflow')} declares required jobs but job records are absent.",
+                    "recommended_action": "Retrieve complete Actions job metadata; keep acceptance UNVERIFIED until collected.",
+                })
+                continue
+            observed = {
+                job.get("name"): job
+                for job in jobs
+                if isinstance(job, Mapping) and isinstance(job.get("name"), str)
+            }
+            missing_jobs = sorted(set(required_jobs) - set(observed))
+            skipped_jobs = sorted(
+                name for name in required_jobs
+                if name in observed and observed[name].get("conclusion") == "skipped"
+            )
+            failed_jobs = sorted(
+                name for name in required_jobs
+                if name in observed
+                and observed[name].get("conclusion") not in {"success"}
+                and name not in skipped_jobs
+            )
+            if missing_jobs or skipped_jobs or failed_jobs:
+                details = []
+                if missing_jobs:
+                    details.append("missing=" + ", ".join(missing_jobs))
+                if skipped_jobs:
+                    details.append("skipped=" + ", ".join(skipped_jobs))
+                if failed_jobs:
+                    details.append("non-success=" + ", ".join(failed_jobs))
+                findings.append({
+                    "priority": "P0",
+                    "category": "EXACT_HEAD_REQUIRED_JOB_NOT_SATISFIED",
+                    "target": f"PR #{number}",
+                    "evidence": f"{run.get('name', 'unnamed workflow')}: " + "; ".join(details),
+                    "recommended_action": "Restore required job execution or explicitly revise the reviewed job contract; rerun on the exact head.",
+                })
+
         if pr.get("mergeable") is False or pr.get("mergeable_state") == "dirty":
             findings.append({
                 "priority": "P1",
