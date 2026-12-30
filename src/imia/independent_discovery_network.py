@@ -87,6 +87,12 @@ def validate_network_evidence(record: Any, *, claim: Mapping[str, Any]) -> dict[
     origin = claim.get("origin", {})
     if not isinstance(origin, Mapping):
         origin = {}
+    for origin_field in ("origin_actor_id", "origin_organization_id",
+                         "origin_implementation_id", "origin_environment_id"):
+        if not isinstance(origin.get(origin_field), str) or not origin[origin_field].strip():
+            errors.append(f"claim origin must declare {origin_field}")
+    if isinstance(item.get("source_sha256"), str) and item.get("source_sha256") != claim.get("source_sha256"):
+        errors.append("evidence source_sha256 does not match the frozen claim source")
     separation_fields = {
         "actor_id": "origin_actor_id",
         "organization_id": "origin_organization_id",
@@ -111,7 +117,12 @@ def validate_network_evidence(record: Any, *, claim: Mapping[str, Any]) -> dict[
             errors.append("formal review must explicitly review statement fidelity")
         if item.get("assumptions_reviewed") is not True:
             errors.append("formal review must explicitly review assumptions and axioms")
-        if item.get("proof_artifact_sha256") is not None and (
+        if item.get("outcome") == "ACCEPTED" and (
+            not isinstance(item.get("proof_artifact_sha256"), str)
+            or not _SHA256.fullmatch(item["proof_artifact_sha256"])
+        ):
+            errors.append("accepted formal review requires a proof_artifact_sha256 digest")
+        elif item.get("proof_artifact_sha256") is not None and (
             not isinstance(item.get("proof_artifact_sha256"), str)
             or not _SHA256.fullmatch(item["proof_artifact_sha256"])
         ):
@@ -170,7 +181,8 @@ def assess_discovery_network(
     for record in evidence_records:
         result = validate_network_evidence(record, claim=claim_data)
         if not result["valid"]:
-            errors.extend(f"{record.get('evidence_id', '<unknown>')}: {e}" for e in result["errors"])
+            evidence_label = record.get("evidence_id", "<unknown>") if isinstance(record, Mapping) else "<unknown>"
+            errors.extend(f"{evidence_label}: {e}" for e in result["errors"])
             continue
         evidence_id = record["evidence_id"]
         if evidence_id in seen_ids:
@@ -227,8 +239,12 @@ def assess_discovery_network(
             elif not isinstance(decision.get("reviewer_id"), str) or not decision["reviewer_id"].strip():
                 errors.append("human acceptance requires a reviewer_id")
                 status = "BLOCKED"
-            elif decision.get("reviewer_id") == claim_data.get("origin", {}).get("origin_actor_id"):
-                errors.append("human acceptance reviewer must differ from the discovery origin")
+            elif decision.get("reviewer_id") in {
+                claim_data.get("origin", {}).get("origin_actor_id")
+                if isinstance(claim_data.get("origin"), Mapping) else None,
+                *(item.get("actor_id") for item in validated),
+            }:
+                errors.append("human acceptance reviewer must differ from the discovery origin and all evidence submitters")
                 status = "BLOCKED"
             elif decision.get("authorization_basis") != "HUMAN_AUTHORIZED_REVIEW":
                 errors.append("human acceptance requires an explicit authorization basis")
