@@ -48,18 +48,25 @@ def git(root: Path, *args: str) -> str:
 def run_gate(gate_id: str, command: Sequence[str], cwd: Path,
              env: dict[str, str] | None = None) -> tuple[GateResult, str, str]:
     start = time.monotonic()
-    proc = subprocess.run(list(command), cwd=cwd, env=env, text=True,
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           check=False)
+    try:
+        proc = subprocess.run(list(command), cwd=cwd, env=env, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              check=False, timeout=1800)
+        stdout, stderr = proc.stdout, proc.stderr
+        code = proc.returncode
+        status = "PASS" if code == 0 else "FAIL"
+        reason = None if code == 0 else "command exited non-zero"
+    except subprocess.TimeoutExpired as exc:
+        stdout = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        code, status, reason = None, "TIMEOUT", "command exceeded 1800-second gate limit"
     return GateResult(
         gate_id=gate_id, command=list(command), cwd=str(cwd.relative_to(ROOT)),
-        status="PASS" if proc.returncode == 0 else "FAIL",
-        exit_code=proc.returncode,
-        stdout_sha256=hashlib.sha256(proc.stdout.encode()).hexdigest(),
-        stderr_sha256=hashlib.sha256(proc.stderr.encode()).hexdigest(),
-        duration_ms=int((time.monotonic() - start) * 1000),
-        reason=None if proc.returncode == 0 else "command exited non-zero",
-    ), proc.stdout, proc.stderr
+        status=status, exit_code=code,
+        stdout_sha256=hashlib.sha256(stdout.encode()).hexdigest(),
+        stderr_sha256=hashlib.sha256(stderr.encode()).hexdigest(),
+        duration_ms=int((time.monotonic() - start) * 1000), reason=reason,
+    ), stdout, stderr
 
 
 
@@ -188,17 +195,18 @@ def execute(artifact_dir: Path) -> dict:
             results.append(result)
             failed.add(gate_id)
             continue
-        # Commands whose output is consumed downstream must be captured to their workflow-equivalent log.
-        if gate_id in {"lean_fixture_export", "lean_repository_export"}:
-            target = fixture_log if gate_id == "lean_fixture_export" else declarations_log
-            start = time.monotonic()
-            proc = subprocess.run(command, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
-            combined = proc.stdout + proc.stderr
-            target.write_text(combined, encoding="utf-8")
-            result = GateResult(gate_id, command, str(cwd.relative_to(ROOT)), "PASS" if proc.returncode == 0 else "FAIL", proc.returncode, hashlib.sha256(proc.stdout.encode()).hexdigest(), hashlib.sha256(proc.stderr.encode()).hexdigest(), int((time.monotonic()-start)*1000), None if proc.returncode == 0 else "command exited non-zero")
-            out, err = proc.stdout, proc.stderr
-        else:
-            result, out, err = run_gate(gate_id, command, cwd)
+        result, out, err = run_gate(gate_id, command, cwd)
+        if gate_id == "lean_fixture_export":
+            fixture_log.write_text(out + err, encoding="utf-8")
+        elif gate_id == "lean_repository_export":
+            declarations_log.write_text(out + err, encoding="utf-8")
+        stdout_path = artifact_dir / f"{gate_id}.stdout.log"
+        stderr_path = artifact_dir / f"{gate_id}.stderr.log"
+        stdout_path.write_text(out, encoding="utf-8")
+        stderr_path.write_text(err, encoding="utf-8")
+        result.stdout_artifact = str(stdout_path)
+        result.stderr_artifact = str(stderr_path)
+        print(f"[{result.status}] {gate_id} (exit={result.exit_code})", flush=True)
         results.append(result)
         outputs[gate_id] = (out, err)
         if result.status != "PASS":
