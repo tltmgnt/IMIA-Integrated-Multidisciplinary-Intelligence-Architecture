@@ -365,5 +365,43 @@
       "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
       "status": "NOT_TESTED"
     }
-  ]
+  ],
+  "coverage_dimensions": {
+    "detection": {
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "NOT_TESTED",
+      "note": "No completed exact-head workflow evidence for this catalog revision."
+    },
+    "classification": {
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "NOT_TESTED",
+      "note": "No completed exact-head workflow evidence for this catalog revision."
+    },
+    "handling": {
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "NOT_TESTED",
+      "note": "No completed exact-head workflow evidence for this catalog revision."
+    },
+    "evidence": {
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "NOT_TESTED",
+      "note": "No completed exact-head workflow evidence for this catalog revision."
+    },
+    "recovery": {
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "NOT_TESTED",
+      "note": "No completed exact-head workflow evidence for this catalog revision."
+    },
+    "governance": {
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "NOT_TESTED",
+      "note": "No completed exact-head workflow evidence for this catalog revision."
+    }
+  }
 }
