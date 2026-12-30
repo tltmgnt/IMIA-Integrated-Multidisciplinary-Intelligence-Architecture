@@ -343,8 +343,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install stable Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install pinned Rust 1.101.0
+        uses: dtolnay/rust-toolchain@1.101.0
         with:
           components: rustfmt, clippy
       - name: Check Rust formatting
