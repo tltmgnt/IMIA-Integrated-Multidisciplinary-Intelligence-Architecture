@@ -1,6 +1,4 @@
 import hashlib
-import subprocess
-
 import pytest
 
 from imia.gtp_lean_binding import (
