@@ -14,6 +14,7 @@ from imia.pr_repair_runtime import (
     BubblewrapRepairExecutor,
     OpenAICompatibleRepairPlanner,
     RepairRuntimeError,
+    plan_and_execute_repair,
     _validate_paths,
 )
 
@@ -149,20 +150,24 @@ def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, mo
         "--- /dev/null\\n+++ b/src/extra.py\\n"
         "@@ -0,0 +1 @@\\n+VALUE = 2\\n"
     )
-    plan = planner_for(model_payload(
+    planner = planner_for(model_payload(
         patch=patch, changed_paths=["src/module.py", "src/extra.py"]
-    ), {}).plan(ev, authorized_paths=auth.allowed_paths)
+    ), {})
     executor = BubblewrapRepairExecutor(timeout_seconds=120)
-    result = executor.execute(
-        repository_root=repo, evidence=ev, authorization=auth, plan=plan,
+    result = plan_and_execute_repair(
+        repository_root=repo, evidence=ev, authorization=auth,
+        planner=planner, executor=executor,
         host_selected_test_argv=(("python", "-m", "pytest", "-q"),), now=NOW,
     )
-    assert result.status == "TESTS_PASSED"
-    assert result.network_disabled is True
-    assert result.secrets_mounted is False
-    assert result.changed_paths == ("src/extra.py", "src/module.py")
-    assert result.candidate_manifest_sha256
-    assert result.command_results[0].exit_code == 0
+    assert result["status"] == "SANDBOX_TESTED_UNVERIFIED"
+    execution = result["execution"]
+    assert execution["status"] == "TESTS_PASSED"
+    assert execution["network_disabled"] is True
+    assert execution["secrets_mounted"] is False
+    assert execution["changed_paths"] == ["src/extra.py", "src/module.py"]
+    assert execution["candidate_manifest_sha256"]
+    assert execution["command_results"][0]["exit_code"] == 0
+    assert result["independent_review_required"] is True
 
 
 def test_executor_rejects_model_controlled_or_unsafe_test_commands():
@@ -177,3 +182,25 @@ def test_executor_rejects_model_controlled_or_unsafe_test_commands():
             ),
             host_selected_test_argv=(("sh", "-c", "echo unsafe"),),
         )
+
+
+
+def test_unknown_failure_escalates_without_model_or_sandbox_execution():
+    class NeverPlanner:
+        def plan(self, *args, **kwargs):
+            raise AssertionError("model must not be invoked for unknown failures")
+
+    class NeverExecutor:
+        def execute(self, *args, **kwargs):
+            raise AssertionError("sandbox must not be invoked for unknown failures")
+
+    ev = evidence(log_excerpt="unclassified CI failure with no known signature")
+    result = plan_and_execute_repair(
+        repository_root=Path.cwd(), evidence=ev,
+        authorization=authorization(), planner=NeverPlanner(),
+        executor=NeverExecutor(), host_selected_test_argv=(("python", "-m", "pytest"),),
+        now=NOW,
+    )
+    assert result["status"] == "ESCALATE"
+    assert result["model_invoked"] is False
+    assert result["execution"] is None
