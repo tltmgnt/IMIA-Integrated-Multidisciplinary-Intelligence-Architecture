@@ -12,7 +12,7 @@ def evaluate_search_cases(cases: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     allowed = {"FOUND", "EXHAUSTED", "LIMIT_REACHED", "ERROR", "NOT_RUN"}
     if any(not isinstance(row, Mapping) for row in rows):
         raise ValueError("each benchmark case must be an object")
-    if any(row.get("outcome") not in allowed for row in rows):
+    if any(not isinstance(row.get("outcome"), str) or row["outcome"] not in allowed for row in rows):
         raise ValueError("benchmark case has an unsupported outcome")
     ids = [row.get("case_id") for row in rows]
     if any(not isinstance(x, str) or not x.strip() for x in ids) or len(ids) != len(set(ids)):
