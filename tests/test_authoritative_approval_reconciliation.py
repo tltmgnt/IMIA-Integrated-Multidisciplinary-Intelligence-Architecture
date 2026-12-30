@@ -8,6 +8,14 @@ from imia.research_event_store import ZERO_DIGEST, ResearchEventStore, event_dig
 
 APPROVAL = "approval-authoritative"
 DIGEST = "e" * 64
+SIGNING_KEY = b"FI-017 test key material with 32+ bytes!!"
+
+
+def authenticated_guard(tmp_path):
+    return DurableApprovalConsumptionGuard(
+        tmp_path / "approvals.sqlite3", receipt_signing_key=SIGNING_KEY,
+        receipt_key_id="fi017-test-key",
+    )
 
 
 def reconcile(guard, store):
@@ -17,7 +25,7 @@ def reconcile(guard, store):
 
 
 def test_empty_authoritative_stores_allow_only_no_observation_classification(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     result = reconcile(guard, store)
     assert result["status"] == "NO_DURABLE_OBSERVATION"
@@ -202,3 +210,28 @@ def test_conflicting_transition_and_failure_terminals_are_quarantined(tmp_path):
     )
     result = reconcile(guard, store)
     assert result["status"] == "CONTRADICTORY_OR_DUPLICATE_TERMINALS"
+
+
+
+def test_legacy_unauthed_consumption_receipt_is_not_treated_as_verified(tmp_path):
+    legacy_guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    legacy_guard.consume(
+        APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0
+    )
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    result = reconcile(legacy_guard, store)
+    assert result["status"] == "UNAUTHENTICATED_CONSUMPTION_RECEIPT"
+    assert result["recommended_action"] == "QUARANTINE_READ_ONLY"
+    assert result["retry_authorized"] is False
+    assert result["storage_mutated"] is False
+
+
+def test_authenticated_receipt_is_explicitly_identified_in_result(tmp_path):
+    guard = authenticated_guard(tmp_path)
+    guard.consume(
+        APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0
+    )
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    result = reconcile(guard, store)
+    assert result["consumption_verification"] == "AUTHENTICATED"
+    assert result["consumption_verification_method"] == "HMAC-SHA256"
