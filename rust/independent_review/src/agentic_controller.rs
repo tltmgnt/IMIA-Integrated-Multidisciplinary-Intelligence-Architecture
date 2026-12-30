@@ -181,12 +181,6 @@ impl RepairTask {
         if !allowed {
             return Err("invalid agent state transition");
         }
-        if next == AcceptForReview
-            && !self.human_authorization_for_consequential_action
-        {
-            // Acceptance here means acceptance for human review, not merge. This
-            // flag is deliberately not required for that safe terminal state.
-        }
         self.state = next;
         Ok(())
     }
