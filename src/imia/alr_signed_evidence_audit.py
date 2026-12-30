@@ -248,6 +248,8 @@ def verify_and_record_alr_evidence_with_trust_policy(
     key_id: str,
     required_scope: str,
     verification_time: str,
+    minimum_policy_generation: int,
+    expected_policy_predecessor_digest: str,
     verifier_command: Sequence[str],
     event_store: ResearchEventStore,
     session_id: str,
@@ -270,10 +272,14 @@ def verify_and_record_alr_evidence_with_trust_policy(
         key_id=key_id,
         required_scope=required_scope,
         verification_time=verification_time,
+        minimum_generation=minimum_policy_generation,
+        expected_previous_digest=expected_policy_predecessor_digest,
     )
     binding = {
         "policy_id": trust_policy.get("policy_id") if isinstance(trust_policy, Mapping) else None,
         "policy_generation": trust_policy.get("generation") if isinstance(trust_policy, Mapping) else None,
+        "minimum_policy_generation": minimum_policy_generation,
+        "expected_policy_predecessor_digest": expected_policy_predecessor_digest,
         "policy_digest_sha256": trust_policy.get("policy_digest_sha256") if isinstance(trust_policy, Mapping) else None,
         "key_id": key_id,
         "required_scope": required_scope,
