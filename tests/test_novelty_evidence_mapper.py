@@ -16,16 +16,16 @@ class NoveltyEvidenceMapperTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "src").mkdir()
-            (root / "src" / "gap.py").write_text("# implementation\\n", encoding="utf-8")
+            (root / "src" / "gap.py").write_text("# implementation\n", encoding="utf-8")
             register = root / "register.md"
             register.write_text(
-                "# Register\\n"
-                "### N-001 — Gap analysis\\n"
+                "# Register\n"
+                "### N-001 — Gap analysis\n"
                 "**Evidence:** " + TICK + "src/gap.py" + TICK + ", "
-                + TICK + "tests/test_gap.py" + TICK + ", PR #42.\\n"
-                "**Status:** Implemented foundation.\\n\\n"
-                "### N-002 — Planned capability\\n"
-                "**Evidence:** roadmap discussion only.\\n",
+                + TICK + "tests/test_gap.py" + TICK + ", PR #42.\n"
+                "**Status:** Implemented foundation.\n\n"
+                "### N-002 — Planned capability\n"
+                "**Evidence:** roadmap discussion only.\n",
                 encoding="utf-8",
             )
             report = map_register(root, register)
@@ -44,8 +44,8 @@ class NoveltyEvidenceMapperTests(unittest.TestCase):
             root = Path(temp)
             register = root / "register.md"
             register.write_text(
-                "### N-003 — Unsafe path\\n**Evidence:** "
-                + TICK + "../outside.py" + TICK + ".\\n",
+                "### N-003 — Unsafe path\n**Evidence:** "
+                + TICK + "../outside.py" + TICK + ".\n",
                 encoding="utf-8",
             )
             report = map_register(root, register)
@@ -56,7 +56,7 @@ class NoveltyEvidenceMapperTests(unittest.TestCase):
             root = Path(temp) / "root"
             root.mkdir()
             outside = Path(temp) / "outside.md"
-            outside.write_text("# outside\\n", encoding="utf-8")
+            outside.write_text("# outside\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "inside repository root"):
                 map_register(root, outside)
 
@@ -71,7 +71,7 @@ class NoveltyEvidenceMapperTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             register = root / "register.md"
-            register.write_text("# Empty\\n", encoding="utf-8")
+            register.write_text("# Empty\n", encoding="utf-8")
             self.assertEqual(map_register(root, register)["cluster_count"], 0)
 
 
