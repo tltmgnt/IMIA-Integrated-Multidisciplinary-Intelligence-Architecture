@@ -55,8 +55,12 @@ def test_unreadable_or_corrupt_event_history_never_becomes_absence(tmp_path):
     )
     connection.commit()
     connection.close()
-    with pytest.raises(Exception, match="without a session head"):
-        reconcile(guard, store)
+    result = reconcile(guard, store)
+    assert result["status"] == "AUTHORITATIVE_READ_INTEGRITY_FAILURE"
+    assert result["failed_source"] == "event_store"
+    assert result["snapshot_assurance"] == "AUTHORITATIVE_READ_NOT_COMPLETED"
+    assert result["retry_authorized"] is False
+    assert result["storage_mutated"] is False
 
 
 def test_guard_receipt_is_returned_only_after_integrity_checked_read(tmp_path):
@@ -235,3 +239,34 @@ def test_authenticated_receipt_is_explicitly_identified_in_result(tmp_path):
     result = reconcile(guard, store)
     assert result["consumption_verification"] == "AUTHENTICATED"
     assert result["consumption_verification_method"] == "HMAC-SHA256"
+
+
+
+def test_approval_guard_database_unavailable_is_not_treated_as_absence(tmp_path):
+    guard = authenticated_guard(tmp_path)
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    guard.database.unlink()
+    guard.database.mkdir()
+
+    result = reconcile(guard, store)
+    assert result["status"] == "AUTHORITATIVE_READ_UNAVAILABLE"
+    assert result["failed_source"] == "approval_guard"
+    assert result["snapshot_assurance"] == "AUTHORITATIVE_READ_NOT_COMPLETED"
+    assert result["retry_authorized"] is False
+    assert result["evidence_promoted"] is False
+    assert result["storage_mutated"] is False
+
+
+def test_event_store_database_unavailable_is_not_treated_as_absence(tmp_path):
+    guard = authenticated_guard(tmp_path)
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    store.database.unlink()
+    store.database.mkdir()
+
+    result = reconcile(guard, store)
+    assert result["status"] == "AUTHORITATIVE_READ_UNAVAILABLE"
+    assert result["failed_source"] == "event_store"
+    assert result["snapshot_assurance"] == "AUTHORITATIVE_READ_NOT_COMPLETED"
+    assert result["retry_authorized"] is False
+    assert result["evidence_promoted"] is False
+    assert result["storage_mutated"] is False
