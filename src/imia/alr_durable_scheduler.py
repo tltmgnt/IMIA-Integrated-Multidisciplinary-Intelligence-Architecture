@@ -104,6 +104,17 @@ class DurableExperimentScheduler:
                         or not isinstance(key, str) or not key
                         or not isinstance(request_digest, str) or len(request_digest) != 64):
                     raise SchedulerHistoryError("reservation-created event has invalid payload")
+                if (reservation.get("idempotency_key") != key
+                        or reservation.get("request_digest") != request_digest):
+                    raise SchedulerHistoryError("reservation idempotency metadata does not match")
+                claimed_reservation_digest = reservation.get("reservation_digest")
+                reservation_payload = {
+                    name: value for name, value in reservation.items()
+                    if name != "reservation_digest"
+                }
+                if (not isinstance(claimed_reservation_digest, str)
+                        or _digest(reservation_payload) != claimed_reservation_digest):
+                    raise SchedulerHistoryError("reservation digest does not match replayed payload")
                 experiment_id = reservation["experiment_id"]
                 if experiment_id in reservations or key in idempotency:
                     raise SchedulerHistoryError("duplicate experiment or idempotency key in history")
