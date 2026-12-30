@@ -1,0 +1,863 @@
+{
+  "schema": "imia.alr-eventuality-catalog/1.0",
+  "component": "rust-alr-evidence-verifier",
+  "scope": "Bounded inventory for the PR #1116 Rust verifier and Python-produced synthetic evidence bundle. This is not an exhaustive inventory of future failures.",
+  "events": [
+    {
+      "id": "ALR-EVT-001",
+      "trigger": "Malformed JSON or non-object root",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Invalid input rejected; no evidence verdict issued.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "PASS",
+      "test_ref": "tests/test_alr_rust_interop.py::test_invalid_json_is_rejected",
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-002",
+      "trigger": "Unsupported or missing evidence schema",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Schema mismatch rejected.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "PASS",
+      "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-003",
+      "trigger": "Content digest mismatch or payload substitution",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Bundle quarantined by rejection; producer must regenerate and preserve original.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "PASS",
+      "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-004",
+      "trigger": "Physical or non-synthetic execution marker",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Physical evidence rejected by this simulation-only verifier.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "PASS",
+      "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-005",
+      "trigger": "Scientific claim promotion requested",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Claim promotion rejected; TECT-X governance remains external.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "PASS",
+      "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-006",
+      "trigger": "Measurement sample binding missing or undeclared",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Evidence rejected; repair source record and create a new immutable bundle.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "PASS",
+      "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "high",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-007",
+      "trigger": "Replay digest absent or inconsistent",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Replay evidence rejected; rerun/replay required.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "PASS",
+      "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-008",
+      "trigger": "Ledger sequence, hash-chain, or transition invalid",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Ledger rejected; retain original chain and append recovery record in upstream ledger.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "PASS",
+      "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-009",
+      "trigger": "Missing fields, malformed values, non-finite values",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Fail closed; preserve malformed input digest and diagnostic.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "PASS",
+      "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "high",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-010",
+      "trigger": "Rust/Python canonical JSON disagreement",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Quarantine both verdicts, preserve exact input and both digests, minimize counterexample, then add shared golden regression.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "NOT_TESTED",
+      "test_ref": null,
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-011",
+      "trigger": "Timeout, cancellation, memory or resource exhaustion",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Terminate safely; preserve partial diagnostics; never emit valid=true.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "NOT_TESTED",
+      "test_ref": null,
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "high",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-012",
+      "trigger": "Concurrent duplicate verification or partial output write",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Use isolated output paths; detect conflicts; retry only from retained input.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "NOT_TESTED",
+      "test_ref": null,
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "medium",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-013",
+      "trigger": "Dependency/toolchain drift or stale CI evidence",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Bind verdict to exact commit/toolchain; invalidate affected verification and rerun.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "NOT_TESTED",
+      "test_ref": null,
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "high",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "partially_mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-014",
+      "trigger": "Restart/recovery, archive, supersession, historical revalidation",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Retain immutable source bundle and link successor verification; do not overwrite prior result.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "NOT_IMPLEMENTED",
+      "test_ref": null,
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "medium",
+      "status": "NOT_IMPLEMENTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-EVT-015",
+      "trigger": "Unknown or unclassified verifier event",
+      "preconditions": [
+        "Verifier process receives an evidence bundle."
+      ],
+      "expected_behavior": "Detect and classify the condition without promoting scientific claims.",
+      "required_response": "Fail closed and emit a structured verifier disposition.",
+      "state_transition": "INPUT_RECEIVED -> REJECTED",
+      "evidence_requirements": [
+        "Original bundle bytes",
+        "Exact source commit",
+        "Verifier diagnostic"
+      ],
+      "failure_response": "Persist UNCLASSIFIED event and block claim promotion pending triage.",
+      "recovery_path": "Retain the original artifact; correct upstream input only as a new versioned artifact.",
+      "terminal_disposition": "NOT_IMPLEMENTED",
+      "test_ref": null,
+      "governance": "No scientific-claim promotion; human review remains authoritative.",
+      "severity": "high",
+      "status": "NOT_IMPLEMENTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "detection": {
+      "implemented": 9,
+      "tested": 0,
+      "total": 15
+    },
+    "classification": {
+      "implemented": 9,
+      "tested": 0,
+      "total": 15
+    },
+    "handling": {
+      "implemented": 9,
+      "tested": 0,
+      "total": 15
+    },
+    "evidence": {
+      "implemented": 9,
+      "tested": 0,
+      "total": 15
+    },
+    "recovery": {
+      "implemented": 3,
+      "tested": 0,
+      "total": 15
+    },
+    "governance": {
+      "implemented": 1,
+      "tested": 0,
+      "total": 15
+    }
+  },
+  "assurance_contract": {
+    "name": "Universal Eventuality Engineering six-dimension assurance model",
+    "repository": "tltmgnt/Universal-Eventuality-Engineering",
+    "source_commit": "28d424b27227635913f6e250a7253e964f73462d",
+    "dimensions": [
+      "detection",
+      "classification",
+      "handling",
+      "persistence",
+      "governance",
+      "verification"
+    ],
+    "taxonomy_authority": "UEE taxonomy owner; local ALR-EVT identifiers are not canonical UEE IDs"
+  }
+}

@@ -28,6 +28,7 @@ fn main() {
         eprintln!("Usage: verify-alr-evidence [bundle.json] (or provide JSON on stdin)");
         process::exit(64);
     };
+
     let parsed: Value = match serde_json::from_str(&input) {
         Ok(v) => v,
         Err(e) => {

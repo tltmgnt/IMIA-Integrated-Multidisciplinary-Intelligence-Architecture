@@ -969,6 +969,17 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
 
 
+### ALR-07 — durable structured verifier rejection journal (IMPLEMENTED; verification pending)
+
+- **Prior foundation:** the Rust ALR bundle verifier, Python producer, Python-to-Rust interoperability test, and ALR-local eventuality adapter already exist on main. This increment does not duplicate them.
+- **Implementation:** added `AlrVerifierRejection` and `append_alr_verifier_rejection` in `assurance/src/alr_eventuality.rs`. The adapter validates exact lowercase SHA-256 input/diagnostic digests, rejection code, and optional commit; writes a `CREATED → INVALID` lifecycle through the existing `EventJournal`; marks the terminal record `FAILED` and governance pending.
+- **Unknown events:** local IDs outside ALR-EVT-001..015 are preserved in the event type and normalized to local ALR-EVT-015. Canonical `event_id` remains `UNCLASSIFIED`; no E001-E160 mapping or promotion is invented.
+- **Tests authored:** ordinary rejection persistence and read-back, unknown local ID retention, and invalid-digest rejection before journal writes.
+- **Failure modes / limitations:** the two appends are not atomic; interruption between them leaves a CREATED-only occurrence. The helper is not yet called by the verifier CLI. CLI parse/semantic rejection integration and restart fault injection remain pending.
+- **PR / exact head:** [PR #1131](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1131), `17ca82ba7298605dddf815bbc3a199173a6a0677`.
+- **Verification:** focused ALR workflow run `52648807645` and generic CI run `52648809182` concluded FAILURE, but the workflow-jobs endpoint returned no jobs for either. Root cause is UNKNOWN / UNCLASSIFIED; no test failure is inferred. No exact-head pass or independent clean-checkout reproduction is evidenced.
+- **Disposition:** IMPLEMENTED; VERIFICATION PENDING / BLOCKED on actionable exact-head logs, then runtime CLI integration and interruption recovery tests. Do not merge or mark complete.
+
 ## GTP-02 — Human-reviewed theorem-to-Lean binding (IMPLEMENTED; VERIFICATION PENDING)
 
 - Added `src/imia/gtp_lean_binding.py` to bind GTP-01 theorem-contract digest, exact proposition, assumptions, dependencies, source digest, and import list to the existing reviewed Lean runner.

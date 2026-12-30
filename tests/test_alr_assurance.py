@@ -127,6 +127,17 @@ class RuntimeAssuranceTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "SAFE_TO_CONTINUE")
 
+    def test_monitoring_age_is_rounded_for_stable_evidence_serialization(self):
+        result = evaluate_monitoring_reading(
+            SensorReading(
+                "sensor-1", "temperature", 25.0, "degC",
+                (NOW - timedelta(milliseconds=1.4)).isoformat(),
+            ),
+            MonitorPolicy(10),
+            now=NOW,
+        )
+        self.assertEqual(result["reading_age_seconds"], 0.001)
+
     def test_state_machine_rejects_skipped_preflight(self):
         machine = ExecutionStateMachine("exp-1")
         with self.assertRaises(ValueError):
