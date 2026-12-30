@@ -236,7 +236,9 @@ class OpenAICompatibleRepairPlanner:
         if len(patch.encode()) > _MAX_PATCH_BYTES:
             raise RepairRuntimeError("model patch exceeds configured byte limit")
         paths = _patch_paths(patch)
-        declared = tuple(sorted(set(result["changed_paths"])))
+        if len(set(result["changed_paths"])) != len(result["changed_paths"]):
+            raise RepairRuntimeError("duplicate model changed_paths entries are forbidden")
+        declared = tuple(sorted(result["changed_paths"]))
         if tuple(sorted(paths)) != declared:
             raise RepairRuntimeError("model changed_paths do not exactly match unified-diff paths")
         _validate_paths(paths, authorized_paths)
@@ -253,16 +255,18 @@ def _patch_paths(patch: str) -> tuple[str, ...]:
         return ()
     if "\x00" in patch or "GIT binary patch" in patch:
         raise RepairRuntimeError("binary or NUL-containing patches are not accepted")
-    found: set[str] = set()
+    found: list[str] = []
     for raw in _PATH_HEADER.findall(patch):
         if raw == "/dev/null":
             continue
         path = raw[2:]
         if path in {"", "/dev/null"}:
             continue
-        found.add(path)
+        found.append(path)
     if not found:
         raise RepairRuntimeError("patch contains no recognized unified-diff file headers")
+    if len(set(found)) != len(found):
+        raise RepairRuntimeError("patch contains duplicate file headers")
     return tuple(sorted(found))
 
 
