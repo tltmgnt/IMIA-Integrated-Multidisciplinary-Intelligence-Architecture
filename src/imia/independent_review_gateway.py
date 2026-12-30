@@ -613,3 +613,74 @@ class IndependentReviewGateway:
         if _digest(payload) != row["report_digest"]:
             raise ReviewGatewayError("stored report digest mismatch")
         return {"report": payload, "report_digest": row["report_digest"]}
+
+
+    def get_review_disposition(self, review_id: str) -> dict[str, Any]:
+        """Read a report, independent audit, and governance disposition as one bound record.
+
+        ACCEPTED_AS_REVIEW means only that the review artifact passed the gateway's
+        audit/governance workflow. It never accepts the underlying scientific claim.
+        """
+        with self._connect() as db:
+            rows = db.execute(
+                """
+                SELECT a.reviewer_id, a.dossier_revision, a.dossier_digest, a.state,
+                       r.payload_json AS report_json, r.report_digest,
+                       au.auditor_id, au.outcome AS audit_outcome,
+                       au.payload_json AS audit_json,
+                       gd.decision, gd.payload_json AS decision_json
+                FROM irrl_assignments a
+                LEFT JOIN irrl_reports r ON r.review_id = a.review_id
+                LEFT JOIN irrl_audits au ON au.review_id = a.review_id
+                LEFT JOIN irrl_governance_decisions gd ON gd.review_id = a.review_id
+                WHERE a.review_id = ?
+                """,
+                (review_id,),
+            ).fetchone()
+        if rows is None:
+            raise KeyError(review_id)
+        if rows["report_json"] is None or rows["audit_json"] is None or rows["decision_json"] is None:
+            raise ReviewGatewayError("review requires a submitted report, independent audit, and governance decision")
+
+        report = json.loads(rows["report_json"])
+        audit = json.loads(rows["audit_json"])
+        decision = json.loads(rows["decision_json"])
+        report_digest = rows["report_digest"]
+        if _digest(report) != report_digest:
+            raise ReviewGatewayError("stored report digest mismatch")
+        if audit.get("report_digest") != report_digest or audit.get("review_id") != review_id:
+            raise ReviewGatewayError("independent audit is not bound to the stored report")
+        if audit.get("auditor_id") != rows["auditor_id"] or audit.get("outcome") != rows["audit_outcome"]:
+            raise ReviewGatewayError("independent audit row and payload disagree")
+        if decision.get("review_id") != review_id or decision.get("decision") != rows["decision"]:
+            raise ReviewGatewayError("governance decision row and payload disagree")
+        if decision.get("governance_actor") in {rows["reviewer_id"], rows["auditor_id"]}:
+            raise ReviewGatewayError("reviewer, auditor, and governance actor must be distinct")
+        chain = self.verify_event_chain()
+        if not chain.get("valid"):
+            raise ReviewGatewayError("IRRL append-only event chain failed integrity verification")
+        accepted = (
+            rows["audit_outcome"] == "COMPLETE"
+            and rows["decision"] == "ACCEPTED_AS_REVIEW"
+            and decision.get("claim_promotion") == "NOT_PERMITTED"
+        )
+        return {
+            "schema": "imia.irrl.review-disposition.v1",
+            "review_id": review_id,
+            "claim_id": report.get("claim_id"),
+            "campaign_id": report.get("campaign_id"),
+            "dossier_revision": rows["dossier_revision"],
+            "dossier_digest": rows["dossier_digest"],
+            "report": report,
+            "report_digest": report_digest,
+            "reviewer_id": rows["reviewer_id"],
+            "auditor_id": rows["auditor_id"],
+            "audit_outcome": rows["audit_outcome"],
+            "governance_actor": decision.get("governance_actor"),
+            "governance_decision": rows["decision"],
+            "review_accepted": accepted,
+            "claim_promotion": "NOT_PERMITTED",
+            "event_chain_valid": True,
+            "identity_authenticated": False,
+            "organizational_independence_authenticated": False,
+        }
