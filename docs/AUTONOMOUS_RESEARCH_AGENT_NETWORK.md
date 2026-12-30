@@ -69,9 +69,10 @@ result = run_agent_network(
 records = journal.read_all()
 ```
 
-The journal is deliberately a persistence primitive rather than an implicit
-network side effect: the caller chooses when and where to persist the complete
-result, including partial failures. Use one writer per journal path. The hash
+Persistence is opt-in: pass a journal to `run_agent_network` to persist both
+successful runs and partial failures automatically. If persistence fails, the
+returned result is marked incomplete with a journal error while preserving the
+in-memory proposals and TECT-X history. Use one writer per journal path. The hash
 chain detects changes relative to the recorded chain but does not authenticate
 writers, provide trusted timestamps, prevent a privileged actor from rewriting
 the entire file, encrypt data, or replace backups/access controls. Never store
