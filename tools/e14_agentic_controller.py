@@ -89,9 +89,9 @@ def verify_scope(log_path: Path, report_path: Path) -> tuple[bool, str]:
         raise ValueError("module coverage differs from exported plus excluded declarations")
     root_imports = set()
     import_text = (LEAN_ROOT / "IMIA.lean").read_text(encoding="utf-8")
-    import_text = import_text.replace("\\r\\n", "\\n")
+    import_text = import_text.replace("\r\n", "\n")
     import re
-    root_imports = set(re.findall(r"^import (IMIA(?:\\.[A-Za-z0-9_]+)+)\\s*$", import_text, re.M))
+    root_imports = set(re.findall(r"^import (IMIA(?:\.[A-Za-z0-9_]+)+)\s*$", import_text, re.M))
     if root_imports - modules:
         raise ValueError("aggregate root imports absent from declaration scope")
     skipped_names = [row.get("declaration") for row in skipped if isinstance(row, dict)]
@@ -123,7 +123,7 @@ def verify_scope(log_path: Path, report_path: Path) -> tuple[bool, str]:
         "excluded_without_source_range": len(skipped),
         "mathematical_validity": "NOT_ASSESSED",
     }
-    report_path.write_text(json.dumps(report, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     return True, json.dumps(report, sort_keys=True)
 
 
@@ -229,7 +229,7 @@ def main() -> int:
     except Exception as exc:
         print(json.dumps({"schema": "imia.e14.agentic_assurance_dossier.v1", "disposition": "BLOCK", "error": str(exc)}, indent=2), file=sys.stderr)
         return 2
-    payload = json.dumps(dossier, sort_keys=True, indent=2) + "\\n"
+    payload = json.dumps(dossier, sort_keys=True, indent=2) + "\n"
     if args.receipt:
         args.receipt.parent.mkdir(parents=True, exist_ok=True)
         args.receipt.write_text(payload, encoding="utf-8")
