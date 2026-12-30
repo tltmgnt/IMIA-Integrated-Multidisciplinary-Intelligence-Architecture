@@ -16,6 +16,9 @@ def _canonical(value: Mapping[str, Any]) -> str:
 def _validate_record(record: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(record, Mapping):
         raise TypeError("catalogue records must be objects")
+    required = ("lemma_id", "statement", "domain", "source", "assumptions", "formal_artifact")
+    if any(not isinstance(record.get(key), str) or not record[key].strip() for key in required):
+        raise ValueError("catalogue record is missing required non-empty fields")
     lemma_id = record.get("lemma_id")
     digest = record.get("record_sha256")
     if not isinstance(lemma_id, str) or not lemma_id.strip():
