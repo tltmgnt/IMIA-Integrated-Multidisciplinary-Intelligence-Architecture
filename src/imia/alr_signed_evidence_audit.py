@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 from collections.abc import Sequence
 from typing import Any
@@ -96,8 +97,8 @@ def verify_and_record_alr_signed_evidence(
         raise ValueError("session_id is required")
     if not isinstance(trusted_key_id, str) or not trusted_key_id.strip():
         raise ValueError("trusted_key_id is required")
-    if not isinstance(verifier_commit, str) or not verifier_commit.strip():
-        raise ValueError("verifier_commit is required")
+    if not isinstance(verifier_commit, str) or re.fullmatch(r"[0-9a-f]{40}", verifier_commit) is None:
+        raise ValueError("verifier_commit must be a full lowercase 40-character Git SHA")
     if not isinstance(verifier_command, Sequence) or isinstance(verifier_command, (str, bytes)) or not verifier_command:
         raise ValueError("verifier_command must be a non-empty argument sequence")
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or timeout_seconds <= 0:
