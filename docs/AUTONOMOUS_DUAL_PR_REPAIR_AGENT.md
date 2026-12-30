@@ -1,7 +1,7 @@
 # IMIA Autonomous Dual-PR Repair Agent
 
 **Implementation increment:** orchestration contract and fail-closed state machine.  
-**Targets:** PR #1122 (active repair) and PR #978 (merged historical regression baseline).  
+**Targets:** PR #1122 (merged E12 historical baseline) and PR #978 (merged DRAT historical baseline). Neither historical PR is a mutation target.  
 **Assurance status:** implementation authored; exact-head CI pending.
 
 ## Operating model
@@ -20,15 +20,20 @@ The agent runs two isolated target workspaces under one shared policy:
 
 | Target | Role | Scope | Mutation |
 |---|---|---|---|
-| PR #1122 | Active repair target | Rust/Lean JSON wire-contract differential corpus | Allowed only on its open PR branch |
+| PR #1122 | Merged historical baseline | Rust/Lean JSON wire-contract differential corpus; E12 executable-path lesson | Prohibited |
 | PR #978 | Historical baseline | Merged DRAT checker, DIMACS, RUP/RAT, deletion and independent-checker regression | Prohibited |
 
-The targets share orchestration policy but never share evidence or acceptance state.
+Both PRs are immutable historical baselines. Follow-on defects must become separately named open PR targets; this contract does not designate either merged PR as mutable. The targets share orchestration policy but never share evidence or acceptance state.
 
 ## Evidence gates
 
-### PR #1122
+### PR #1122 — merged E12 baseline
 
+- Final PR head: `97c761f321c940a6aa4a6c5eead7951120bb5fa1`.
+- Merge commit: `44644dcab38e6d1ea16cfb5096bbdc0a6250bc53`.
+- Curriculum lesson commit: `ca44ac877c806f33e86379a2d6cfb5b7bb0be9a9`.
+- The E12 case demonstrates that a green Lean library build does not establish that a standalone executable entry point compiles or runs. Reproduce the exact executable path and retain its diagnostic output.
+- The repair-head bridge run `52734731864` passed Rust checks, the baseline Lean fixture, and the 20-case corpus at head `f60c6ae...`; this evidence is bound to that stated repair head, not the later merged head or merge commit.
 - Rust production Serde wire contract and shared corpus.
 - Lean JSON-byte decoder and duplicate-key handling.
 - Rust/Lean differential verdict agreement.
@@ -44,11 +49,9 @@ The targets share orchestration policy but never share evidence or acceptance st
 
 The historical PR's previously successful CI is historical evidence only. It is not proof of general DRAT soundness and does not establish that later repository changes preserve its behavior.
 
-## Current observed baseline
+## Historical baseline provenance
 
-- PR #1122 head: `2cecd529be5c8ec40e9237458b3a9994a176304a`.
-- PR #1122 dedicated bridge run `52677172416`: Rust Serde job passed; Lean JSON-byte fixture job failed.
-- PR #1122 three-language run `52677172488`: Rust and Python jobs passed; Lean fixture execution failed and downstream assurance was skipped.
+- PR #1122 merged at final head `97c761f321c940a6aa4a6c5eead7951120bb5fa1`; merge commit `44644dcab38e6d1ea16cfb5096bbdc0a6250bc53`.
 - PR #978 head: `94c51577096e3a07c1ea9e6a74b6762c6874b9a0`; merged as `c2b97f73db20e300e04af3cb2b33ba82c271edea`.
 - PR #978 historical CI run `52230609763` passed its listed jobs at the PR head. This does not independently reproduce the merged commit or prove the mathematical correctness of the checker.
 
