@@ -1,0 +1,35 @@
+name: Scientific world-model engine
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/imia/scientific_world_model.py"
+      - "tests/test_scientific_world_model.py"
+      - "docs/SCIENTIFIC_WORLD_MODEL_ENGINE.md"
+      - ".github/workflows/scientific-world-model.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/imia/scientific_world_model.py"
+      - "tests/test_scientific_world_model.py"
+      - "docs/SCIENTIFIC_WORLD_MODEL_ENGINE.md"
+      - ".github/workflows/scientific-world-model.yml"
+
+jobs:
+  scientific-world-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint scientific world-model engine
+        run: ruff check src/imia/scientific_world_model.py tests/test_scientific_world_model.py
+      - name: Test scientific world-model engine
+        run: pytest tests/test_scientific_world_model.py
