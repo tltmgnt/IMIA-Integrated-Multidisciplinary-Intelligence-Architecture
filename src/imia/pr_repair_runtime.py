@@ -374,7 +374,7 @@ class BubblewrapRepairExecutor:
 
     def _sandbox_argv(self, workspace: Path, command: Sequence[str]) -> list[str]:
         argv = [
-            self.bubblewrap, "--die-with-parent", "--new-session", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--rlimit", "RLIMIT_CPU", "600", "600", "--rlimit", "RLIMIT_NPROC", "256", "256", "--rlimit", "RLIMIT_FSIZE", str(self.max_output_bytes), str(self.max_output_bytes),
+            self.bubblewrap, "--die-with-parent", "--new-session", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--unshare-uts", 
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
         ]
         for path in ("/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/opt"):
@@ -392,6 +392,24 @@ class BubblewrapRepairExecutor:
         ])
         return argv
 
+    def _apply_resource_limits(self) -> None:
+        """Apply process limits before bubblewrap exec; supported across bwrap versions."""
+        import resource
+
+        limits = (
+            (resource.RLIMIT_CPU, 600),
+            (resource.RLIMIT_NPROC, 256),
+            (resource.RLIMIT_FSIZE, self.max_output_bytes),
+        )
+        for resource_id, requested in limits:
+            _, hard_limit = resource.getrlimit(resource_id)
+            bounded = (
+                requested
+                if hard_limit == resource.RLIM_INFINITY
+                else min(requested, hard_limit)
+            )
+            resource.setrlimit(resource_id, (bounded, bounded))
+
     def _run(self, workspace: Path, command: Sequence[str], *,
              input_text: str | None = None) -> CommandResult:
         _validate_test_argv((command,))
@@ -404,6 +422,7 @@ class BubblewrapRepairExecutor:
                     stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
                     stdout=stdout_path, stderr=stderr_path,
                     env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+                    preexec_fn=self._apply_resource_limits,
                 )
                 try:
                     if input_text is None:
