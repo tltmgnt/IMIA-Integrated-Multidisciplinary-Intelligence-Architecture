@@ -25,7 +25,7 @@ impl Target {
         match self {
             Self::Pr1122Historical => {
                 "merged Rust/Lean JSON wire-contract differential corpus and E12 evidence baseline"
-            },
+            }
             Self::Pr978Historical => "merged DRAT checker regression and assurance baseline",
         }
     }
