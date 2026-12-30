@@ -39,6 +39,13 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
             method="separate_implementation",
             description="Independent implementation output"
         ))
+        self.evidence_registry.register_evidence(EvidenceRecord.now(
+            evidence_id="external-evidence-1", source_id="external-idvn-campaign",
+            locator="https://example.invalid/external-evidence-1",
+            evidence_type="external_reproduction",
+            method="verifier_controlled_reproduction",
+            description="External reproduction output"
+        ))
         self.gateway = IndependentReviewGateway(
             Path(self.temp.name) / "irrl.sqlite", self.proof, self.evidence_registry
         )
@@ -47,7 +54,7 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
             invitation_id="invite-idvn", campaign_id="idvn-campaign",
             claim_id="claim-idvn", dossier_revision=1,
             dossier_digest=self.dossier_digest,
-            evidence_ids=("evidence-1",), authors=("origin-actor",),
+            evidence_ids=("evidence-1", "external-evidence-1"), authors=("origin-actor",),
             scope=("independent_implementation", "external_reproduction")
         )
         self.gateway.register_reviewer(
@@ -65,7 +72,7 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
             scope=("independent_implementation", "external_reproduction"),
             findings=({
                 "finding_id": "finding-1",
-                "evidence_ids": ["evidence-1"],
+                "evidence_ids": ["evidence-1", "external-evidence-1"],
                 "severity": "OBSERVATION",
                 "statement": "Reviewed independent implementation evidence.",
             },),
