@@ -11,9 +11,8 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
-from pathlib import Path
 from collections.abc import Mapping
-from typing import Any
+from pathlib import Path
 
 from imia.approval_policy_anchor import ApprovalPolicyAnchorError
 from imia.approval_policy_state import _validate_external_pin
