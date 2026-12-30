@@ -1,0 +1,521 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tltmgnt.github.io/imia/schemas/pr_repair_runtime_event.schema.json",
+  "title": "IMIA PR repair runtime eventuality catalog",
+  "type": "object",
+  "required": [
+    "schema",
+    "scope",
+    "generated_from",
+    "completeness_claim",
+    "events",
+    "coverage_summary",
+    "canonical_catalog",
+    "classification_note"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.pr-repair-runtime-eventuality-catalog.v1"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generated_from": {
+      "type": "string",
+      "minLength": 1
+    },
+    "completeness_claim": {
+      "const": false
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "event_type",
+          "trigger",
+          "preconditions",
+          "expected_behavior",
+          "required_response",
+          "expected_state_transition",
+          "evidence_requirements",
+          "failure_response",
+          "recovery_path",
+          "terminal_disposition",
+          "applicable_test",
+          "governance_requirement",
+          "status",
+          "coverage",
+          "canonical_event_id",
+          "investigation_required"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9-]+$"
+          },
+          "event_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trigger": {
+            "type": "string",
+            "minLength": 1
+          },
+          "preconditions": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_behavior": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required_response": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_state_transition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_requirements": {
+            "type": "string",
+            "minLength": 1
+          },
+          "failure_response": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recovery_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "terminal_disposition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "applicable_test": {
+            "type": "string",
+            "minLength": 1
+          },
+          "governance_requirement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "NOT_IMPLEMENTED",
+              "NOT_TESTED",
+              "PASS",
+              "FAIL",
+              "BLOCKED",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "coverage": {
+            "type": "object",
+            "required": [
+              "detection",
+              "classification",
+              "handling",
+              "evidence",
+              "recovery",
+              "governance"
+            ],
+            "properties": {
+              "detection": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "classification": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "handling": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "evidence": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "recovery": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "governance": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "canonical_event_id": {
+            "const": "UNCLASSIFIED"
+          },
+          "investigation_required": {
+            "const": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "coverage_summary": {
+      "type": "object",
+      "required": [
+        "event_count",
+        "dimensions",
+        "C_omega"
+      ],
+      "properties": {
+        "event_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dimensions": {
+          "type": "object",
+          "required": [
+            "detection",
+            "classification",
+            "handling",
+            "evidence",
+            "recovery",
+            "governance"
+          ],
+          "properties": {
+            "detection": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "classification": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "handling": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "evidence": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "recovery": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "governance": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "C_omega": {
+          "type": "object",
+          "required": [
+            "definition",
+            "conservative_product",
+            "interpretation"
+          ],
+          "properties": {
+            "definition": {
+              "type": "string"
+            },
+            "conservative_product": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "interpretation": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "canonical_catalog": {
+      "type": "string",
+      "const": "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json"
+    },
+    "classification_note": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false
+}
