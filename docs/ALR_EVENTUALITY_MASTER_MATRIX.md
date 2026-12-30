@@ -77,3 +77,12 @@ The Rust assurance crate already owns the append-only EventJournal; ALR does not
 The shared journal provides append-only API semantics, contiguous lifecycle checks, duplicate-ID rejection, a create-new writer lock, durable flush, and fail-closed read behavior for malformed/truncated records. It is not a cryptographic hash chain or tamper-proof archive. The separate Python ResearchEventStore remains the durable research-session event store; CampaignEvidenceRegistry remains the independent-reproduction authority; TECT-X remains the governance authority.
 
 Adapter tests cover local-ID preservation, unclassified promotion rejection, and append/read through the existing journal. These tests are implementation evidence only until the exact-head assurance workflow passes. No ALR event dimension or event-level status is promoted by the existence of this adapter. Runtime invocation from the ALR verifier CLI, crash/restart fault injection, and linked recovery/supersession drills remain pending.
+
+
+## Cross-language regression discovered after the Clippy repair
+
+At exact commit `955499244e1235bba759b3b8d38e04aeb67363e9`, the ALR workflow passed the Python ALR regression suite, Rust formatting, the independent Rust verifier test/build step, Clippy, and catalog validation. The Python-to-Rust interoperability test then failed because Rust recomputed a different bundle content digest. This is a semantic serialization/interoperability failure, not a lint or catalog failure.
+
+The bundle contains volatile monitoring-age diagnostics calculated from two adjacent wall-clock timestamps. A sub-millisecond floating-point age can be rendered differently by Python and Rust JSON serializers. The current repair rounds only the reported diagnostic age to millisecond precision; the unrounded value is still used for freshness/stop decisions. A regression test pins the report representation. This is a bounded repair hypothesis pending exact-head CI, not yet a verified root cause or accepted fix.
+
+The shared-journal adapter and its focused test were added after the failing run, and the ALR workflow was updated to execute those tests and register itself in the central curriculum evidence intake. The next exact-head run must establish both cross-language digest agreement and shared-journal adapter tests. Workflow runs with failure conclusions but zero jobs/logs remain UNCLASSIFIED; no step-level cause is inferred.
