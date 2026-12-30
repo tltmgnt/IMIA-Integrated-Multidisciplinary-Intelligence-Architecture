@@ -126,6 +126,16 @@ class TestE14AgenticController(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cannot PASS while a prerequisite"):
             MODULE.validate_dossier(dossier)
 
+    def test_dossier_rejects_tampered_artifact_digest(self):
+        dossier = self.valid_dossier()
+        with tempfile.TemporaryDirectory() as tmp:
+            artifact = Path(tmp) / "gate.log"
+            artifact.write_text("actual output", encoding="utf-8")
+            dossier["gates"][0]["stdout_artifact"] = str(artifact)
+            dossier["gates"][0]["stdout_sha256"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                MODULE.validate_dossier(dossier)
+
     def test_dossier_rejects_pass_with_nonzero_exit(self):
         dossier = self.valid_dossier()
         dossier["gates"][0]["exit_code"] = 1
