@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -141,7 +141,7 @@ def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, mo
     ev = evidence(pr_head_sha=base, observed_head_sha=base, workflow_head_sha=base)
     auth = authorization(base, ("src/module.py", "src/extra.py"))
     patch = (
-        "diff --git a/src/module.py b/src/module.py\\n"
+        "diff --git a/src/module.py b/src/module.py\n"
         "--- a/src/module.py\\n+++ b/src/module.py\\n"
         "@@ -1 +1 @@\\n-return 1\\n+return 2\\n"
         "diff --git a/src/extra.py b/src/extra.py\\n"
