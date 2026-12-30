@@ -9,7 +9,7 @@ W27.2 evaluates a caller-supplied key registry but does not authenticate its pub
 - A configured Ed25519 root signs the canonical policy snapshot.
 - Each snapshot binds a W27.2 policy, positive sequence, timezone-aware issue/expiry interval, and predecessor SHA-256 digest.
 - Verification checks exact snapshot bytes, root signature, explicit validity time, minimum sequence and caller-pinned predecessor.
-- History verification requires contiguous sequence and hash links, preserves every prior key identifier and key material, and prevents a recorded revocation from being cleared or moved later.
+- History verification requires contiguous sequence and hash links, monotonic signed issue times, preserves every prior key identifier and key material, and prevents a recorded revocation from being cleared or moved later. Historical snapshots are signature-checked at their signed issue time; the latest snapshot must be active at the caller-supplied verification time.
 - Revocation history is append-only in the verified chain. Scope changes remain visible in each root-signed policy version.
 
 ## API
