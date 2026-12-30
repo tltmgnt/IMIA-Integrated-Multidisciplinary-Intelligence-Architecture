@@ -64,6 +64,7 @@ class DurableApprovalConsumptionGuard:
         receipt_verification_keys: Mapping[str, bytes] | None = None,
         revoked_receipt_key_ids: Iterable[str] = (),
         receipt_policy_version: int | None = None,
+        receipt_policy: Any | None = None,
     ) -> None:
         if not isinstance(database, (str, Path)) or not str(database).strip():
             raise ValueError("database path is required")
@@ -98,6 +99,25 @@ class DurableApprovalConsumptionGuard:
             raise ValueError("revoked key IDs must be non-empty strings")
         if receipt_signing_key is not None and receipt_key_id in revoked:
             raise ValueError("active signing key cannot be revoked")
+        if receipt_policy is not None:
+            from imia.approval_policy import VerifiedApprovalPolicy
+            if not isinstance(receipt_policy, VerifiedApprovalPolicy):
+                raise TypeError("receipt_policy must be a VerifiedApprovalPolicy")
+            if receipt_policy_version is not None and receipt_policy_version != receipt_policy.sequence:
+                raise ValueError("receipt_policy_version conflicts with verified receipt_policy")
+            if receipt_key_id != receipt_policy.active_receipt_key_id:
+                raise ValueError("active receipt key is not authorized by verified receipt policy")
+            configured_ids = set(verification_keys)
+            if not configured_ids.issubset(receipt_policy.allowed_receipt_key_ids):
+                raise ValueError("receipt verification key is not authorized by verified receipt policy")
+            if configured_ids & receipt_policy.revoked_receipt_key_ids:
+                raise ValueError("receipt verification key is revoked by verified receipt policy")
+            if receipt_policy.active_receipt_key_id in receipt_policy.revoked_receipt_key_ids:
+                raise ValueError("active receipt key is revoked by verified receipt policy")
+            if revoked and revoked != set(receipt_policy.revoked_receipt_key_ids):
+                raise ValueError("revoked key IDs conflict with verified receipt policy")
+            revoked = receipt_policy.revoked_receipt_key_ids
+            receipt_policy_version = receipt_policy.sequence
         if (receipt_policy_version is not None and
                 (isinstance(receipt_policy_version, bool)
                  or not isinstance(receipt_policy_version, int)
