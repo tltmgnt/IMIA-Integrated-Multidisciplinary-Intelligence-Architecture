@@ -258,6 +258,12 @@ def _patch_paths(patch: str) -> tuple[str, ...]:
         raise RepairRuntimeError("binary or NUL-containing patches are not accepted")
     found: list[str] = []
     for line in patch.splitlines():
+        if line.startswith(("old mode ", "new mode ")):
+            raise RepairRuntimeError("file mode changes are not accepted")
+        if line.startswith("new file mode ") and line != "new file mode 100644":
+            raise RepairRuntimeError("new repair files must use regular non-executable mode 100644")
+        if line.startswith("deleted file mode ") and line != "deleted file mode 100644":
+            raise RepairRuntimeError("only regular non-executable files may be deleted")
         if not line.startswith("diff --git "):
             continue
         fields = line.split()
