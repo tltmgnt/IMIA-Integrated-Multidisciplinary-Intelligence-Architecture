@@ -31,7 +31,7 @@ The existing authorities remain authoritative: `ResearchEventStore` for durable 
 | ALR-SCHED-015 | Schema migration or unsupported persisted schema version | high | NOT_TESTED | tests/test_research_event_store.py |
 | ALR-SCHED-016 | Authorization receipt replay, trust-root rotation, or revocation | critical | NOT_IMPLEMENTED | Not implemented |
 | ALR-SCHED-017 | Operator-directed recovery, replay, supersession, and archival | high | NOT_IMPLEMENTED | Not implemented |
-| ALR-SCHED-018 | Attempted physical dispatch or unsafe actuator transition | critical | NOT_IMPLEMENTED | Not implemented |
+| ALR-SCHED-018 | Attempted physical dispatch or unsafe actuator transition | critical | NOT_IMPLEMENTED | Not implemented |\n| ALR-SCHED-019 | CI failure with no jobs, checks, or actionable logs | critical | BLOCKED | Workflow observability evidence required |
 
 ## Required event record
 
