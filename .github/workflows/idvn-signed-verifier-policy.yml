@@ -15,6 +15,9 @@ on:
       - "src/imia/w27_3_signed_policy_history.py"
       - "tests/test_w27_3_signed_policy_history.py"
       - "tests/test_idvn_irrl_integration.py"
+      - "docs/IDVN_POLICY_STATE_EVENTUALITY_MATRIX.md"
+      - "docs/IDVN_PERSISTENT_ANTI_ROLLBACK.md"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
   push:
     branches: [feat/idvn-root-signed-verifier-policy]
   workflow_dispatch:
