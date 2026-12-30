@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from imia.approval_policy import create_signed_approval_policy_snapshot
 from imia.approval_policy_anchor import (
     ApprovalPolicyAnchorError,
     accept_policy_with_monotonic_anchor,
 )
+from imia.approval_policy import create_signed_approval_policy_snapshot
 from imia.approval_policy_file_anchor import SQLiteHostMonotonicAnchor
 from imia.approval_policy_state import _root_fingerprint
 
@@ -48,9 +48,7 @@ def test_rolled_back_local_state_is_rejected_before_real_anchor_advances(tmp_pat
     current_state = tmp_path / "current-policy.sqlite3"
     first = _snapshot(root, sequence=1, previous=None)
 
-    accepted = _accept(
-        anchor, current_state, root, first, sequence=0, digest=None
-    )
+    accepted = _accept(anchor, current_state, root, first, sequence=0, digest=None)
     assert accepted["accepted"] is True
     first_head = {
         "sequence": 1,
@@ -62,9 +60,7 @@ def test_rolled_back_local_state_is_rejected_before_real_anchor_advances(tmp_pat
     # A distinct empty database models local state restored to genesis while
     # the separately persisted anchor remains at sequence one.
     rolled_back_state = tmp_path / "restored-policy.sqlite3"
-    second = _snapshot(
-        root, sequence=2, previous=first["snapshot_sha256"]
-    )
+    second = _snapshot(root, sequence=2, previous=first["snapshot_sha256"])
     with pytest.raises(
         ApprovalPolicyAnchorError,
         match="local SQLite head is neither predecessor nor exact retry target",
