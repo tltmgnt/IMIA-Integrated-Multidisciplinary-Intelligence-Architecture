@@ -118,6 +118,17 @@ class DurableExperimentScheduler:
                 experiment_id = reservation["experiment_id"]
                 if experiment_id in reservations or key in idempotency:
                     raise SchedulerHistoryError("duplicate experiment or idempotency key in history")
+                request_payload = {
+                    "experiment_id": reservation.get("experiment_id"),
+                    "instrument_ids": reservation.get("instrument_ids"),
+                    "starts_at": reservation.get("starts_at"),
+                    "ends_at": reservation.get("ends_at"),
+                    "priority": reservation.get("priority"),
+                }
+                if _digest(request_payload) != request_digest:
+                    raise SchedulerHistoryError(
+                        "request digest does not match the normalized reservation payload"
+                    )
                 if reservation.get("status") != "RESERVED":
                     raise SchedulerHistoryError("created reservation must start RESERVED")
                 reservations[experiment_id] = dict(reservation)
