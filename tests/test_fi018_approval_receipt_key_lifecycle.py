@@ -1,0 +1,107 @@
+"""FI-018 regression tests for receipt key rotation and revocation."""
+
+import sqlite3
+
+import pytest
+
+from imia.durable_approval_guard import DurableApprovalConsumptionGuard
+
+DIGEST = "a" * 64
+OLD_KEY = b"old receipt verification key material 0001"
+NEW_KEY = b"new receipt verification key material 0002"
+
+
+def test_rotation_accepts_old_receipts_and_signs_new_receipts(tmp_path):
+    database = tmp_path / "rotated.sqlite3"
+    old_writer = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=OLD_KEY, receipt_key_id="key-old",
+    )
+    old_writer.consume(
+        "approval-old", request_digest=DIGEST,
+        consumer_id="worker-old", consumed_at=1.0,
+    )
+
+    rotated = DurableApprovalConsumptionGuard(
+        database,
+        receipt_signing_key=NEW_KEY,
+        receipt_key_id="key-new",
+        receipt_verification_keys={"key-old": OLD_KEY},
+    )
+    old_result = rotated.verify_lookup("approval-old")
+    assert old_result.status == "AUTHENTICATED"
+    assert old_result.key_id == "key-old"
+
+    assert rotated.consume(
+        "approval-new", request_digest=DIGEST,
+        consumer_id="worker-new", consumed_at=2.0,
+    )["allowed"] is True
+    new_result = rotated.verify_lookup("approval-new")
+    assert new_result.status == "AUTHENTICATED"
+    assert new_result.key_id == "key-new"
+
+
+def test_revoked_receipt_key_is_reported_and_never_downgraded(tmp_path):
+    database = tmp_path / "revoked.sqlite3"
+    writer = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=OLD_KEY, receipt_key_id="key-old",
+    )
+    writer.consume(
+        "approval-revoked", request_digest=DIGEST,
+        consumer_id="worker", consumed_at=3.0,
+    )
+    reader = DurableApprovalConsumptionGuard(
+        database,
+        receipt_signing_key=NEW_KEY,
+        receipt_key_id="key-new",
+        receipt_verification_keys={"key-old": OLD_KEY},
+        revoked_receipt_key_ids={"key-old"},
+    )
+
+    result = reader.verify_lookup("approval-revoked")
+    assert result.status == "REVOKED_KEY"
+    assert result.receipt is None
+    assert result.key_id == "key-old"
+
+
+def test_unknown_key_id_fails_closed(tmp_path):
+    database = tmp_path / "unknown.sqlite3"
+    writer = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=OLD_KEY, receipt_key_id="key-old",
+    )
+    writer.consume(
+        "approval-unknown", request_digest=DIGEST,
+        consumer_id="worker", consumed_at=4.0,
+    )
+    reader = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=NEW_KEY, receipt_key_id="key-new",
+    )
+
+    with pytest.raises(sqlite3.DatabaseError, match="key identity"):
+        reader.verify_lookup("approval-unknown")
+
+
+def test_revoked_active_signing_key_is_rejected_at_configuration(tmp_path):
+    with pytest.raises(ValueError, match="active signing key cannot be revoked"):
+        DurableApprovalConsumptionGuard(
+            tmp_path / "invalid.sqlite3",
+            receipt_signing_key=NEW_KEY,
+            receipt_key_id="key-new",
+            revoked_receipt_key_ids={"key-new"},
+        )
+
+
+def test_keyring_rejects_short_or_conflicting_verification_keys(tmp_path):
+    with pytest.raises(ValueError, match="at least 32 bytes"):
+        DurableApprovalConsumptionGuard(
+            tmp_path / "short.sqlite3",
+            receipt_signing_key=NEW_KEY,
+            receipt_key_id="key-new",
+            receipt_verification_keys={"key-old": b"short"},
+        )
+    with pytest.raises(ValueError, match="conflicts"):
+        DurableApprovalConsumptionGuard(
+            tmp_path / "conflict.sqlite3",
+            receipt_signing_key=NEW_KEY,
+            receipt_key_id="key-new",
+            receipt_verification_keys={"key-new": OLD_KEY},
+        )
