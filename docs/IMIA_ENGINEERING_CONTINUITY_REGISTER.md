@@ -24,3 +24,13 @@ This register preserves engineering failures, repair hypotheses, evidence status
 ## Next highest-priority action
 
 Obtain an actionable run for the exact current PR head, inspect the ALR focused suite and full pytest logs, repair any newly demonstrated failures, and only then update the catalog's six coverage dimensions with exact commit-bound evidence. Do not authorize physical execution from scheduler status.
+
+## PR #1183 — Ω∞ deliverable expansion and exact-head recheck (APPENDED; VERIFICATION BLOCKED)
+
+- **Exact branch head at append:** `fbe10d13341f6d8ed38e068786ed2eb80750d954`; PR remains open, base `979ff8a7024e60710367222536d605238f34b8f2), mergeable reported true at inspection.
+- **Additional deliverables:** `schemas/alr_scheduler_event.schema.json`; `docs/ALR_DURABLE_SCHEDULER_STATE_TRANSITIONS.md`; `docs/ALR_DURABLE_SCHEDULER_EVENT_COVERAGE_REQUIREMENTS.md`; `docs/ALR_DURABLE_SCHEDULER_FAILURE_INJECTION_PLAN.md`; `docs/ALR_DURABLE_SCHEDULER_RECOVERY_AND_REPLAY.md`; `docs/ALR_DURABLE_SCHEDULER_EVENTUALITY_ACCEPTANCE_TESTS.md`.
+- **Executable schema regression:** `tests/test_alr_durable_scheduler_catalog.py` now checks the event envelope schema and rejects cancellation events missing actor provenance. The ALR focused workflow path filter includes the new schema and documentation so pull-request changes trigger the focused validation.
+- **Latest workflow observation:** at head `fbe10d13341f6d8ed38e068786ed2eb80750d954`, Universal Eventuality Registry run `52845800781` concluded failure. GitHub returned `total_count: 0` and an empty jobs array for that run; commit check-runs endpoint returned zero checks. The failure's cause is therefore UNKNOWN / NOT ACTIONABLE. No ALR focused, full-suite, lint, Rust, or assurance result is promoted to pass.
+- **TGA-Ω delta:** documentation and schema completeness improved; the event-envelope schema is now explicitly linked to an executable test. Structural gaps remain for durable authorization, hardware dispatch, and operator recovery. Evidence and verification gaps remain dominant because no repaired-head CI job evidence is available. The jobless-workflow failure adds a new event class: workflow conclusion without observable jobs/checks/logs.
+- **Coverage:** all 18 eventualities remain NOT_TESTED or NOT_IMPLEMENTED; all six dimensions remain at 0 accepted exact-head evidence / 18 catalogued events. This is a conservative evidence count, not source implementation coverage.
+- **Next action:** obtain a real, inspectable Actions job for this exact head or repair the workflow/run observability path; then execute the focused Python suite, CNF regressions, Rust formatting/tests/build/clippy, full pytest and applicable assurance gates. Only then bind evidence digests to catalog rows.
