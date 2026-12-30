@@ -665,6 +665,7 @@ class IndependentReviewGateway:
             raise ReviewGatewayError("independent audit row and payload disagree")
         if (
             rows["state"] != rows["decision"]
+            or decision.get("decision_id") != rows["decision_id"]
             or decision.get("review_id") != review_id
             or decision.get("decision") != rows["decision"]
             or not isinstance(decision.get("governance_actor"), str)
