@@ -1,0 +1,24 @@
+# IDVN signed-policy lifecycle — eventuality matrix
+
+Scope: W27.3 root-signed policy history, IDVN verifier-key resolution, and the SQLite/external-pin anti-rollback adapter. The existing W27.3 history and W27.2 policy schemas remain authoritative; this matrix does not create a competing trust registry.
+
+| Event ID | Trigger / precondition | Required behavior / transition | Evidence | Failure / recovery | Terminal disposition | Test / governance |
+|---|---|---|---|---|---|---|
+| IDVN-POL-001 | Valid genesis snapshot, external pin (0, null), empty DB | Verify root signature and exact sequence 1; atomically persist head | Root fingerprint, sequence, digest, verification time | Any signature/schema error leaves head unchanged | ACCEPTED or BLOCKED | test_genesis_and_successor_are_durably_pinned |
+| IDVN-POL-002 | Successor snapshot follows pinned head | Require complete history and exactly one successor; BEGIN IMMEDIATE | Prior and next sequence/digest | Fork or wrong predecessor rejected | ACCEPTED or BLOCKED | test_genesis_and_successor_are_durably_pinned |
+| IDVN-POL-003 | Caller supplies stale external pin | Compare DB head and pin before accepting | Local/external head tuple | Refuse update; require anchor reconciliation | BLOCKED | test_rejects_stale_external_pin_rollback_and_wrong_successor |
+| IDVN-POL-004 | DB deleted or restored to older backup | Compare local state with independently retained pin | External pin and local head | Detect rollback/state loss; never auto-reset | BLOCKED | test_database_loss_is_detected_against_external_pin |
+| IDVN-POL-005 | Local commit succeeds but external anchor update is interrupted | Verify full chain and one-step local lead; propose pin only | Local head, predecessor, full signed chain | No automatic external mutation | EXTERNAL_PIN_UPDATE_REQUIRED | test_interrupted_external_anchor_update_is_reported_not_performed |
+| IDVN-POL-006 | Two writers accept same successor concurrently | Serialize through SQLite BEGIN IMMEDIATE; one successor only | Transaction outcome and accepted head | Loser detects changed local pin and is rejected | ACCEPTED / BLOCKED | test_concurrent_duplicate_successor_acceptance_has_single_winner |
+| IDVN-POL-007 | Wrong root, bad signature, tampered digest, or policy fork | Fail closed before head update | Root fingerprint, signature/digest diagnostics | Preserve prior head; correct signed history | BLOCKED | test_invalid_signature_or_fork_does_not_advance_head; W27.3 signature tests |
+| IDVN-POL-008 | Old historical snapshot has expired, latest remains active | Verify historical signature at its signed issue time; latest at current supplied time | Monotonic issue times, per-snapshot signatures | Reject future or backwards issue time; expired latest remains invalid | VALID_HISTORY or BLOCKED | test_history_accepts_expired_historical_snapshot_but_requires_current_head_active |
+| IDVN-POL-009 | Verification or issue timestamp malformed | Return structured invalid-history record | Timestamp parse error | No exception-based evidence promotion | BLOCKED | test_history_reports_malformed_verification_and_issue_timestamps |
+| IDVN-POL-010 | Store schema version unknown | Refuse read/write under unknown schema | Schema identifier | Explicit migration required; no silent reinterpretation | BLOCKED | test_unknown_persistent_store_schema_fails_closed |
+| IDVN-POL-011 | IDVN assessment uses stale or missing external pin | Require durable head match and signed history latest digest equal pin | Pinned sequence/digest and policy history | Assessment blocked; no evidence promotion | BLOCKED | test_persisted_assessment_blocks_when_external_policy_pin_is_stale |
+| IDVN-POL-012 | Key scope, activation, expiry, or revocation invalid | Do not resolve key into trusted set | Signed policy entry and verifier key ID | No raw-key fallback; separate lanes remain distinct | BLOCKED | test_idvn_signed_policy.py adversarial scope/revocation/time tests |
+| IDVN-POL-013 | Root identity, trusted time, or external anchor unavailable | Preserve explicit assurance limitation | Identity/time/anchor capability flags | No claim that software state is hardware rollback-resistant | UNVERIFIED / BLOCKED | Human/host governance; no hardware/KMS proof claimed |
+| IDVN-POL-UNKNOWN-001 | Unrecognized storage, history, or trust event | Preserve unclassified event and investigate | Raw diagnostic, store schema, exact commit | Add stable event ID and regression test | ESCALATE | Unknown-event automation remains pending |
+
+## Coverage status
+
+All event rows remain NOT_TESTED for acceptance until exact-head focused CI completes and its logs are inspected. The matrix identifies implemented code paths and test names; it does not mark them PASS merely because tests exist. SQLite persistence is not a rollback-resistant anchor: the independent external pin must be stored and advanced through a separately governed host mechanism.
