@@ -17,6 +17,7 @@ on:
     branches:
       - main
       - research/r25-record-level-variable-bound-contract
+      - research/r25-24-rust-lean-differential-corpus
     paths:
       - "rust/imia-cnf/src/drat.rs"
       - "rust/imia-cnf/tests/drat_record_wire_contract.rs"
