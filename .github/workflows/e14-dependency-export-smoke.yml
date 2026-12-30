@@ -54,6 +54,68 @@ jobs:
           grep -F '"type":"Nat"' "$log"
           grep -F '"declaration_is_axiom":false' "$log"
           grep -F '"unresolved_dependencies":[]' "$log"
+      - name: Export all source-located declarations in the IMIA aggregate graph
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/e14-repository-declarations.log"
+          lake build IMIA
+          lake env lean IMIA/E14RepositoryAudit.lean 2>&1 | tee "$log"
+          test "$(grep -c '^info: IMIA_DEPS ' "$log")" -gt 0
+          grep -F 'IMIA_SCOPE ' "$log"
+      - name: Verify declaration scope coverage and uniqueness
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/e14-repository-declarations.log" IMIA.lean "$RUNNER_TEMP/e14-declaration-scope.json" <<'PY'
+          import json, re, sys
+          from pathlib import Path
+          log_path, root_path, report_path = map(Path, sys.argv[1:])
+          records, summaries = [], []
+          for line in log_path.read_text(encoding="utf-8").splitlines():
+              if "IMIA_DEPS " in line:
+                  records.append(json.loads(line.split("IMIA_DEPS ", 1)[1]))
+              if "IMIA_SCOPE " in line:
+                  summaries.append(json.loads(line.split("IMIA_SCOPE ", 1)[1]))
+          if len(summaries) != 1:
+              raise SystemExit(f"expected exactly one scope summary, found {len(summaries)}")
+          summary = summaries[0]
+          if summary.get("schema") != "imia.lean.declaration-scope.v1":
+              raise SystemExit("unsupported declaration-scope schema")
+          names = [r.get("declaration") for r in records]
+          if any(not isinstance(n, str) or not n for n in names):
+              raise SystemExit("record with missing declaration name")
+          if len(names) != len(set(names)):
+              raise SystemExit("duplicate declaration records")
+          modules = set(summary.get("modules", []))
+          observed_modules = {r.get("module") for r in records}
+          if observed_modules != modules:
+              raise SystemExit("scope module list does not match exported declaration modules")
+          expected = set(re.findall(r"^import (IMIA(?:\.[A-Za-z0-9_]+)+)\s*$", root_path.read_text(), re.M))
+          missing = sorted(expected - modules)
+          if missing:
+              raise SystemExit("aggregate imports absent from declaration scope: " + ", ".join(missing))
+          if summary.get("skipped_without_source_range") != 0:
+              raise SystemExit(f"scope incomplete: {summary.get('skipped_without_source_range')} declarations lack source ranges")
+          if summary.get("candidate_declarations") != len(records) or summary.get("exported_declarations") != len(records):
+              raise SystemExit("candidate/exported declaration counts do not match emitted records")
+          if any(r.get("unresolved_dependencies") for r in records):
+              raise SystemExit("one or more declaration closures contain unresolved dependencies")
+          report = {
+              "schema": "imia.e14.repository-declaration-coverage.v1",
+              "scope": summary["scope"],
+              "candidate_declarations": summary["candidate_declarations"],
+              "exported_declarations": len(records),
+              "modules": sorted(modules),
+              "root_import_modules": sorted(expected),
+              "coverage": "COMPLETE_FOR_SOURCE_LOCATED_DECLARATIONS_IN_IMIA_AGGREGATE_IMPORT_GRAPH",
+              "mathematical_validity": "NOT_ASSESSED",
+          }
+          report_path.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(report, sort_keys=True))
+          PY
       - name: Generate and verify commit-bound Lean source inventory
         shell: bash
         run: |
@@ -69,6 +131,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e14-dependency-export -- "$RUNNER_TEMP/e14-dependency-export-smoke.log" "$RUNNER_TEMP/e14-source-inventory.json" formal/lean
+          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e14-dependency-export -- "$RUNNER_TEMP/e14-repository-declarations.log" "$RUNNER_TEMP/e14-source-inventory.json" formal/lean
       - name: Upload source inventory
         if: always()
         uses: actions/upload-artifact@v4
@@ -82,6 +145,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e14-dependency-export-smoke
-          path: ${{ runner.temp }}/e14-dependency-export-smoke.log
+          path: |
+            ${{ runner.temp }}/e14-dependency-export-smoke.log
+            ${{ runner.temp }}/e14-repository-declarations.log
+            ${{ runner.temp }}/e14-declaration-scope.json
           if-no-files-found: warn
           retention-days: 30
