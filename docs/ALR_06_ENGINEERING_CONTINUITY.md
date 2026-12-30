@@ -41,3 +41,12 @@ The repaired contract:
 Repair commits have been authored, but exact-head CI for the repaired source and expanded tests has not yet been observed. The 17 eventuality catalog entries remain NOT_TESTED or NOT_IMPLEMENTED; no PASS is claimed. Independent clean-checkout reproduction NOT PERFORMED. Formal proof NOT APPLICABLE to this bounded comparator and NOT PERFORMED.
 
 **Disposition:** IMPLEMENTED; exact-head verification PENDING; PR must remain open and unmerged.
+
+
+## Follow-up branch reconciliation
+
+- **Current head:** `e4818b5e17027cdcb1f69c0b50b47eb48d43a496`.
+- **Base head incorporated:** `1dc6a239c2fc44410603f0a0880ac8528e18875d`.
+- **Merge commit:** `e4818b5e17027cdcb1f69c0b50b47eb48d43a496`; parents are the prior repair head `a4da875bf72017b7066bc3b405a7ea968bce9bf4` and the base commit above.
+- The base branch had advanced by one workflow-only commit. Its workflow additions referenced `alr_recovery_anchor` and `alr_tect_governance` source/test files that were absent from both the PR head and base branch at inspection. The merge tree deliberately retained the PR's corrected workflow rather than adding nonexistent paths. The base commit is now an ancestor; compare reports 19 commits ahead, 0 behind.
+- **Exact-head Actions:** no workflow runs or commit status records were returned for the merge head. This is NOT_TESTED, not PASS. PR remains draft. No local test execution is claimed.
