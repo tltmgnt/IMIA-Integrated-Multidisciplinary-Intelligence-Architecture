@@ -20,8 +20,8 @@ from typing import Any
 
 API = "https://api.github.com"
 SECRET_PATTERNS = (
-    re.compile(r"(?i)(token|password|secret|authorization)(\\s*[:=]\\s*)[^\\s,;]+"),
-    re.compile(r"(?i)Bearer\\s+[A-Za-z0-9._~+/=-]+"),
+    re.compile(r"(?i)(token|password|secret|authorization)(\s*[:=]\s*)[^\s,;]+"),
+    re.compile(r"(?i)Bearer\s+[A-Za-z0-9._~+/=-]+"),
 )
 
 
@@ -111,7 +111,7 @@ def collect(repo: str, number: int, reader: GitHubReader) -> dict[str, Any]:
     workflow_ids: dict[int, dict[str, Any]] = {}
     for check in check_runs:
         details = check.get("details_url", "")
-        match = re.search(r"/actions/runs/(\\d+)", details)
+        match = re.search(r"/actions/runs/(\d+)", details)
         if match:
             workflow_ids[int(match.group(1))] = {
                 "check_name": check.get("name"),
@@ -206,7 +206,7 @@ def main() -> int:
     try:
         packet = collect(args.repo, args.pr, GitHubReader(token))
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(packet, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(packet, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, ValueError, urllib.error.URLError) as exc:
         print(f"evidence collection failed: {redact(str(exc))}", file=sys.stderr)
         return 2
