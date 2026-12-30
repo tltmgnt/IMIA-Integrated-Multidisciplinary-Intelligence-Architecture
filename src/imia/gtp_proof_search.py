@@ -70,6 +70,12 @@ def bounded_proof_search(
                     "artifact": artifact, "claim_promoted": False}
         attempted.append({"index": index, "status": "REJECTED",
                           "verifier_status": str(status)})
-    return {"schema": "imia.gtp.bounded-search.v1", "status": "LIMIT_REACHED",
+    try:
+        next(iterator)
+    except StopIteration:
+        final_status = "EXHAUSTED"
+    else:
+        final_status = "LIMIT_REACHED"
+    return {"schema": "imia.gtp.bounded-search.v1", "status": final_status,
             "theorem_digest": theorem_digest, "attempted": attempted,
             "candidate_count": len(attempted), "claim_promoted": False}
