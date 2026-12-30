@@ -85,10 +85,25 @@ partial def hasNonIntegerJsonNumberSyntax : List Char → Bool → Bool → Bool
       else
         hasNonIntegerJsonNumberSyntax rest false false
 
+/-- Lean's Json object representation normalizes duplicate keys. The
+versioned DRAT wire profile must instead reject duplicate occurrences before
+that information is lost. This conservative lexical guard is safe for this
+schema: accepted record values contain no field-name string tokens. -/
+def hasDuplicateKnownWireField (input : String) (field : String) : Bool :=
+  (input.splitOn "}").any fun objectText =>
+    (objectText.splitOn ("\"" ++ field ++ "\"")).length > 2
+
+def hasDuplicateWireFieldKeys (input : String) : Bool :=
+  hasDuplicateKnownWireField input "kind" ||
+  hasDuplicateKnownWireField input "clause" ||
+  hasDuplicateKnownWireField input "line"
+
 /-- Parse JSON bytes and then apply the existing bounded Lean record decoder.
 The DIMACS variable count is explicit and cannot be inferred from the payload. -/
 def decodeJsonWireRecordsWithin (variableCount : Nat) (input : String) :
     Except String (List ConcreteDRATRecord) := do
+  if hasDuplicateWireFieldKeys input then
+    throw "DRAT record contains a duplicate field key"
   if hasNonIntegerJsonNumberSyntax input.toList false false then
     throw "DRAT integer fields must use integer JSON number syntax"
   let json ← Json.parse input
@@ -145,21 +160,73 @@ def matchesSharedFixture (records : List ConcreteDRATRecord) : Bool :=
     , [ { varId := 1, positive := true } ]
     ])
 
+/-- Validate one R25-24 case against the bounded JSON-byte decoder. -/
+def checkDifferentialCase (entry : Json) : Except String Unit := do
+  let idJson ← entry.getObjVal? "id"
+  let id ← idJson.getStr?
+  let inputJson ← entry.getObjVal? "input"
+  let input ← inputJson.getStr?
+  let expectedJson ← entry.getObjVal? "expected"
+  let expected ← expectedJson.getStr?
+  let variablesJson ← entry.getObjVal? "variable_count"
+  let variableCount ← variablesJson.getNat?
+  let accepted ←
+    match decodeJsonWireRecordsWithin variableCount input with
+    | .ok _ => pure true
+    | .error _ => pure false
+  let shouldAccept := expected == "accept"
+  if expected != "accept" && expected != "reject" then
+    throw s!"{id}: invalid expected verdict {expected}"
+  if accepted != shouldAccept then
+    throw s!"{id}: Lean disagrees with shared expected verdict (expected {expected})"
+
+/-- Identify the corpus envelope without confusing it with the positive record
+fixture, whose objects have kind/clause/line fields rather than id/input. -/
+def isDifferentialCorpus (json : Json) : Bool :=
+  match json.getArr? with
+  | .error _ => false
+  | .ok entries =>
+      match entries[0]? with
+      | none => false
+      | some entry =>
+          match entry.getObjVal? "id" with
+          | .ok _ => true
+          | .error _ => false
+
+/-- Execute every shared differential case and fail closed on a mismatch. -/
+def runDifferentialCorpus (json : Json) : IO Unit := do
+  let entries ←
+    match json.getArr? with
+    | .ok values => pure values
+    | .error error => throw <| IO.userError s!"differential corpus must be an array: {error}"
+  for entry in entries do
+    match checkDifferentialCase entry with
+    | .ok () => pure ()
+    | .error error => throw <| IO.userError error
+  IO.println s!"R25-24 PASS: {entries.size} Lean differential cases"
+
 end IMIA.Complexity.DRAT
 
 /-- Executable entry point used by the cross-language CI bridge. -/
 def main : IO Unit := do
   let stdin ← IO.getStdin
   let input ← stdin.readToEnd
-  match IMIA.Complexity.DRAT.decodeJsonWireRecordsWithin 3 input with
-  | .error error =>
-      throw <| IO.userError s!"shared DRAT JSON fixture rejected: {error}"
-  | .ok records =>
-      if !IMIA.Complexity.DRAT.matchesSharedFixture records then
-        throw <| IO.userError "shared DRAT JSON fixture changed operation, literal, or line order"
-      if !IMIA.Complexity.DRAT.invalidJsonCases.all IMIA.Complexity.DRAT.rejectsJsonAtBound then
-        throw <| IO.userError "one or more malformed JSON boundary cases were accepted"
-      match IMIA.Complexity.DRAT.decodeJsonWireRecordsWithin 0 "[]" with
-      | .ok [] => pure ()
-      | _ => throw <| IO.userError "empty record array must decode at variable bound zero"
-      IO.println "R25-23 PASS: shared JSON bytes parsed; six bounded records and 21 rejection cases checked"
+  let parsed ←
+    match Json.parse input with
+    | .ok value => pure value
+    | .error error => throw <| IO.userError s!"invalid JSON input: {error}"
+  if IMIA.Complexity.DRAT.isDifferentialCorpus parsed then
+    IMIA.Complexity.DRAT.runDifferentialCorpus parsed
+  else
+    match IMIA.Complexity.DRAT.decodeJsonWireRecordsWithin 3 input with
+    | .error error =>
+        throw <| IO.userError s!"shared DRAT JSON fixture rejected: {error}"
+    | .ok records =>
+        if !IMIA.Complexity.DRAT.matchesSharedFixture records then
+          throw <| IO.userError "shared DRAT JSON fixture changed operation, literal, or line order"
+        if !IMIA.Complexity.DRAT.invalidJsonCases.all IMIA.Complexity.DRAT.rejectsJsonAtBound then
+          throw <| IO.userError "one or more malformed JSON boundary cases were accepted"
+        match IMIA.Complexity.DRAT.decodeJsonWireRecordsWithin 0 "[]" with
+        | .ok [] => pure ()
+        | _ => throw <| IO.userError "empty record array must decode at variable bound zero"
+        IO.println "R25-23 PASS: shared JSON bytes parsed; six bounded records and 23 rejection cases checked"

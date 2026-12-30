@@ -89,8 +89,18 @@ jobs:
           run_build IMIA || exit $?
       - name: Execute shared DRAT JSON fixture in Lean
         working-directory: formal/lean
+        shell: bash
         run: |
-          lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json
+          set -euo pipefail
+          report="$RUNNER_TEMP/drat-json-fixture.log"
+          if lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json >"$report" 2>&1; then
+            cat "$report"
+          else
+            status=$?
+            echo "::error title=Lean DRAT JSON fixture failed::exit $status"
+            tail -n 160 "$report"
+            exit "$status"
+          fi
       - name: Audit RAT preservation theorem for forbidden axioms
         working-directory: formal/lean
         shell: bash
@@ -119,6 +129,7 @@ jobs:
             ${{ runner.temp }}/three-language-lean-build.log
             ${{ runner.temp }}/drat-rat-axioms.log
             ${{ runner.temp }}/drat-rat-adversarial-fixtures.log
+            ${{ runner.temp }}/drat-json-fixture.log
           if-no-files-found: warn
           retention-days: 30
       - name: Audit DRAT sequence theorem axioms
