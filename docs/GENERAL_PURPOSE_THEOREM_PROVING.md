@@ -82,3 +82,18 @@ python -m json.tool schemas/general_theorem.schema.json
 
 Exact-head CI and independent review are required before acceptance. No
 theorem-proving capability beyond representation and registration is claimed.
+
+
+## GTP-02 — Human-reviewed theorem-to-Lean binding
+
+GTP-02 adds `imia.gtp_lean_binding`, an adapter from the GTP-01 theorem
+contract to the existing guarded `imia.lean_sublemma_runner`. It binds the
+canonical theorem-contract digest, exact proposition text, assumption IDs and
+text, external dependencies, Lean source SHA-256, and exact import list. A
+human reviewer must mark the theorem statement REVIEWED or FORMALIZED and
+supply review metadata before a binding is accepted.
+
+See [GTP-02 reviewed Lean binding](GTP_02_REVIEWED_LEAN_BINDING.md). A Lean
+compile result validates only the encoded declaration; the binding records
+statement fidelity as human-attested, not machine-proved. No claim is promoted
+and the ProofRegistry is not mutated by this adapter.
