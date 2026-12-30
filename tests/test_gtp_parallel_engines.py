@@ -51,6 +51,9 @@ def test_artifact_audit_checks_digest_and_axioms():
               "source_sha256": __import__("hashlib").sha256(artifact.encode()).hexdigest(),
               "theorem_contract_sha256": D, "axioms": []}
     assert audit_proof_artifact(D, artifact, record)["status"] == "AUDIT_PASS"
+    missing_inventory = dict(record)
+    missing_inventory.pop("axioms")
+    assert audit_proof_artifact(D, artifact, missing_inventory)["status"] == "AUDIT_REJECTED"
     record["axioms"] = ["Classical.choice"]
     assert audit_proof_artifact(D, artifact, record)["status"] == "AUDIT_REJECTED"
 
