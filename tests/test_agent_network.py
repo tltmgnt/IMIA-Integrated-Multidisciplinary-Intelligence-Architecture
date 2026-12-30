@@ -29,6 +29,10 @@ class AgentNetworkTests(unittest.TestCase):
         self.assertEqual(provider.calls[-1][1]["prior_proposals"],
                          [p.__dict__ for p in result.proposals[:-1]])
         self.assertEqual(result.governance_state, "PROPOSED_ONLY")
+        self.assertEqual(len(result.controller.history()), 3)
+        self.assertEqual(len(result.controller.history()), 8)
+        self.assertEqual(result.controller.claim(result.claim_ids[0])["status"], "proposed")
+        self.assertEqual(len(json.loads(result.to_json())["tect_events"]), 8)
 
     def test_registers_claims_as_proposed_only(self):
         provider = DeterministicProvider()
