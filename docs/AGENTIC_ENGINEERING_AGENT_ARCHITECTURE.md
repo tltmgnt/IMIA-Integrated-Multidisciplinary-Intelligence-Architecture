@@ -73,7 +73,7 @@ These are minimum metadata gates. The controller does not independently inspect 
 
 1. Direct integration adapters for the authoritative ResearchEventStore and CampaignEvidenceRegistry.
 2. Schema-validated event-occurrence ingestion with event identity distinct from occurrence identity.
-3. ~~Read-only GitHub PR/check-run adapter with exact run/job provenance.~~ Implemented as `scripts/collect_pr_repair_evidence.py` plus the manually dispatched `PR Repair Evidence Agent` workflow; it is evidence intake only, not patch generation.
+3. Read-only GitHub PR/check-run adapter with exact run/job provenance — implemented as `scripts/collect_pr_repair_evidence.py` plus the manually dispatched `PR Repair Evidence Agent` workflow. This is evidence intake only, not patch generation.
 4. Reproducible sandbox execution with per-command time and resource limits.
 5. Rust patch worker with path allowlist and mandatory human authorization before writes.
 6. Lean theorem/axiom inventory and independent certificate-checker integration.
