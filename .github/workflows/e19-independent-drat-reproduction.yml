@@ -246,11 +246,13 @@ jobs:
           }
           run_fixture ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json "R25-23 PASS"
           run_fixture ../../rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json "R25-24 PASS: 20 Lean differential cases"
+          result_dir="$GITHUB_WORKSPACE/build/r25-24-independent"
+          mkdir -p "$result_dir"
           {
             echo "LEAN_R25_23=PASS"
             echo "LEAN_R25_24=PASS"
             echo "R25_24_CASES=20"
-          } | tee build/r25-24-independent/lean-result.txt
+          } | tee "$result_dir/lean-result.txt"
       - name: Hash independent reproduction evidence
         if: always()
         run: |
