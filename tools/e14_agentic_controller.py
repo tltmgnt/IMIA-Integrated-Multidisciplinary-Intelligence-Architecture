@@ -62,6 +62,9 @@ def run_gate(gate_id: str, command: Sequence[str], cwd: Path,
         stdout = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
         stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
         code, status, reason = None, "TIMEOUT", "command exceeded 1800-second gate limit"
+    except OSError as exc:
+        stdout, stderr = "", str(exc)
+        code, status, reason = 127, "FAIL", "command could not be started"
     return GateResult(
         gate_id=gate_id, command=list(command), cwd=str(cwd.relative_to(ROOT)),
         status=status, exit_code=code,
@@ -235,9 +238,18 @@ def execute(artifact_dir: Path) -> dict:
                 digest = hashlib.sha256(scope_report.read_bytes()).hexdigest()
                 results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, digest, "", 0, None, str(scope_report), None))
 
+    present = {row.gate_id for row in results}
+    if "lean_fixture_assertions" not in present:
+        results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "SKIPPED_DEPENDENCY", None, "", "", 0, "fixture export did not complete"))
+        failed.add("lean_fixture_assertions")
+    if "lean_scope_coverage" not in present:
+        results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "SKIPPED_DEPENDENCY", None, "", "", 0, "repository export did not complete"))
+        failed.add("lean_scope_coverage")
+
     head_after = git(ROOT, "rev-parse", "HEAD")
     dirty_after = git(ROOT, "status", "--porcelain")
-    if head_after != head_before or dirty_after:
+    head_stable = head_after == head_before and not dirty_after
+    if not head_stable:
         failed.add("source_head_stability")
         results.append(GateResult("source_head_stability", [], ".", "FAIL", 1, "", "", 0, "HEAD or working tree changed during assurance run"))
     else:
@@ -248,7 +260,7 @@ def execute(artifact_dir: Path) -> dict:
         "repository": git(ROOT, "remote", "get-url", "origin"),
         "branch": branch,
         "head_sha": head_before,
-        "head_unchanged": head_before == head_after,
+        "head_unchanged": head_stable,
         "scope": "E14 aggregate IMIA Lean declaration export, E15 source inventory, and provenance checks only",
         "mathematical_validity": "NOT_ASSESSED",
         "independent_reproduction": "NOT_PERFORMED_BY_THIS_RUNNER",
@@ -278,8 +290,9 @@ def validate_dossier(dossier: dict) -> None:
     head = dossier.get("head_sha")
     if not isinstance(head, str) or len(head) != 40 or any(ch not in "0123456789abcdef" for ch in head):
         raise ValueError("dossier must bind a lowercase full Git commit SHA")
-    if dossier.get("head_unchanged") is not True:
-        raise ValueError("assurance dossier cannot pass when HEAD changed")
+    head_unchanged = dossier.get("head_unchanged")
+    if not isinstance(head_unchanged, bool):
+        raise ValueError("dossier must report whether HEAD and working tree stayed stable")
     if dossier.get("mathematical_validity") != "NOT_ASSESSED":
         raise ValueError("this controller cannot make mathematical-validity claims")
     if dossier.get("independent_reproduction") != "NOT_PERFORMED_BY_THIS_RUNNER":
@@ -297,6 +310,11 @@ def validate_dossier(dossier: dict) -> None:
     if missing or extra:
         raise ValueError(f"gate coverage mismatch; missing={sorted(missing)}, extra={sorted(extra)}")
     allowed = {"PASS", "FAIL", "TIMEOUT", "SKIPPED_DEPENDENCY"}
+    source_gate_status = by_id["source_head_stability"].get("status")
+    if head_unchanged and source_gate_status != "PASS":
+        raise ValueError("stable source requires a passing source_head_stability gate")
+    if not head_unchanged and source_gate_status == "PASS":
+        raise ValueError("unstable source cannot have a passing source_head_stability gate")
     for gate_id, row in by_id.items():
         status = row.get("status")
         if status not in allowed:
