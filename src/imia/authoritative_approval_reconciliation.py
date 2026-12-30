@@ -7,11 +7,16 @@ read-only and never authorizes retry or evidence promotion.
 """
 from __future__ import annotations
 
+import sqlite3
 from typing import Any
 
 from imia.approval_outcome_reconciliation import classify_approval_outcome
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
-from imia.research_event_store import ResearchEventStore
+from imia.research_event_store import (
+    ResearchEventIntegrityError,
+    ResearchEventStore,
+    ResearchEventStoreError,
+)
 
 TRANSITION_EVENT = "TECT_X_TRANSITION_RECORDED"
 INTENT_EVENT = "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
@@ -53,8 +58,46 @@ def reconcile_authoritative_approval(
     if not isinstance(approval_id, str) or not approval_id.strip():
         raise ValueError("approval_id is required")
 
-    consumption_verification = guard.verify_lookup(approval_id)
-    history = event_store.read_events(session_id)
+    try:
+        consumption_verification = guard.verify_lookup(approval_id)
+    except sqlite3.OperationalError as exc:
+        return _quarantine(
+            approval_id, "AUTHORITATIVE_READ_UNAVAILABLE",
+            failed_source="approval_guard",
+            failure_type=type(exc).__name__,
+            snapshot_assurance="AUTHORITATIVE_READ_NOT_COMPLETED",
+        )
+    except sqlite3.DatabaseError as exc:
+        return _quarantine(
+            approval_id, "AUTHORITATIVE_READ_INTEGRITY_FAILURE",
+            failed_source="approval_guard",
+            failure_type=type(exc).__name__,
+            snapshot_assurance="AUTHORITATIVE_READ_NOT_COMPLETED",
+        )
+
+    try:
+        history = event_store.read_events(session_id)
+    except sqlite3.OperationalError as exc:
+        return _quarantine(
+            approval_id, "AUTHORITATIVE_READ_UNAVAILABLE",
+            failed_source="event_store",
+            failure_type=type(exc).__name__,
+            snapshot_assurance="AUTHORITATIVE_READ_NOT_COMPLETED",
+        )
+    except ResearchEventIntegrityError as exc:
+        return _quarantine(
+            approval_id, "AUTHORITATIVE_READ_INTEGRITY_FAILURE",
+            failed_source="event_store",
+            failure_type=type(exc).__name__,
+            snapshot_assurance="AUTHORITATIVE_READ_NOT_COMPLETED",
+        )
+    except (sqlite3.DatabaseError, ResearchEventStoreError) as exc:
+        return _quarantine(
+            approval_id, "AUTHORITATIVE_READ_FAILED",
+            failed_source="event_store",
+            failure_type=type(exc).__name__,
+            snapshot_assurance="AUTHORITATIVE_READ_NOT_COMPLETED",
+        )
     if consumption_verification.status == "UNAUTHENTICATED":
         return _quarantine(
             approval_id, "UNAUTHENTICATED_CONSUMPTION_RECEIPT",
