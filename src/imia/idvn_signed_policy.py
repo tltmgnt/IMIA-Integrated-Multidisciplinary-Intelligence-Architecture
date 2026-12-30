@@ -254,7 +254,7 @@ def assess_discovery_network_with_persisted_signed_policy(
             pinned_sequence=pinned_policy_sequence,
             pinned_snapshot_sha256=pinned_policy_snapshot_sha256,
         )
-    except (IDVNPolicyStateError, OSError, ValueError) as exc:
+    except Exception as exc:
         return {
             "status": "BLOCKED", "claim_accepted": False,
             "durable_anti_rollback_verified": False,
