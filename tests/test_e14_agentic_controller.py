@@ -71,7 +71,7 @@ class TestE14AgenticController(unittest.TestCase):
             "disposition": "REVALIDATE",
             "gates": [
                 {"gate_id": gate, "status": "PASS", "exit_code": 0,
-                 "stdout_sha256": "", "stderr_sha256": ""}
+                 "stdout_sha256": "", "stderr_sha256": "", "dependencies": []}
                 for gate in MODULE.REQUIRED_GATES
             ],
         }
@@ -86,6 +86,24 @@ class TestE14AgenticController(unittest.TestCase):
         dossier = self.valid_dossier()
         dossier["disposition"] = "ACCEPT"
         with self.assertRaisesRegex(ValueError, "must be REVALIDATE"):
+            MODULE.validate_dossier(dossier)
+
+    def test_dossier_rejects_dependency_cycles(self):
+        dossier = self.valid_dossier()
+        by_id = {row["gate_id"]: row for row in dossier["gates"]}
+        by_id["python_registry"]["dependencies"] = ["python_registry_tests"]
+        by_id["python_registry_tests"]["dependencies"] = ["python_registry"]
+        with self.assertRaisesRegex(ValueError, "contains a cycle"):
+            MODULE.validate_dossier(dossier)
+
+    def test_dependent_gate_cannot_pass_when_prerequisite_failed(self):
+        dossier = self.valid_dossier()
+        by_id = {row["gate_id"]: row for row in dossier["gates"]}
+        by_id["python_registry"]["status"] = "FAIL"
+        by_id["python_registry"]["exit_code"] = 1
+        by_id["python_registry_tests"]["dependencies"] = ["python_registry"]
+        dossier["disposition"] = "BLOCK"
+        with self.assertRaisesRegex(ValueError, "cannot PASS while a prerequisite"):
             MODULE.validate_dossier(dossier)
 
     def test_dossier_rejects_pass_with_nonzero_exit(self):
