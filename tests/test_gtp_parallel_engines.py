@@ -3,7 +3,6 @@ import json
 from pathlib import Path
 
 import jsonschema
-
 import pytest
 
 from imia.gtp_benchmark import evaluate_search_cases
@@ -244,3 +243,18 @@ def test_search_records_failure_during_budget_lookahead():
     assert result["status"] == "ERROR"
     assert result["candidate_count"] == 1
     assert result["stream_error_type"] == "OSError"
+
+
+def test_lemma_catalogue_rejects_non_string_digest_metadata():
+    from imia.gtp_lemma_library import _validate_record
+
+    with pytest.raises(TypeError, match="record_sha256 must be a string"):
+        _validate_record({
+            "lemma_id": "L-invalid",
+            "statement": "s",
+            "domain": "d",
+            "source": "src",
+            "assumptions": "a",
+            "formal_artifact": "f",
+            "record_sha256": 7,
+        })
