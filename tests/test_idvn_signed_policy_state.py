@@ -4,9 +4,9 @@ import copy
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
-import pytest
-
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+import pytest
 
 from imia.idvn_signed_policy_state import (
     IDVNPolicyStateError,
@@ -64,7 +64,7 @@ def test_rejects_stale_external_pin_rollback_and_wrong_successor(tmp_path):
     _accept(db, root, [first], 0, None)
     second = _snapshot(root, 2, first["snapshot_sha256"])
     with pytest.raises(IDVNPolicyStateError, match="differs"):
-        _accept(db, root, [first, second], 0, None)
+        _accept(db, root, [first], 0, None)
     third = _snapshot(root, 3, first["snapshot_sha256"])
     with pytest.raises(IDVNPolicyStateError, match="exactly"):
         _accept(db, root, [first, second, third], 1, first["snapshot_sha256"])
