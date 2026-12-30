@@ -27,7 +27,7 @@ def _resolve_under_root(root: Path, path: Path, label: str) -> Path:
 def _candidate_paths(evidence: str) -> list[str]:
     values = []
     for token in INLINE.findall(evidence):
-        value = token.strip().strip(".,;:")
+        value = token.strip().rstrip(".,;:")
         if value and "://" not in value and not value.startswith("#") and "/" in value:
             values.append(value)
     return list(dict.fromkeys(values))
