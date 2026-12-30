@@ -297,5 +297,9 @@
     "freshness_invalidation",
     "human_authorization",
     "explicit_uncertainty"
-  ]
+  ],
+  "graph_role": "E14_TAXONOMY_RELATION_VIEW_NOT_CANONICAL_EVENT_DEPENDENCY_AUTHORITY",
+  "authoritative_event_catalog": "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json",
+  "authoritative_runtime_registry": "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json",
+  "edge_semantics": "E14 taxonomy relationship hypotheses only; not runtime dispatch dependencies or canonical E001..E160 edges."
 }
