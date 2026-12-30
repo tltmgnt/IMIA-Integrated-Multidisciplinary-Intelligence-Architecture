@@ -8,7 +8,10 @@ import pytest
 from imia.pr_repair_agent import RepairAssessment, RepairEvidence
 from imia.pr_repair_orchestrator import HostAuthorization
 from imia.pr_repair_runtime import (
-    AgenticRepairRuntime, BubblewrapSandboxExecutor, ModelBackedRepairPlanner, RepairRuntimeError,
+    AgenticRepairRuntime,
+    BubblewrapSandboxExecutor,
+    ModelBackedRepairPlanner,
+    RepairRuntimeError,
 )
 
 
@@ -207,14 +210,23 @@ def test_sandbox_timeout_rolls_back_disposable_workspace(tmp_path):
         authorization_verifier=lambda _: True, target_head_verifier=lambda *_: True,
         read_only_roots=("/usr",),
     )
-    with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"), \
-         patch("imia.pr_repair_runtime.subprocess.run", side_effect=subprocess.TimeoutExpired("bwrap", 1)):
-        with pytest.raises(RepairRuntimeError, match="timed out"):
-            executor.execute(
-                workspace=root, plan=plan, authorization=authorization(base_sha=base),
-                repository="org/repo", pr_number=1189, base_sha=base, worker_id="worker",
-                test_argv=("python", "-m", "pytest"), now=NOW,
-            )
+    real_run = subprocess.run
+
+    def timeout_only_bwrap(args, **kwargs):
+        if args and args[0] == "/usr/bin/bwrap":
+            raise subprocess.TimeoutExpired("bwrap", 1)
+        return real_run(args, **kwargs)
+
+    with (
+        patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"),
+        patch("imia.pr_repair_runtime.subprocess.run", side_effect=timeout_only_bwrap),
+        pytest.raises(RepairRuntimeError, match="timed out"),
+    ):
+        executor.execute(
+            workspace=root, plan=plan, authorization=authorization(base_sha=base),
+            repository="org/repo", pr_number=1189, base_sha=base, worker_id="worker",
+            test_argv=("python", "-m", "pytest"), now=NOW,
+        )
     assert (root / "src" / "repair.py").read_text() == "VALUE = 1\\n"
 
 
@@ -227,11 +239,13 @@ def test_sandbox_rechecks_live_pr_head_after_model_planning(tmp_path):
     executor = BubblewrapSandboxExecutor(
         authorization_verifier=lambda _: True, target_head_verifier=lambda *_: False,
     )
-    with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"):
-        with pytest.raises(RepairRuntimeError, match="live PR state/head"):
-            executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
-                             repository="org/repo", pr_number=1189, base_sha=base,
-                             worker_id="worker", test_argv=("python", "-m", "pytest"), now=NOW)
+    with (
+        patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"),
+        pytest.raises(RepairRuntimeError, match="live PR state/head"),
+    ):
+        executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
+                         repository="org/repo", pr_number=1189, base_sha=base,
+                         worker_id="worker", test_argv=("python", "-m", "pytest"), now=NOW)
     assert (root / "src" / "repair.py").read_text() == "VALUE = 1\n"
 
 
