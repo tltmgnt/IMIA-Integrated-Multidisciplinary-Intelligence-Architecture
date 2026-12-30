@@ -86,6 +86,7 @@ pub struct Campaign {
 pub enum CampaignError {
     EmptyField(&'static str),
     InvalidSchema,
+    InvalidPullRequestNumber,
     InvalidCommitSha,
     InvalidArtifactDigest,
     DuplicateWorkstream,
@@ -119,6 +120,9 @@ impl Campaign {
         let mut pr_numbers = BTreeSet::new();
         for stream in &self.workstreams {
             required(&stream.id, "workstream id")?;
+            if stream.pull_request == 0 {
+                return Err(CampaignError::InvalidPullRequestNumber);
+            }
             validate_commit(&stream.head_sha)?;
             if !workstream_ids.insert(stream.id.as_str()) {
                 return Err(CampaignError::DuplicateWorkstream);
