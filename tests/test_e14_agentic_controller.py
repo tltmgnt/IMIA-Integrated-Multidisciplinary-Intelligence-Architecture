@@ -49,9 +49,9 @@ class TestE14AgenticController(unittest.TestCase):
             log = Path(tmp) / "export.log"
             report = Path(tmp) / "scope.json"
             log.write_text(
-                'IMIA_DEPS {"declaration":"A.x","module":"A","unresolved_dependencies":[]}\\n'
-                'IMIA_DEPS {"declaration":"A.x","module":"A","unresolved_dependencies":[]}\\n'
-                'IMIA_SCOPE {"schema":"imia.lean.declaration-scope.v1","modules":["A"],"skipped_declarations":[],"candidate_declarations":2,"exported_declarations":2,"scope":"fixture","skipped_without_source_range":0}\\n',
+                'IMIA_DEPS {"declaration":"A.x","module":"A","unresolved_dependencies":[]}\n'
+                'IMIA_DEPS {"declaration":"A.x","module":"A","unresolved_dependencies":[]}\n'
+                'IMIA_SCOPE {"schema":"imia.lean.declaration-scope.v1","modules":["A"],"skipped_declarations":[],"candidate_declarations":2,"exported_declarations":2,"scope":"fixture","skipped_without_source_range":0}\n',
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "duplicate exported"):
