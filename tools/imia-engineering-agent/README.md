@@ -108,6 +108,14 @@ The `imia-independent-review` library now exposes `campaign` contracts for a sha
 
 The contracts are in `rust/independent_review/src/campaign.rs` and are exported as `imia_independent_review::campaign`. Unit tests cover cross-workstream evidence substitution, stale evidence, historical PR state, pending required evidence, independent workstream acceptance, and duplicate references.
 
+The agent's `campaign-audit` command adapts the versioned campaign JSON manifest to these shared typed contracts:
+
+```bash
+cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- campaign-audit . tools/imia-engineering-agent/campaigns/omega-dual-pr-1122-978.json
+```
+
+It returns `CAMPAIGN_BLOCKED` when a required gate is failed, pending, or not established, and rejects malformed or cross-workstream evidence references. The command has been committed but has not yet been demonstrated by an exact-head CI run.
+
 Example invocation of the crate test suite:
 
 ```bash
