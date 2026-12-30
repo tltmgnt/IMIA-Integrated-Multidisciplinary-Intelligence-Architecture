@@ -165,3 +165,100 @@ jobs:
           name: e19-independent-drat-reproduction
           path: build/e19/
           if-no-files-found: error
+
+  r25-24-independent-corpus:
+    name: Independent clean-checkout R25-24 reproduction
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact target commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_commit || github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Install pinned Lean toolchain
+        working-directory: formal/lean
+        run: |
+          curl --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 180 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Record clean-checkout identity
+        run: |
+          mkdir -p build/r25-24-independent
+          {
+            echo "schema=imia-r25-24-clean-checkout-reproduction-v1"
+            echo "target_commit=$(git rev-parse HEAD)"
+            echo "workflow_run_id=${{ github.run_id }}"
+            echo "workflow_attempt=${{ github.run_attempt }}"
+            echo "runner_os=${{ runner.os }}"
+            echo "runner_arch=${{ runner.arch }}"
+            echo "runner_name=${{ runner.name }}"
+            echo "rustc=$(rustc --version)"
+            echo "cargo=$(cargo --version)"
+          } | tee build/r25-24-independent/environment.txt
+          sha256sum rust/imia-cnf/tests/fixtures/drat_records.v1.json rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json | tee build/r25-24-independent/fixture-sha256.txt
+      - name: Independently run production Rust wire and differential tests
+        run: |
+          cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check
+          cargo test --manifest-path rust/imia-cnf/Cargo.toml --test drat_record_wire_contract
+          cargo test --manifest-path rust/imia-cnf/Cargo.toml --test drat_json_differential
+          echo "RUST_R25_24=PASS" | tee build/r25-24-independent/rust-result.txt
+      - name: Build Lean dependencies with bounded diagnostics
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(mktemp)"
+          trap 'rm -f "$output"' EXIT
+          if lake update >"$output" 2>&1 && lake build IMIA >>"$output" 2>&1; then
+            echo "LEAN_LIBRARY_BUILD=PASS"
+          else
+            status=$?
+            echo "::error title=Independent Lean build failed::exit $status"
+            tail -n 160 "$output"
+            exit "$status"
+          fi
+      - name: Independently execute R25-23 and R25-24 Lean fixtures
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_fixture() {
+            local fixture="$1"
+            local expected="$2"
+            local output
+            output="$(mktemp)"
+            if timeout 180s lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < "$fixture" >"$output" 2>&1; then
+              cat "$output"
+              grep -F "$expected" "$output"
+            else
+              status=$?
+              echo "::error title=Independent Lean fixture failed::exit $status"
+              tail -n 160 "$output"
+              rm -f "$output"
+              exit "$status"
+            fi
+            rm -f "$output"
+          }
+          run_fixture ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json "R25-23 PASS"
+          run_fixture ../../rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json "R25-24 PASS: 20 Lean differential cases"
+          {
+            echo "LEAN_R25_23=PASS"
+            echo "LEAN_R25_24=PASS"
+            echo "R25_24_CASES=20"
+          } | tee build/r25-24-independent/lean-result.txt
+      - name: Hash independent reproduction evidence
+        if: always()
+        run: |
+          cd build/r25-24-independent
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Upload independent R25-24 reproduction evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r25-24-independent-clean-checkout
+          path: build/r25-24-independent/
+          if-no-files-found: error
