@@ -70,12 +70,49 @@ class TestE14AgenticController(unittest.TestCase):
             log.write_text(
                 'IMIA_DEPS {"declaration":"A.x","module":"A","unresolved_dependencies":[]}\n'
                 'IMIA_DEPS {"declaration":"A.x","module":"A","unresolved_dependencies":[]}\n'
-                'IMIA_SCOPE {"schema":"imia.lean.declaration-scope.v1","modules":["A"],"skipped_declarations":[],"candidate_declarations":2,"exported_declarations":2,"scope":"fixture","skipped_without_source_range":0}\n',
+                'IMIA_SCOPE {"schema":"imia.lean.declaration-scope.v1","modules":["A"],"imported_modules":["A"],"skipped_declarations":[],"candidate_declarations":2,"exported_declarations":2,"scope":"fixture","skipped_without_source_range":0}\n',
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "duplicate exported"):
                 MODULE.verify_scope(log, report)
 
+
+    def test_scope_accepts_direct_import_module_with_no_declarations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "IMIA.lean").write_text(
+                "import IMIA.Example.HasDeclarations\\n"
+                "import IMIA.Example.EmptyFixtures\\n",
+                encoding="utf-8",
+            )
+            log = root / "export.log"
+            report = root / "scope.json"
+            log.write_text(
+                'IMIA_DEPS {"declaration":"IMIA.Example.HasDeclarations.theoremA","module":"IMIA.Example.HasDeclarations","unresolved_dependencies":[]}\\n'
+                'IMIA_SCOPE {"schema":"imia.lean.declaration-scope.v1","modules":["IMIA.Example.HasDeclarations"],"imported_modules":["IMIA.Example.EmptyFixtures","IMIA.Example.HasDeclarations"],"skipped_declarations":[],"candidate_declarations":1,"exported_declarations":1,"scope":"fixture","skipped_without_source_range":0}\\n',
+                encoding="utf-8",
+            )
+            with patch.object(MODULE, "LEAN_ROOT", root), patch.object(MODULE, "git", return_value="a" * 40):
+                ok, _ = MODULE.verify_scope(log, report)
+            self.assertTrue(ok)
+            payload = json.loads(report.read_text(encoding="utf-8"))
+            self.assertIn("IMIA.Example.EmptyFixtures", payload["root_import_modules"])
+            self.assertIn("IMIA.Example.EmptyFixtures", payload["imported_modules"])
+            self.assertNotIn("IMIA.Example.EmptyFixtures", payload["modules"])
+
+    def test_scope_rejects_root_import_missing_from_import_graph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "IMIA.lean").write_text("import IMIA.Example.Missing\\n", encoding="utf-8")
+            log = root / "export.log"
+            report = root / "scope.json"
+            log.write_text(
+                'IMIA_SCOPE {"schema":"imia.lean.declaration-scope.v1","modules":[],"imported_modules":[],"skipped_declarations":[],"candidate_declarations":0,"exported_declarations":0,"scope":"fixture","skipped_without_source_range":0}\\n',
+                encoding="utf-8",
+            )
+            with patch.object(MODULE, "LEAN_ROOT", root):
+                with self.assertRaisesRegex(ValueError, "aggregate root imports absent from Lean imported-module graph"):
+                    MODULE.verify_scope(log, report)
 
     def valid_dossier(self):
         dependencies = MODULE.REQUIRED_DEPENDENCIES
