@@ -42,7 +42,18 @@ def bounded_proof_search(
         raise ValueError("max_candidates must be an integer in 1..10000")
 
     attempted: list[dict[str, Any]] = []
-    iterator = iter(candidates)
+    try:
+        iterator = iter(candidates)
+    except Exception as exc:  # noqa: BLE001 - iterator construction is an untrusted boundary
+        return {
+            "schema": "imia.gtp.bounded-search.v1",
+            "status": "ERROR",
+            "theorem_digest": theorem_digest,
+            "attempted": attempted,
+            "candidate_count": 0,
+            "stream_error_type": type(exc).__name__,
+            "claim_promoted": False,
+        }
     for index in range(max_candidates):
         try:
             candidate = next(iterator)
