@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import sqlite3
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any
@@ -242,9 +243,7 @@ def assess_discovery_network_with_persisted_signed_policy(
     human_acceptance: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assess IDVN only when the durable local policy head matches the external pin."""
-    from .idvn_signed_policy_state import (
-        verify_idvn_policy_head_pin,
-    )
+    from .idvn_signed_policy_state import verify_idvn_policy_head_pin
 
     try:
         pin = verify_idvn_policy_head_pin(
@@ -253,7 +252,7 @@ def assess_discovery_network_with_persisted_signed_policy(
             pinned_sequence=pinned_policy_sequence,
             pinned_snapshot_sha256=pinned_policy_snapshot_sha256,
         )
-    except Exception as exc:
+    except (ValueError, OSError, sqlite3.Error) as exc:
         return {
             "status": "BLOCKED", "claim_accepted": False,
             "durable_anti_rollback_verified": False,
