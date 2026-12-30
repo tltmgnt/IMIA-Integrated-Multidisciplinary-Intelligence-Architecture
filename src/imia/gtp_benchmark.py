@@ -12,7 +12,10 @@ def evaluate_search_cases(cases: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     allowed = {"FOUND", "EXHAUSTED", "LIMIT_REACHED", "ERROR", "NOT_RUN"}
     if any(not isinstance(row, Mapping) for row in rows):
         raise ValueError("each benchmark case must be an object")
-    if any(not isinstance(row.get("outcome"), str) or row["outcome"] not in allowed for row in rows):
+    if any(
+        not isinstance(row.get("outcome"), str) or row["outcome"] not in allowed
+        for row in rows
+    ):
         raise ValueError("benchmark case has an unsupported outcome")
     ids = [row.get("case_id") for row in rows]
     if any(not isinstance(x, str) or not x.strip() for x in ids) or len(ids) != len(set(ids)):
@@ -30,5 +33,7 @@ def evaluate_search_cases(cases: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             "found_rate": counts["FOUND"] / total if total else 0.0,
             "domain_outcomes": {domain: {key: counts_[key] for key in sorted(allowed)}
                                 for domain, counts_ in sorted(domains.items())},
-            "interpretation": "Descriptive benchmark only; FOUND requires separately recorded kernel verification.",
+            "interpretation": (
+                "Descriptive benchmark only; FOUND requires separately recorded kernel verification."
+            ),
             "claim_promoted": False}
