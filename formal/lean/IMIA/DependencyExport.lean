@@ -90,7 +90,7 @@ elab "#imia_deps_all" : command => do
   let env ← getEnv
   let mut modules : Array String := #[]
   let mut records : Array Json := #[]
-  let mut skippedWithoutRange := 0
+  let mut skippedDeclarations : Array Json := #[]
   let mut candidateCount := 0
   for (name, info) in env.constants.toList do
     let moduleName := declarationModule env name
@@ -103,7 +103,11 @@ elab "#imia_deps_all" : command => do
       if !modules.contains moduleText then
         modules := modules.push moduleText
       match ← Lean.findDeclarationRanges? name with
-      | none => skippedWithoutRange := skippedWithoutRange + 1
+      | none =>
+          skippedDeclarations := skippedDeclarations.push (Json.mkObj [
+            ("declaration", toJson name.toString),
+            ("module", toJson moduleText),
+            ("exclusion_reason", toJson "LEAN_SOURCE_RANGE_UNAVAILABLE")])
       | some ranges =>
           let declarationType ← liftTermElabM do ppExpr info.type
           records := records.push (makeRecord env name info moduleName ranges declarationType.pretty)
@@ -115,7 +119,8 @@ elab "#imia_deps_all" : command => do
     ("scope", toJson "IMIA aggregate import graph"),
     ("candidate_declarations", toJson candidateCount),
     ("exported_declarations", toJson records.size),
-    ("skipped_without_source_range", toJson skippedWithoutRange),
+    ("skipped_without_source_range", toJson skippedDeclarations.size),
+    ("skipped_declarations", toJson skippedDeclarations),
     ("modules", toJson sortedModules)]
   logInfo m!"IMIA_SCOPE {summary.compress}"
 
