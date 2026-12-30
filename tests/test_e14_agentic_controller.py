@@ -79,6 +79,7 @@ class TestE14AgenticController(unittest.TestCase):
             "schema": "imia.e14.agentic_assurance_dossier.v1",
             "head_sha": "a" * 40,
             "expected_head_sha": "a" * 40,
+            "artifact_dir": tempfile.gettempdir(),
             "head_unchanged": True,
             "mathematical_validity": "NOT_ASSESSED",
             "independent_reproduction": "NOT_PERFORMED_BY_THIS_RUNNER",
@@ -154,6 +155,16 @@ class TestE14AgenticController(unittest.TestCase):
             dossier["gates"][0]["stdout_sha256"] = "0" * 64
             with self.assertRaisesRegex(ValueError, "digest mismatch"):
                 MODULE.validate_dossier(dossier)
+
+    def test_dossier_rejects_artifact_path_escape(self):
+        dossier = self.valid_dossier()
+        outside = Path("/etc/hosts")
+        if not outside.is_file():
+            self.skipTest("outside-root fixture is unavailable")
+        dossier["gates"][0]["stdout_artifact"] = str(outside)
+        dossier["gates"][0]["stdout_sha256"] = MODULE.hashlib.sha256(outside.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, "escapes the dossier artifact directory"):
+            MODULE.validate_dossier(dossier)
 
     def test_dossier_rejects_pass_with_nonzero_exit(self):
         dossier = self.valid_dossier()
