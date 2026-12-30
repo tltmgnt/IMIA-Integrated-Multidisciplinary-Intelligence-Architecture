@@ -60,5 +60,41 @@ class TestE14AgenticController(unittest.TestCase):
                 MODULE.verify_scope(log, report)
 
 
+    def valid_dossier(self):
+        return {
+            "schema": "imia.e14.agentic_assurance_dossier.v1",
+            "head_sha": "a" * 40,
+            "head_unchanged": True,
+            "mathematical_validity": "NOT_ASSESSED",
+            "independent_reproduction": "NOT_PERFORMED_BY_THIS_RUNNER",
+            "human_approval": "NOT_REQUESTED_OR_GRANTED",
+            "disposition": "REVALIDATE",
+            "gates": [
+                {"gate_id": gate, "status": "PASS", "exit_code": 0,
+                 "stdout_sha256": "", "stderr_sha256": ""}
+                for gate in MODULE.REQUIRED_GATES
+            ],
+        }
+
+    def test_dossier_requires_every_mandatory_gate(self):
+        dossier = self.valid_dossier()
+        dossier["gates"].pop()
+        with self.assertRaisesRegex(ValueError, "gate coverage mismatch"):
+            MODULE.validate_dossier(dossier)
+
+    def test_local_preflight_cannot_self_accept(self):
+        dossier = self.valid_dossier()
+        dossier["disposition"] = "ACCEPT"
+        with self.assertRaisesRegex(ValueError, "must be REVALIDATE"):
+            MODULE.validate_dossier(dossier)
+
+    def test_dossier_rejects_pass_with_nonzero_exit(self):
+        dossier = self.valid_dossier()
+        dossier["gates"][0]["exit_code"] = 1
+        with self.assertRaisesRegex(ValueError, "PASS requires exit code zero"):
+            MODULE.validate_dossier(dossier)
+
+
+
 if __name__ == "__main__":
     unittest.main()
