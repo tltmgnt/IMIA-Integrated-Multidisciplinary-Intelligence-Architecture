@@ -1,0 +1,142 @@
+"""FI-026 principal authentication and authorization for monotonic anchors.
+
+This is an in-process capability boundary for a host service to place in front
+of an FI-024 anchor adapter. It is not a network server, TLS implementation,
+OS identity provider, or protection against code running as the service user.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from imia.approval_policy_anchor import (
+    ApprovalPolicyAnchorError,
+    ApprovalPolicyMonotonicAnchor,
+)
+
+_FINGERPRINT = re.compile(r"^[0-9a-f]{64}$")
+_ALLOWED_SCOPES = frozenset({"read", "advance"})
+
+
+@dataclass(frozen=True)
+class PrincipalCredential:
+    """Credential metadata; only a SHA-256 token digest is stored."""
+
+    token_sha256: str
+    scopes: frozenset[str]
+    root_fingerprints: frozenset[str]
+
+
+class AnchorAuthorizationRegistry:
+    """Authenticate bearer tokens and issue root- and scope-limited capabilities.
+
+    Provision token digests out of band. Never place bearer tokens in this
+    registry or in source control. Re-checking on every operation makes
+    revocation effective for already-issued capability objects.
+    """
+
+    def __init__(self, credentials: Mapping[str, PrincipalCredential]) -> None:
+        normalized: dict[str, PrincipalCredential] = {}
+        for principal, record in credentials.items():
+            if not isinstance(principal, str) or not principal.strip():
+                raise ValueError("principal identifiers must be non-empty strings")
+            if not isinstance(record, PrincipalCredential):
+                raise TypeError("credential records must be PrincipalCredential values")
+            if not re.fullmatch(r"[0-9a-f]{64}", record.token_sha256):
+                raise ValueError("token_sha256 must be a lowercase SHA-256 digest")
+            if not record.scopes or not record.scopes <= _ALLOWED_SCOPES:
+                raise ValueError("credential scopes must be a non-empty subset of read, advance")
+            if not record.root_fingerprints or any(
+                not isinstance(root, str) or not _FINGERPRINT.fullmatch(root)
+                for root in record.root_fingerprints
+            ):
+                raise ValueError("root_fingerprints must contain SHA-256 fingerprints")
+            normalized[principal] = record
+        self._credentials = normalized
+
+    @staticmethod
+    def token_digest(token: str) -> str:
+        if not isinstance(token, str) or len(token.encode("utf-8")) < 32:
+            raise ApprovalPolicyAnchorError("bearer token must contain at least 32 UTF-8 bytes")
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    def authorize(
+        self, *, principal: str, bearer_token: str, root_fingerprint: str
+    ) -> "AuthorizedMonotonicAnchor":
+        self._require(
+            principal=principal,
+            bearer_token=bearer_token,
+            operation="read",
+            root_fingerprint=root_fingerprint,
+        )
+        return AuthorizedMonotonicAnchor(
+            registry=self,
+            principal=principal,
+            bearer_token=bearer_token,
+            root_fingerprint=root_fingerprint,
+        )
+
+    def _require(
+        self, *, principal: str, bearer_token: str, operation: str,
+        root_fingerprint: str,
+    ) -> None:
+        if not isinstance(root_fingerprint, str) or not _FINGERPRINT.fullmatch(
+            root_fingerprint
+        ):
+            raise ApprovalPolicyAnchorError("authorization root fingerprint is invalid")
+        record = self._credentials.get(principal)
+        if record is None:
+            raise ApprovalPolicyAnchorError("anchor authentication failed")
+        try:
+            supplied = self.token_digest(bearer_token)
+        except ApprovalPolicyAnchorError:
+            raise ApprovalPolicyAnchorError("anchor authentication failed") from None
+        if not hmac.compare_digest(supplied, record.token_sha256):
+            raise ApprovalPolicyAnchorError("anchor authentication failed")
+        if root_fingerprint not in record.root_fingerprints:
+            raise ApprovalPolicyAnchorError("principal is not authorized for this root")
+        if operation not in record.scopes:
+            raise ApprovalPolicyAnchorError(
+                f"principal is not authorized for anchor operation: {operation}"
+            )
+
+
+class AuthorizedMonotonicAnchor:
+    """FI-024 protocol facade bound to one authenticated principal and root."""
+
+    def __init__(
+        self, *, registry: AnchorAuthorizationRegistry, principal: str,
+        bearer_token: str, root_fingerprint: str,
+    ) -> None:
+        self._registry = registry
+        self._principal = principal
+        self._bearer_token = bearer_token
+        self._root_fingerprint = root_fingerprint
+
+    def _check(self, operation: str, root_fingerprint: str) -> None:
+        if root_fingerprint != self._root_fingerprint:
+            raise ApprovalPolicyAnchorError(
+                "capability cannot be used for a different root fingerprint"
+            )
+        self._registry._require(
+            principal=self._principal,
+            bearer_token=self._bearer_token,
+            operation=operation,
+            root_fingerprint=root_fingerprint,
+        )
+
+    def read_head(self, *, root_fingerprint: str) -> Mapping[str, Any]:
+        self._check("read", root_fingerprint)
+        raise NotImplementedError("bind this capability to an underlying anchor")
+
+    def compare_and_swap(
+        self, *, root_fingerprint: str, expected_sequence: int,
+        expected_snapshot_sha256: str | None, new_sequence: int,
+        new_snapshot_sha256: str,
+    ) -> bool:
+        self._check("advance", root_fingerprint)
+        raise NotImplementedError("bind this capability to an underlying anchor")
