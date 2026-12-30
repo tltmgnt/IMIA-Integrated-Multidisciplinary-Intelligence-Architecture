@@ -1,12 +1,18 @@
 from __future__ import annotations
 
+import base64
 import tempfile
 import unittest
 from pathlib import Path
 
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry
 from imia.evidence import EvidenceRecord
-from imia.idvn_irrl_integration import assess_discovery_network_with_irrl
+from imia.idvn_irrl_integration import (
+    assess_discovery_network_with_irrl,
+    validate_signed_implementation_receipt,
+)
+from imia.independent_verifier_receipt import canonical_receipt_bytes
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from imia.independent_review_gateway import IndependentReviewGateway
 from imia.proof_registry import Claim, ProofRegistry
 
@@ -145,6 +151,68 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
         result = self.assess()
         self.assertEqual(result["status"], "BLOCKED")
         self.assertFalse(result["irrl_review_binding_valid"])
+
+    def test_signed_implementation_receipt_binds_exact_idvn_evidence(self):
+        private_key = Ed25519PrivateKey.generate()
+        public_key = private_key.public_key().public_bytes_raw()
+        receipt = {
+            "schema": "imia.independent-verifier-receipt.v1",
+            "receipt_id": "evidence-1",
+            "run_id": "run-1",
+            "candidate_digest": "b" * 64,
+            "theorem_digest": "a" * 64,
+            "output_digest": "c" * 64,
+            "verifier_id": "independent-implementer",
+            "verifier_key_id": "key-1",
+            "implementation_id": "independent-impl",
+            "environment_id": "independent-env",
+            "toolchain": "python-3.11",
+            "dependency_digest": "d" * 64,
+            "command": ["python", "verify.py"],
+            "method": "independent-method",
+            "method_difference": "separate implementation",
+            "started_at": "2026-12-30T12:00:00Z",
+            "completed_at": "2026-12-30T12:01:00Z",
+            "exit_code": 0,
+            "outcome": "SUCCESS",
+        }
+        receipt["signature"] = base64.b64encode(
+            private_key.sign(canonical_receipt_bytes(receipt))
+        ).decode("ascii")
+        evidence = dict(self.receipt, run_id="run-1", candidate_digest="b" * 64)
+        result = validate_signed_implementation_receipt(
+            self.claim, evidence, signed_receipt=receipt,
+            trusted_public_keys={"key-1": public_key},
+        )
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["status"], "SIGNED_IMPLEMENTATION_RECEIPT_VALID")
+        self.assertFalse(result["theorem_verified"])
+
+    def test_signed_implementation_receipt_rejects_output_digest_drift(self):
+        private_key = Ed25519PrivateKey.generate()
+        public_key = private_key.public_key().public_bytes_raw()
+        receipt = {
+            "schema": "imia.independent-verifier-receipt.v1",
+            "receipt_id": "evidence-1", "run_id": "run-1",
+            "candidate_digest": "b" * 64, "theorem_digest": "a" * 64,
+            "output_digest": "e" * 64, "verifier_id": "independent-implementer",
+            "verifier_key_id": "key-1", "implementation_id": "independent-impl",
+            "environment_id": "independent-env", "toolchain": "python-3.11",
+            "dependency_digest": "d" * 64, "command": ["python", "verify.py"],
+            "method": "independent-method", "method_difference": "separate implementation",
+            "started_at": "2026-12-30T12:00:00Z", "completed_at": "2026-12-30T12:01:00Z",
+            "exit_code": 0, "outcome": "SUCCESS",
+        }
+        receipt["signature"] = base64.b64encode(
+            private_key.sign(canonical_receipt_bytes(receipt))
+        ).decode("ascii")
+        evidence = dict(self.receipt, run_id="run-1", candidate_digest="b" * 64)
+        result = validate_signed_implementation_receipt(
+            self.claim, evidence, signed_receipt=receipt,
+            trusted_public_keys={"key-1": public_key},
+        )
+        self.assertFalse(result["valid"])
+        self.assertTrue(any("output_digest" in error for error in result["errors"]))
 
     def test_irrl_event_chain_tampering_blocks_binding(self):
         with self.gateway._connect() as db:
