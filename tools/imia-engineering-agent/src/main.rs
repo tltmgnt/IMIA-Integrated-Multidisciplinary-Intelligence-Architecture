@@ -113,6 +113,7 @@ fn usage() {
       imia-engineering-agent verify [REPO]\n\
       imia-engineering-agent reason [REPO] <task>\n\
       imia-engineering-agent catalog-audit [REPO]\n\
+      imia-engineering-agent e14-taxonomy-audit [REPO]\n\
       imia-engineering-agent campaign-audit [REPO] <campaign-json>\n\
       imia-engineering-agent verify-artifact [REPO] <relative-path> <expected-sha256>\n\
       imia-engineering-agent init-task [REPO] <task-id> <title>\n\
@@ -142,6 +143,7 @@ fn main() {
         "audit" => audit(&root).map(|s| print!("{s}")),
         "verify" => verify(&root).map(|s| print!("{s}")),
         "catalog-audit" => assurance::catalog_audit(&root).map(|s| print!("{s}")),
+        "e14-taxonomy-audit" => assurance::e14_taxonomy_audit(&root).map(|s| print!("{s}")),
         "campaign-audit" => {
             if rest.len() != 1 {
                 Err("campaign-audit requires one repository-relative campaign JSON path".into())
@@ -161,6 +163,16 @@ fn main() {
                 Err("init-task requires task-id and title".into())
             } else {
                 assurance::init_task(&root, &rest[0], &rest[1..].join(" ")).map(|s| println!("{s}"))
+            }
+        }
+        "record-event" => {
+            if rest.len() != 6 {
+                Err("record-event requires task-id, event-id, run-id, trigger, input-sha256, and observation status".into())
+            } else {
+                assurance::record_event(
+                    &root, &rest[0], &rest[1], &rest[2], &rest[3], &rest[4], &rest[5],
+                )
+                .map(|s| println!("{s}"))
             }
         }
         "record-evidence" => {

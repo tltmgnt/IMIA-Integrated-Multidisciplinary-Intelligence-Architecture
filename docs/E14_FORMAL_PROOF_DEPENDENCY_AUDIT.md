@@ -86,76 +86,51 @@ using Lean environment module-index metadata (falling back to the current
 compilation module only when the declaration is local). The Rust verifier maps
 the dotted module name to its expected `.lean` path and requires that path to
 exist in the commit-bound source inventory before accepting the exporter log.
-Duplicate declaration records, malformed module names, missing inventory files,
-and invalid source digests are rejected.
 
-The exporter now also calls Lean's declaration-range environment extension
-and emits the declaration's full range and selection range (start/end line and
-column) in schema v2. Missing range metadata is an exporter error rather than
-an invented or inferred location. Rust validates the range structure, integer
-coordinates, ordering, and containment of the selection range within the full
-declaration range. It then binds the module-derived source path to the
-commit-bound inventory entry.
+The exporter emits Lean-native declaration and selection ranges. The Rust
+verifier reconstructs both slices from the commit-bound source bytes and
+rejects invalid UTF-8, out-of-bounds coordinates, reversed ranges, missing
+files, and byte/hash mismatches. Lean line numbers are 1-based; columns count
+Unicode scalar values, not UTF-8 bytes or UTF-16 code units.
 
-These are Lean-native `Lean.Position` coordinates: line numbers are
-1-based and columns are 0-based counts of Lean string characters (Unicode
-scalar values), not UTF-8 byte offsets or UTF-16 code units. Lean's
-`FileMap.ofPosition` maps these positions back into the source string. A
-verifier must therefore decode UTF-8 and advance by Unicode scalar values
-within the specified line; direct byte slicing by the reported column is
-incorrect for non-ASCII text.
-
-The Rust verifier first validates the complete source inventory against the
-checked-out Git HEAD and source tree. It then converts Lean-native positions
-into UTF-8 byte offsets by counting Unicode scalar values within each 1-based
-line, excluding LF from line columns while preserving a CR preceding CRLF.
-It reconstructs both the declaration range and selection range from the
-source file, after rechecking the source file's byte length and SHA-256.
-Invalid UTF-8, zero-based lines, out-of-bounds coordinates, reversed ranges,
-missing files, and byte/hash mismatches fail closed. The E14 smoke workflow
-passes the checked-out `formal/lean` directory to the verifier.
-
-The inventory binds the complete file bytes by SHA-256. Source-slice
-reconstruction checks coordinate-to-source consistency against those bytes;
-it does not authenticate the CI log/artifact or prove that the exporter
-honestly emitted the metadata. The declaration range is compiler/elaborator
-metadata and is not a cryptographic signature. A clean-runner reproduction
-and authenticated artifact provenance remain separate assurance tasks.
-
-## E13 carry-forward
-
-E13 established that the finite-window gate-bound definition depended on a noncomputable finite-type instance and required the `noncomputable` modifier. E14 must preserve the distinction between computability metadata and proof trust: the modifier explains evaluation/compilation behavior; it does not, by itself, introduce an axiom or invalidate a theorem.
-
-## Governance
-
-Current state: **IMPLEMENTED IN STAGES / UNDER REVIEW** for source inventory,
-Lean dependency export, and module-to-source-inventory binding. Authenticated CI log/artifact provenance,
-full dependency completeness assurance, and independent clean-runner
-reproduction remain open.
-
-No audit implementation, dependency closure, independent reproduction, or theorem review is claimed by this planning document. The module may be promoted only after the acceptance criteria are evidenced at an exact commit.
-
+These checks bind exporter records to source files and source ranges. They do
+not authenticate the CI log/artifact or prove that the exporter honestly
+emitted the metadata. A clean-runner reproduction and authenticated artifact
+provenance remain separate assurance tasks.
 
 ## E14 exact declaration statement capture
 
-The dependency exporter now emits the Lean pretty-printed type of each selected
-declaration as a required `type` field. The Rust validator rejects records
-without a non-empty type, and the pinned-toolchain smoke workflow asserts the
-controlled fixture's exported proposition. This preserves the encoded
-proposition alongside dependency metadata for later statement-fidelity
-review. Pretty-printed types are review inputs, not a proof that the encoded
-statement matches an informal research claim; canonical formatting and
-reviewer sign-off remain separate requirements.
-
+The exporter emits the Lean pretty-printed type of each selected declaration
+as a required `type` field. Pretty-printed types are review inputs, not proof
+that the encoded statement matches an informal research claim.
 
 ## E14 declaration-kind and binder regression fixtures
 
-The controlled Lean fixture now exports the explicit axiom itself, the theorem
-whose transitive closure reaches that axiom, a quantified theorem with a
-natural-number binder, and a noncomputable definition. The pinned-toolchain
-workflow checks that the direct axiom is classified as an axiom, the
-quantified declaration's exported type retains its natural-number content,
-and the noncomputable definition's type is `Nat` while its declaration is
-not classified as an axiom. These are exporter regression checks over
-controlled declarations, not a complete classification of the repository's
-Lean declarations.
+Controlled fixtures cover a direct axiom, a theorem whose transitive closure
+reaches that axiom, a quantified theorem with a natural-number binder, and a
+noncomputable definition. They exercise exporter metadata and do not constitute
+a repository-wide declaration audit.
+
+## E14.3 — aggregate declaration inventory (implementation under CI review)
+
+The repository audit driver imports the `IMIA` aggregate module and invokes
+`#imia_deps_all`. The Lean command enumerates environment constants whose
+originating module belongs to the IMIA namespace, excluding the exporter and
+audit-driver modules. It emits one ordinary dependency record per declaration
+with source-range metadata, plus an explicit scope summary containing the
+candidate count, exported count, skipped-without-range count, and discovered
+modules.
+
+The workflow checks that declaration names are unique, every direct import in
+`IMIA.lean` is represented in the discovered module set, the exported record
+modules match the scope summary, no declarations were skipped for missing
+source ranges, and no dependency closure contains unresolved names. It then
+runs the existing Rust source-inventory and source-slice verifier against the
+full declaration log.
+
+This is bounded to the IMIA aggregate import graph, not every Lean file in the
+repository or every Mathlib declaration. The scope summary is an auditable
+coverage boundary. The workflow does not promote a theorem, assess statement
+fidelity, or establish independent reproduction. Any source-range omissions
+or unsupported imported-module declarations must be surfaced as failures,
+not interpreted as an empty audit.

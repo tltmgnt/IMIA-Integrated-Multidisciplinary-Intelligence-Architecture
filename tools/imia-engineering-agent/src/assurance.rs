@@ -155,6 +155,23 @@ fn append(root: &Path, id: &str, kind: &str, payload: Value) -> Result<String, S
     let _guard = lock(&path)?;
     let rows = read_log(&path)?;
     // Recheck uniqueness and governance preconditions while holding the append lock.
+    if kind == "eventuality_observed" {
+        let occurrence_id = payload
+            .get("occurrence_id")
+            .and_then(Value::as_str)
+            .ok_or("eventuality event has no occurrence_id")?;
+        if rows.iter().any(|row| {
+            row.body.event_type == "eventuality_observed"
+                && row
+                    .body
+                    .payload
+                    .get("occurrence_id")
+                    .and_then(Value::as_str)
+                    == Some(occurrence_id)
+        }) {
+            return Err(format!("duplicate eventuality occurrence: {occurrence_id}"));
+        }
+    }
     if kind == "evidence_recorded" {
         let evidence_id = payload
             .get("evidence_id")
@@ -362,6 +379,120 @@ pub fn catalog_audit(root: &Path) -> Result<String, String> {
     Ok(out)
 }
 
+pub const E14_OVERLAY_PATH: &str = "docs/E14_MASTER_EVENTUALITY_REGISTRY.json";
+pub const E14_GRAPH_PATH: &str = "docs/E14_EVENT_DEPENDENCY_GRAPH.json";
+
+/// Audits the E14-local taxonomy overlay against its non-authoritative boundary.
+/// Canonical event identity and runtime coverage remain owned by the universal
+/// registry and assurance crate; this command never assigns EV-to-E mappings.
+pub fn e14_taxonomy_audit(root: &Path) -> Result<String, String> {
+    // The canonical registry remains the source of event identity and coverage.
+    let _canonical_audit = catalog_audit(root)?;
+    let overlay_bytes = fs::read(root.join(E14_OVERLAY_PATH))
+        .map_err(|e| format!("cannot read E14 taxonomy overlay: {e}"))?;
+    let overlay: Value = serde_json::from_slice(&overlay_bytes)
+        .map_err(|e| format!("invalid E14 taxonomy JSON: {e}"))?;
+    if overlay.get("registry_role").and_then(Value::as_str)
+        != Some("E14_CLASSIFICATION_OVERLAY_NOT_AUTHORITATIVE")
+    {
+        return Err("E14 taxonomy must remain a non-authoritative overlay".into());
+    }
+    if overlay.get("authoritative_source").and_then(Value::as_str) != Some(REGISTRY_PATH) {
+        return Err("E14 taxonomy must reference the canonical universal registry".into());
+    }
+    let events = overlay
+        .get("scenarios")
+        .and_then(Value::as_array)
+        .ok_or("E14 taxonomy scenarios array missing")?;
+    if events.len() != 160 {
+        return Err(format!(
+            "expected 160 E14 taxonomy entries; found {}",
+            events.len()
+        ));
+    }
+    for (index, event) in events.iter().enumerate() {
+        let expected = format!("EV-{:03}", index + 1);
+        let id = event
+            .get("id")
+            .and_then(Value::as_str)
+            .ok_or("E14 taxonomy event ID missing")?;
+        if id != expected {
+            return Err(format!(
+                "expected ordered E14 taxonomy ID {expected}; found {id}"
+            ));
+        }
+        if event.get("implementation_status").and_then(Value::as_str)
+            != Some("SPECIFIED_NOT_IMPLEMENTED")
+            || event.get("execution_status").and_then(Value::as_str) != Some("NOT_RUN")
+        {
+            return Err(format!(
+                "{id} must remain explicitly unimplemented and not run"
+            ));
+        }
+        if event
+            .get("canonical_mapping_status")
+            .and_then(Value::as_str)
+            != Some("UNMAPPED")
+            || !event.get("canonical_event_id").is_some_and(Value::is_null)
+            || !event
+                .get("canonical_mapping_evidence")
+                .is_some_and(Value::is_null)
+        {
+            return Err(format!(
+                "{id} cannot claim an unreviewed canonical event mapping"
+            ));
+        }
+    }
+    let graph_bytes = fs::read(root.join(E14_GRAPH_PATH))
+        .map_err(|e| format!("cannot read E14 taxonomy relation graph: {e}"))?;
+    let graph: Value = serde_json::from_slice(&graph_bytes)
+        .map_err(|e| format!("invalid E14 taxonomy graph JSON: {e}"))?;
+    if graph.get("graph_role").and_then(Value::as_str)
+        != Some("E14_TAXONOMY_RELATION_VIEW_NOT_CANONICAL_EVENT_DEPENDENCY_AUTHORITY")
+    {
+        return Err("E14 graph must remain a taxonomy relation view".into());
+    }
+    let nodes = graph
+        .get("nodes")
+        .and_then(Value::as_array)
+        .ok_or("E14 graph nodes missing")?;
+    if nodes.len() != 160 {
+        return Err("E14 graph must contain 160 taxonomy nodes".into());
+    }
+    let expected_nodes: BTreeSet<String> = (1..=160).map(|n| format!("EV-{n:03}")).collect();
+    let actual_nodes: BTreeSet<String> = nodes
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    if actual_nodes != expected_nodes || nodes.len() != actual_nodes.len() {
+        return Err("E14 graph nodes must be exactly EV-001..EV-160 without duplicates".into());
+    }
+    for edge in graph
+        .get("edges")
+        .and_then(Value::as_array)
+        .ok_or("E14 graph edges missing")?
+    {
+        let from = edge
+            .get("from")
+            .and_then(Value::as_str)
+            .ok_or("edge source missing")?;
+        let to = edge
+            .get("to")
+            .and_then(Value::as_str)
+            .ok_or("edge target missing")?;
+        if !expected_nodes.contains(from) || !expected_nodes.contains(to) {
+            return Err(format!(
+                "E14 graph edge references unknown taxonomy node: {from} -> {to}"
+            ));
+        }
+    }
+    Ok(format!(
+        "# E14 Taxonomy Overlay Audit\\n\\n- Entries: 160 (EV-001..EV-160)\\n- Canonical event mappings: 0 asserted\\n- Runtime handlers: not established by this audit\\n- Graph nodes: 160\\n- Graph edges: {}\\n\\nTaxonomy integrity only; canonical event identity, handler coverage, execution, E15 independence and TECT-X acceptance remain separate gates.\\n",
+        graph.get("edges").and_then(Value::as_array).map_or(0, Vec::len)
+    ))
+}
+
 pub fn init_task(root: &Path, id: &str, title: &str) -> Result<String, String> {
     if title.trim().is_empty() {
         return Err("task title required".into());
@@ -395,6 +526,90 @@ pub fn init_task(root: &Path, id: &str, title: &str) -> Result<String, String> {
         json!({"task_id":id,"title":title.trim(),"initial_commit":head}),
     )?;
     Ok(format!("Task {id} initialized at {head}; state PROPOSED."))
+}
+
+/// Append an observed E14 taxonomy occurrence to the existing task event journal.
+/// This records detection metadata only; it does not execute a domain handler,
+/// authenticate the caller, or authorize a TECT-X transition.
+pub fn record_event(
+    root: &Path,
+    task_id: &str,
+    event_id: &str,
+    run_id: &str,
+    trigger: &str,
+    input_digest: &str,
+    observation_status: &str,
+) -> Result<String, String> {
+    if !task_dir(root, task_id)?.join("task.json").exists() {
+        return Err(format!("unknown task {task_id}"));
+    }
+    if event_id.len() != 6
+        || !event_id.starts_with("EV-")
+        || !event_id[3..].bytes().all(|b| b.is_ascii_digit())
+        || event_id[3..]
+            .parse::<u16>()
+            .map_or(true, |n| !(1..=160).contains(&n))
+    {
+        return Err("event ID must be EV-001 through EV-160".into());
+    }
+    if run_id.trim().is_empty()
+        || run_id.len() > 200
+        || trigger.trim().is_empty()
+        || trigger.len() > 4096
+    {
+        return Err("run ID and trigger are required and bounded".into());
+    }
+    if input_digest.len() != 64
+        || !input_digest
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        return Err("input digest must be a lowercase SHA-256 hex digest".into());
+    }
+    if !["DETECTED", "NOT_DETECTED", "INCONCLUSIVE", "NOT_RUN"].contains(&observation_status) {
+        return Err("invalid observation status".into());
+    }
+    let overlay: Value = serde_json::from_slice(
+        &fs::read(root.join(E14_OVERLAY_PATH))
+            .map_err(|e| format!("cannot read E14 overlay: {e}"))?,
+    )
+    .map_err(|e| format!("invalid E14 overlay: {e}"))?;
+    let row = overlay
+        .get("scenarios")
+        .and_then(Value::as_array)
+        .and_then(|rows| {
+            rows.iter()
+                .find(|row| row.get("id").and_then(Value::as_str) == Some(event_id))
+        })
+        .ok_or_else(|| format!("event {event_id} is not registered in the E14 taxonomy overlay"))?;
+    let source_sha = git_head(root)?;
+    let occurrence_id =
+        hash(format!("{event_id}|{run_id}|{source_sha}|{input_digest}|{trigger}").as_bytes());
+    let payload = json!({
+        "occurrence_id": occurrence_id,
+        "event_id": event_id,
+        "domain_code": row.get("domain").and_then(Value::as_str).unwrap_or("UNKNOWN"),
+        "event_class": row.get("category").and_then(Value::as_str).unwrap_or("UNKNOWN"),
+        "event_title": row.get("title").and_then(Value::as_str).unwrap_or("UNKNOWN"),
+        "source_sha": source_sha,
+        "run_id": run_id,
+        "agent_identity": "UNAUTHENTICATED_CALLER",
+        "trigger": trigger,
+        "input_digest": input_digest,
+        "diagnosis": null,
+        "action": "RECORDED_ONLY_NO_HANDLER_DISPATCH",
+        "handler_result": "NOT_RUN",
+        "observation_status": observation_status,
+        "test_references": [],
+        "artifact_references": [],
+        "parent_event_id": null,
+        "invalidated_evidence": [],
+        "tect_x_disposition": row.get("tect_x").and_then(Value::as_str).unwrap_or("BLOCK"),
+        "human_approval": null,
+        "recovery_checkpoint": null
+    });
+    let digest = append(root, task_id, "eventuality_observed", payload)?;
+    Ok(format!("Event {event_id} appended to the existing task journal; event digest {digest}; handler NOT_RUN; caller unauthenticated."))
 }
 
 pub fn record_evidence(
@@ -568,6 +783,77 @@ mod tests {
         changed.payload = json!({"task":"b"});
         assert_ne!(digest, hash(&serde_json::to_vec(&changed).unwrap()));
     }
+    #[test]
+    fn e14_taxonomy_overlay_audit_accepts_unmapped_non_authoritative_view() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let report = e14_taxonomy_audit(&root).expect("E14 overlay should pass structural audit");
+        assert!(report.contains("Entries: 160"));
+        assert!(report.contains("Canonical event mappings: 0 asserted"));
+    }
+
+    #[test]
+    fn e14_event_recording_uses_existing_task_journal_without_claiming_handler_execution() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let task_id = format!("e14-event-test-{}-{}", std::process::id(), now());
+        init_task(&root, &task_id, "E14 event journal regression").unwrap();
+        let result = record_event(
+            &root,
+            &task_id,
+            "EV-001",
+            "test-run",
+            "test trigger",
+            &"a".repeat(64),
+            "DETECTED",
+        )
+        .unwrap();
+        assert!(result.contains("handler NOT_RUN"));
+        let rows = read_log(&log_path(&root, &task_id).unwrap()).unwrap();
+        let event = rows
+            .iter()
+            .find(|row| row.body.event_type == "eventuality_observed")
+            .unwrap();
+        assert_eq!(
+            event.body.payload["agent_identity"],
+            "UNAUTHENTICATED_CALLER"
+        );
+        assert_eq!(
+            event.body.payload["action"],
+            "RECORDED_ONLY_NO_HANDLER_DISPATCH"
+        );
+        assert_eq!(event.body.payload["observation_status"], "DETECTED");
+        assert!(record_event(
+            &root,
+            &task_id,
+            "EV-001",
+            "test-run",
+            "test trigger",
+            &"a".repeat(64),
+            "DETECTED"
+        )
+        .is_err());
+        assert!(record_event(
+            &root,
+            &task_id,
+            "EV-999",
+            "test-run",
+            "bad event",
+            &"a".repeat(64),
+            "DETECTED"
+        )
+        .is_err());
+        assert!(record_event(
+            &root,
+            &task_id,
+            "EV-001",
+            "test-run",
+            "bad digest",
+            "bad",
+            "DETECTED"
+        )
+        .is_err());
+        fs::remove_dir_all(task_dir(&root, &task_id).unwrap()).unwrap();
+    }
+
     #[test]
     fn canonical_registry_audit_accepts_repository_inventory() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
