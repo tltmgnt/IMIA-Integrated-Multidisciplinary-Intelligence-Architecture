@@ -130,6 +130,13 @@ def test_missing_and_unexpected_fields_are_rejected():
         _assess(primary=primary)
 
 
+def test_non_string_manifest_keys_are_rejected_without_crashing():
+    primary = _run("r1", "op1", "impl1", "1")
+    primary[7] = "unexpected"
+    with pytest.raises(ALRReproductionError, match="fields are invalid"):
+        _assess(primary=primary)
+
+
 def test_non_mapping_inputs_are_rejected():
     with pytest.raises(ALRReproductionError, match="must be a mapping"):
         _assess(primary=["not", "a", "manifest"])
