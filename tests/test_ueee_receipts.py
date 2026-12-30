@@ -105,7 +105,7 @@ def test_non_idempotent_recovery_is_new_linked_attempt(tmp_path):
         store, "session", recovery, inventory_digest=INVENTORY_DIGEST
     )
     assert event["event_type"] == RECOVERY_RECORDED
-    assert event["payload"]["original_occurrence_preserved"] if "original_occurrence_preserved" in event["payload"] else event["payload"]["assurance_boundary"]["original_occurrence_preserved"]
+    assert event["payload"]["assurance_boundary"]["original_occurrence_preserved"]
     assert store.verify("session")["valid"] is True
 
 
