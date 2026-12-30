@@ -626,9 +626,9 @@ class IndependentReviewGateway:
                 """
                 SELECT a.reviewer_id, a.dossier_revision, a.dossier_digest, a.state,
                        r.payload_json AS report_json, r.report_digest,
-                       au.auditor_id, au.outcome AS audit_outcome,
+                       au.audit_id, au.auditor_id, au.outcome AS audit_outcome,
                        au.payload_json AS audit_json,
-                       gd.decision, gd.payload_json AS decision_json
+                       gd.decision_id, gd.decision, gd.payload_json AS decision_json
                 FROM irrl_assignments a
                 LEFT JOIN irrl_reports r ON r.review_id = a.review_id
                 LEFT JOIN irrl_audits au ON au.review_id = a.review_id
@@ -657,7 +657,11 @@ class IndependentReviewGateway:
             raise ReviewGatewayError("stored report does not match its assigned review and frozen dossier")
         if audit.get("report_digest") != report_digest or audit.get("review_id") != review_id:
             raise ReviewGatewayError("independent audit is not bound to the stored report")
-        if audit.get("auditor_id") != rows["auditor_id"] or audit.get("outcome") != rows["audit_outcome"]:
+        if (
+            audit.get("audit_id") != rows["audit_id"]
+            or audit.get("auditor_id") != rows["auditor_id"]
+            or audit.get("outcome") != rows["audit_outcome"]
+        ):
             raise ReviewGatewayError("independent audit row and payload disagree")
         if (
             rows["state"] != rows["decision"]
