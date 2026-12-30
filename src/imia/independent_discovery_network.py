@@ -202,10 +202,16 @@ def assess_discovery_network(
             errors.append(f"missing required evidence lane: {lane}")
             continue
         outcomes = {item["outcome"] for item in records}
-        if lane == "independent_implementation" and "MISMATCH" in outcomes:
-            errors.append("independent implementation produced a counter-result")
-        if lane == "external_reproduction" and "FAILED" in outcomes:
-            errors.append("external reproduction failed")
+        if lane == "independent_implementation":
+            if "MISMATCH" in outcomes:
+                errors.append("independent implementation produced a counter-result")
+            if "INCONCLUSIVE" in outcomes:
+                errors.append("independent implementation result is inconclusive")
+        if lane == "external_reproduction":
+            if "FAILED" in outcomes:
+                errors.append("external reproduction failed")
+            if "INCONCLUSIVE" in outcomes:
+                errors.append("external reproduction is inconclusive")
         if lane == "formal_proof_review":
             if "REJECTED" in outcomes:
                 errors.append("formal proof review rejected the proof or statement")
