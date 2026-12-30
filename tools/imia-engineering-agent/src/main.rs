@@ -1,5 +1,6 @@
 mod artifact;
 mod assurance;
+mod campaign;
 
 use std::env;
 use std::io::Write;
@@ -112,6 +113,7 @@ fn usage() {
       imia-engineering-agent verify [REPO]\n\
       imia-engineering-agent reason [REPO] <task>\n\
       imia-engineering-agent catalog-audit [REPO]\n\
+      imia-engineering-agent campaign-audit [REPO] <campaign-json>\n\
       imia-engineering-agent verify-artifact [REPO] <relative-path> <expected-sha256>\n\
       imia-engineering-agent init-task [REPO] <task-id> <title>\n\
       imia-engineering-agent record-evidence [REPO] <task-id> <evidence-id> <kind> <commit-sha> <reference> <PASS|FAIL|INCONCLUSIVE|BLOCKED>\n\
@@ -140,6 +142,13 @@ fn main() {
         "audit" => audit(&root).map(|s| print!("{s}")),
         "verify" => verify(&root).map(|s| print!("{s}")),
         "catalog-audit" => assurance::catalog_audit(&root).map(|s| print!("{s}")),
+        "campaign-audit" => {
+            if rest.len() != 1 {
+                Err("campaign-audit requires one repository-relative campaign JSON path".into())
+            } else {
+                campaign::audit(&root, &rest[0]).map(|s| print!("{s}"))
+            }
+        }
         "verify-artifact" => {
             if rest.len() != 2 {
                 Err("verify-artifact requires relative-path and expected-sha256".into())

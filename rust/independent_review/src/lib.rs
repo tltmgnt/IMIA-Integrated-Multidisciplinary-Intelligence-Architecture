@@ -8,6 +8,7 @@ pub mod agentic_controller;
 pub mod alr_evidence;
 pub mod assurance_manifest;
 pub mod autonomous_repair_agent;
+pub mod campaign;
 pub mod certificate;
 pub mod e14_dependency_export;
 pub mod e14_source_inventory;
