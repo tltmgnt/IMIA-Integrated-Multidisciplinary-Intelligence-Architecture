@@ -1,14 +1,12 @@
 import json
 import subprocess
-from datetime import datetime, timezone
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 
 from imia.pr_repair_agent import RepairAssessment, RepairEvidence
-from imia.pr_repair_orchestrator import HostAuthorization, RepairPolicyError
+from imia.pr_repair_orchestrator import HostAuthorization
 from imia.pr_repair_runtime import (
     BubblewrapSandboxExecutor, ModelBackedRepairPlanner, RepairRuntimeError,
 )
