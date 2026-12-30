@@ -43,7 +43,41 @@ class EventualityMatrixTests(unittest.TestCase):
     def test_domain_index_must_cover_exact_scenario_set(self):
         mutated = copy.deepcopy(self.matrix)
         mutated["domains"][0]["scenario_ids"].pop()
-        self.assertTrue(any("must cover each scenario" in e for e in validate_matrix(mutated)))
+        self.assertTrue(any("cover each scenario" in e for e in validate_matrix(mutated)))
+
+    def test_domain_index_rejects_duplicate_membership(self):
+        mutated = copy.deepcopy(self.matrix)
+        mutated["domains"][1]["scenario_ids"].append(mutated["domains"][0]["scenario_ids"][0])
+        errors = validate_matrix(mutated)
+        self.assertTrue(any("exactly once" in e for e in errors))
+
+    def test_domain_index_rejects_wrong_domain(self):
+        mutated = copy.deepcopy(self.matrix)
+        moved = mutated["domains"][0]["scenario_ids"].pop()
+        mutated["domains"][1]["scenario_ids"].append(moved)
+        errors = validate_matrix(mutated)
+        self.assertTrue(any("wrong or unknown domain" in e for e in errors))
+
+    def test_malformed_nested_types_return_errors_instead_of_raising(self):
+        mutations = []
+        malformed_domain = copy.deepcopy(self.matrix)
+        malformed_domain["domains"][0] = None
+        mutations.append(malformed_domain)
+        malformed_ids = copy.deepcopy(self.matrix)
+        malformed_ids["domains"][0]["scenario_ids"] = [None]
+        mutations.append(malformed_ids)
+        malformed_status = copy.deepcopy(self.matrix)
+        malformed_status["scenarios"][0]["status"] = []
+        mutations.append(malformed_status)
+        malformed_scenario = copy.deepcopy(self.matrix)
+        malformed_scenario["scenarios"][0] = []
+        mutations.append(malformed_scenario)
+        for mutated in mutations:
+            with self.subTest(mutated=mutated):
+                self.assertTrue(validate_matrix(mutated))
+
+    def test_non_object_root_is_rejected(self):
+        self.assertEqual(validate_matrix([]), ["matrix must be an object"])
 
 
 if __name__ == "__main__":
