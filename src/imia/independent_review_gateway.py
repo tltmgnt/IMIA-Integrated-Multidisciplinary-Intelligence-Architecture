@@ -660,7 +660,8 @@ class IndependentReviewGateway:
         if audit.get("auditor_id") != rows["auditor_id"] or audit.get("outcome") != rows["audit_outcome"]:
             raise ReviewGatewayError("independent audit row and payload disagree")
         if (
-            decision.get("review_id") != review_id
+            rows["state"] != rows["decision"]
+            or decision.get("review_id") != review_id
             or decision.get("decision") != rows["decision"]
             or not isinstance(decision.get("governance_actor"), str)
             or not decision.get("governance_actor", "").strip()
@@ -686,20 +687,23 @@ class IndependentReviewGateway:
         audit_event = events.get("INDEPENDENT_AUDIT_RECORDED", {})
         governance_event = events.get("GOVERNANCE_DECISION_RECORDED", {})
         if (
-            report_event.get("report_digest") != report_digest
+            report_event.get("report_id") != report.get("report_id")
+            or report_event.get("report_digest") != report_digest
             or report_event.get("review_id") != review_id
             or report_event.get("dossier_revision") != rows["dossier_revision"]
         ):
             raise ReviewGatewayError("report row is not bound to its append-only journal event")
         if (
-            audit_event.get("review_id") != review_id
+            audit_event.get("audit_id") != audit.get("audit_id")
+            or audit_event.get("review_id") != review_id
             or audit_event.get("report_digest") != report_digest
             or audit_event.get("auditor_id") != rows["auditor_id"]
             or audit_event.get("outcome") != rows["audit_outcome"]
         ):
             raise ReviewGatewayError("audit row is not bound to its append-only journal event")
         if (
-            governance_event.get("review_id") != review_id
+            governance_event.get("decision_id") != decision.get("decision_id")
+            or governance_event.get("review_id") != review_id
             or governance_event.get("decision") != rows["decision"]
             or governance_event.get("governance_actor") != decision.get("governance_actor")
         ):
