@@ -166,7 +166,7 @@ class OpenAICompatibleRepairPlanner:
         if not api_key:
             raise RepairRuntimeError(f"host credential environment variable {self.api_key_env} is unavailable")
         _validate_paths(authorized_paths, authorized_paths)
-        if source_context is not None:
+        if source_context:
             _validate_paths(tuple(source_context), authorized_paths)
         context = {
             "task": "Diagnose this exact-head CI failure and propose the smallest justified source patch.",
