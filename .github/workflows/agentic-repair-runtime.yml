@@ -2,7 +2,7 @@ name: Agentic repair runtime
 
 on:
   pull_request:
-    branches: [feat/agentic-pr-repair-controller-1189]
+    branches: [main]
     paths:
       - ".github/workflows/agentic-repair-runtime.yml"
       - "src/imia/pr_repair_agent.py"
@@ -16,7 +16,7 @@ on:
       - "docs/PR_REPAIR_RUNTIME_EVENTUALITY_CATALOG.json"
       - "schemas/pr_repair_runtime_event.schema.json"
   push:
-    branches: [feat/model-planner-bubblewrap-repair-executor]
+    branches: [feat/agentic-pr-repair-controller-1189]
   workflow_dispatch:
 
 permissions:
