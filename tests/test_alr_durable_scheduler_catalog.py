@@ -20,7 +20,7 @@ def test_durable_scheduler_eventuality_catalog_matches_schema_and_preserves_unve
     events = catalog["events"]
     ids = [event["id"] for event in events]
     assert len(ids) == len(set(ids))
-    assert len(events) == 18
+    assert len(events) == 19
     assert set(catalog["dimensions"]) == DIMENSIONS
 
     for dimension in DIMENSIONS:
