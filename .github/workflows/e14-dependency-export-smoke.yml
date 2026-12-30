@@ -173,5 +173,5 @@ jobs:
             ${{ runner.temp }}/e14-dependency-export-smoke.log
             ${{ runner.temp }}/e14-repository-declarations.log
             ${{ runner.temp }}/e14-declaration-scope.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
