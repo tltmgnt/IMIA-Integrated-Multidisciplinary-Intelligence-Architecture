@@ -1,0 +1,119 @@
+{
+  "schema": "imia.agentic_dual_pr_plan.v1",
+  "status": "PROCESS_CONTRACT_ONLY_RUNTIME_NOT_IMPLEMENTED",
+  "repository": "tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
+  "controller": {
+    "name": "IMIA Ω Agentic Dual-PR Repair and Verification Controller",
+    "sequence": [
+      "observe",
+      "exact_head_bind",
+      "tga_omega_diagnose",
+      "researchos_hypothesis_plan",
+      "isolated_repair",
+      "focused_verification",
+      "exact_head_ci",
+      "independent_reproduction",
+      "tect_x_governance",
+      "curriculum_record"
+    ],
+    "terminal_decisions": [
+      "ACCEPT_FOR_REVIEW",
+      "REJECT",
+      "REVALIDATE",
+      "ESCALATE"
+    ],
+    "human_approval_required_for": [
+      "merge",
+      "approve",
+      "close",
+      "force_push",
+      "rebase",
+      "branch_protection_change",
+      "trusted_key_registry_mutation",
+      "mathematical_claim_promotion"
+    ]
+  },
+  "work_items": [
+    {
+      "id": "PR-1122",
+      "pr": 1122,
+      "role": "active_repair_target",
+      "head_sha": "2cecd529be5c8ec40e9237458b3a9994a176304a",
+      "scope": "R25-24 Rust/Lean JSON differential corpus",
+      "observed": {
+        "rust": "PASS",
+        "lean_fixture": "FAIL",
+        "broad_rust": "PASS",
+        "broad_python": "PASS",
+        "broad_lean_fixture": "FAIL",
+        "rat_axiom_audit": "SKIPPED_AFTER_FIXTURE_FAILURE"
+      },
+      "next_gate": "capture_bounded_exact_failure_diagnostic_then_minimize_and_repair"
+    },
+    {
+      "id": "PR-978",
+      "pr": 978,
+      "role": "merged_regression_baseline",
+      "head_sha": "94c51577096e3a07c1ea9e6a74b6762c6874b9a0",
+      "merge_commit_sha": "c2b97f73db20e300e04af3cb2b33ba82c271edea",
+      "scope": "finite DRAT UNSAT certificate checker",
+      "protection": "never_modify_merged_pr_branch; fix new defects on a new branch",
+      "next_gate": "run_current_regression_suite_at_merge_commit_and_independent_DRAT_comparison"
+    }
+  ],
+  "evidence_rules": {
+    "bind_to_exact_commit": true,
+    "stale_sha_is_historical_only": true,
+    "not_run_is_pass": false,
+    "inconclusive_is_pass": false,
+    "green_ci_is_not_formal_proof": true,
+    "independent_reproduction_is_separate": true
+  },
+  "milestones": [
+    {
+      "id": "A1",
+      "name": "typed task/evidence/state contracts",
+      "status": "pending"
+    },
+    {
+      "id": "A2",
+      "name": "GitHub read-only observer and exact-head binding",
+      "status": "pending"
+    },
+    {
+      "id": "A3",
+      "name": "TGA-Ω requirement/evidence graph",
+      "status": "pending"
+    },
+    {
+      "id": "A4",
+      "name": "evidence-backed repair hypothesis planner",
+      "status": "pending"
+    },
+    {
+      "id": "A5",
+      "name": "isolated allowlisted patch executor",
+      "status": "pending"
+    },
+    {
+      "id": "A6",
+      "name": "verification runner and immutable evidence writer",
+      "status": "pending"
+    },
+    {
+      "id": "A7",
+      "name": "independent reproduction worker",
+      "status": "pending"
+    },
+    {
+      "id": "A8",
+      "name": "TECT-X governance and human approval boundary",
+      "status": "pending"
+    },
+    {
+      "id": "A9",
+      "name": "curriculum/continuity writer and fault-injection campaign",
+      "status": "pending"
+    }
+  ]
+}
