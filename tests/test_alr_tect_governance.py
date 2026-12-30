@@ -61,6 +61,10 @@ def test_denies_unapproved_and_self_approved(tmp_path):
     with pytest.raises(ALRTECTGovernanceError):
         _record(store, transition, approval)
     transition, approval = _inputs()
+    approval["decision"] = []
+    with pytest.raises(ALRTECTGovernanceError):
+        _record(store, transition, approval)
+    transition, approval = _inputs()
     with pytest.raises(ALRTECTGovernanceError):
         _record(store, transition, approval, reviewer="principal-1")
     assert store.read_events("s1") == []
