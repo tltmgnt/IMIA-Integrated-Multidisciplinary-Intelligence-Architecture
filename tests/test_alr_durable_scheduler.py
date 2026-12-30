@@ -1,5 +1,7 @@
 """Durable ALR scheduler replay, idempotency, conflict and concurrency tests."""
 from concurrent.futures import ThreadPoolExecutor
+import json
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from threading import Barrier, Lock
 
@@ -152,7 +154,7 @@ def test_new_reservation_must_start_in_the_future(tmp_path):
         )
 
 
-def test_corrupt_event_history_is_quarantined_without_repair(tmp_path):
+def test_event_store_rejects_invalid_append_without_corrupting_existing_history(tmp_path):
     database = tmp_path / "lab.sqlite3"
     engine = scheduler(database)
     engine.schedule(request(), idempotency_key="one", at=NOW)
@@ -308,3 +310,27 @@ def test_replay_quarantines_cancellation_missing_required_provenance(tmp_path):
     with pytest.raises(SchedulerHistoryError, match="cancellation actor is missing"):
         engine.list_reservations()
     assert engine.verify()["valid"] is False
+
+
+def test_actual_persisted_event_tampering_is_quarantined_read_only(tmp_path):
+    database = tmp_path / "tampered-history.sqlite3"
+    engine = scheduler(database)
+    engine.schedule(request(), idempotency_key="one", at=NOW)
+
+    with sqlite3.connect(database) as connection:
+        row = connection.execute(
+            "SELECT event_json FROM research_events WHERE session_id = ? AND sequence = 0",
+            (engine.session_id,),
+        ).fetchone()
+        event = json.loads(row[0])
+        event["payload"]["reservation"]["priority"] = 999
+        connection.execute(
+            "UPDATE research_events SET event_json = ? WHERE session_id = ? AND sequence = 0",
+            (json.dumps(event, sort_keys=True, separators=(",", ":")), engine.session_id),
+        )
+
+    report = engine.verify()
+    assert report["valid"] is False
+    assert report["status"] == "QUARANTINE_READ_ONLY"
+    with pytest.raises(SchedulerHistoryError):
+        engine.list_reservations()
