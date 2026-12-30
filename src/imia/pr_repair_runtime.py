@@ -103,11 +103,29 @@ def _redact_sensitive_text(value: str) -> str:
     return redacted[:16_000]
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject duplicate keys after JSON escape decoding, including nested objects."""
+    value: dict[str, Any] = {}
+    for key, item in pairs:
+        if key in value:
+            raise RepairRuntimeError(f"model JSON contains duplicate object key: {key}")
+        value[key] = item
+    return value
+
+
+def _reject_json_constant(value: str) -> None:
+    raise RepairRuntimeError(f"model JSON contains non-standard numeric constant: {value}")
+
+
 def _bounded_json_response(raw: bytes, limit: int) -> dict[str, Any]:
     if len(raw) > limit:
         raise RepairRuntimeError("model response exceeded configured byte limit")
     try:
-        value = json.loads(raw)
+        value = json.loads(
+            raw,
+            object_pairs_hook=_unique_json_object,
+            parse_constant=_reject_json_constant,
+        )
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise RepairRuntimeError("model returned invalid JSON") from exc
     if not isinstance(value, dict):
