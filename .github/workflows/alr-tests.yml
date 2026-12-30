@@ -21,7 +21,6 @@ on:
       - "tests/test_alr_evidence.py"
       - "tests/test_alr_rust_interop.py"
       - "tests/test_alr_signed_evidence_audit.py"
-      - "tests/test_alr_signed_evidence_audit.py"
       - "pyproject.toml"
       - ".github/workflows/alr-tests.yml"
 
