@@ -6,7 +6,6 @@ with an isolated namespace. This module never commits, pushes, or merges.
 """
 from __future__ import annotations
 
-
 import difflib
 import hashlib
 import json
@@ -29,6 +28,7 @@ from imia.pr_repair_orchestrator import (
     PatchProposal,
     validate_proposal,
 )
+
 
 class RepairRuntimeError(RuntimeError):
     """A model, policy, checkout, or sandbox operation failed closed."""
