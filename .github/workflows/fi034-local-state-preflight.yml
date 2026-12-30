@@ -17,6 +17,7 @@ on:
       - 'tools/imia-engineering-agent/**'
       - 'rust/independent_review/**'
       - 'docs/FI034_AGENTIC_REPAIR_RUNBOOK.md'
+      - 'docs/FI034_AGENTIC_REPAIR_CONTROLLER_SPEC.md'
       - 'docs/FI034_LOCAL_STATE_PREFLIGHT.md'
       - '.github/agents/fi034-anchor-preflight-repair.agent.md'
       - '.github/workflows/fi034-local-state-preflight.yml'
