@@ -151,6 +151,9 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
             "scope": "Frozen bounded domain D.", "source_sha256": "a" * 64,
             "artifact_sha256": "1" * 64, "outcome": "REPRODUCED",
             "executed_at": "2026-12-30T12:05:00Z",
+            "execution_control": "REPRODUCER_CONTROLLED",
+            "candidate_artifact_received_before_execution": True,
+            "method_difference": "independently authored verifier method",
             "conflict_reviewed": True, "conflict_found": False,
             "irrl_review_id": "review-idvn",
         }
