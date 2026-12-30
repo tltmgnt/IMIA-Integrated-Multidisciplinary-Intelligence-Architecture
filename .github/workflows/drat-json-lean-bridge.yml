@@ -58,50 +58,50 @@ jobs:
         run: |
           curl --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 180 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build Lean bridge dependencies
+      - name: Build Lean bridge dependencies (bounded diagnostics)
         working-directory: formal/lean
         shell: bash
         run: |
           set -euo pipefail
-          build_log="$RUNNER_TEMP/r25-24-lean-build.log"
-          : > "$build_log"
-          if lake update >>"$build_log" 2>&1 && lake build IMIA >>"$build_log" 2>&1; then
-            echo "Lean bridge dependency build completed."
+          output="$(mktemp)"
+          trap 'rm -f "$output"' EXIT
+          if lake update >"$output" 2>&1 && lake build IMIA >>"$output" 2>&1; then
+            echo "Lean bridge dependency build passed."
           else
             status=$?
-            echo "::error title=Lean bridge build failed::exit $status"
-            tail -n 160 "$build_log"
+            echo "::error title=Lean dependency build failed::exit $status"
+            tail -n 160 "$output"
             exit "$status"
           fi
-      - name: Parse the exact Rust/Python shared fixture bytes in Lean
+      - name: Parse R25-23 baseline fixture bytes in Lean
         working-directory: formal/lean
         shell: bash
         run: |
           set -euo pipefail
-          run_lean_fixture() {
-            local fixture="$1"
-            local label="$2"
-            local output="$RUNNER_TEMP/r25-24-fixture-${label// /-}.log"
-            echo "Running $label"
-            if timeout 180s lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < "$fixture" >"$output" 2>&1; then
-              cat "$output"
-            else
-              local status=$?
-              echo "::error title=Lean fixture failed::$label (exit $status)"
-              echo "--- Last 160 lines of bounded diagnostic output ---"
-              tail -n 160 "$output"
-              exit "$status"
-            fi
-          }
-          run_lean_fixture ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json "R25-23 baseline fixture"
-          run_lean_fixture ../../rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json "R25-24 differential corpus"
-      - name: Retain bounded Lean bridge diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: r25-24-lean-bridge-diagnostics-${{ github.sha }}
-          path: |
-            ${{ runner.temp }}/r25-24-lean-build.log
-            ${{ runner.temp }}/r25-24-fixture-*.log
-          if-no-files-found: warn
-          retention-days: 30
+          fixture="../../rust/imia-cnf/tests/fixtures/drat_records.v1.json"
+          output="$(mktemp)"
+          trap 'rm -f "$output"' EXIT
+          if timeout 180s lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < "$fixture" >"$output" 2>&1; then
+            cat "$output"
+          else
+            status=$?
+            echo "::error title=Lean R25-23 baseline fixture failed::exit $status"
+            tail -n 160 "$output"
+            exit "$status"
+          fi
+      - name: Execute R25-24 differential corpus in Lean
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="../../rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json"
+          output="$(mktemp)"
+          trap 'rm -f "$output"' EXIT
+          if timeout 180s lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < "$fixture" >"$output" 2>&1; then
+            cat "$output"
+          else
+            status=$?
+            echo "::error title=Lean R25-24 differential corpus failed::exit $status"
+            tail -n 160 "$output"
+            exit "$status"
+          fi
