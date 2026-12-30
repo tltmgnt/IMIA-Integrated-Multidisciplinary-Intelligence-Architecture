@@ -1617,3 +1617,15 @@ Clippy failures remain preserved. Keep the PR draft and do not merge.
 - **Failure handling:** if the existing event chain is corrupt, append is blocked; if event persistence fails, the adapter raises and does not return successful authentication. Timeout and verifier rejection are classified and durably recorded when the store is writable.
 - **Next:** bind the adapter to an approved key lifecycle authority and record an immutable trust-policy snapshot/version with each verification event; then exercise rotation/revocation races, crash windows, recovery, and external audit anchoring.
 - **Disposition:** IMPLEMENTED; UNDER REVIEW pending exact-head focused CI and independent reproduction.
+
+
+## M14.23 — ALR trusted signer policy and lifecycle (PR #1125)
+
+- **Objective:** provide a versioned, authority-signed ALR signer policy for enrollment proof, scoped authorization, rotation, retirement, revocation, and historical signature evaluation.
+- **Implementation:** `src/imia/alr_trusted_key_policy.py` adds Ed25519 proof-of-possession, authority-signed canonical policy snapshots, generation/predecessor validation, immutable key IDs, scope checks, lifecycle transitions, and detached ALR digest signature verification. Rotation is represented as a successor policy snapshot that retires the old key and enrolls a new ID.
+- **Regression tests:** `tests/test_alr_trusted_key_policy.py` includes nine focused tests for authority signature/PoP, authority separation, scope denial, policy tampering and predecessor pinning, retirement, revocation, rotation, detached signature verification, and invalid lifecycle transitions.
+- **CI:** ALR focused workflow updated to compile the new module and run its tests. Exact-head workflow run is pending; do not infer a pass from queue status.
+- **Security boundary:** proof-of-possession does not grant self-admission. The policy authority public key must be pinned independently. Generation/predecessor inputs only provide anti-rollback when compared against a separately protected high-water mark. Caller-supplied verification time is not trusted time.
+- **Integration gap:** ALR-02's ResearchEventStore adapter does not yet automatically resolve this policy and bind its immutable generation/digest into every verification event. This is required before ALR-03 is complete.
+- **Verification:** tests authored; exact-head CI PENDING; independent clean-checkout reproduction NOT PERFORMED. No security certification or real-world identity assertion.
+- **Disposition:** IMPLEMENTED IN ISOLATION; UNDER REVIEW pending audit binding, exact-head CI, and independent reproduction.
