@@ -1,0 +1,26 @@
+name: FI-024 external approval-policy anchor
+on:
+  pull_request:
+    paths:
+      - 'src/imia/approval_policy_anchor.py'
+      - 'src/imia/approval_policy_state.py'
+      - 'tests/test_fi024_approval_policy_anchor.py'
+      - 'tests/test_fi023_approval_policy_state.py'
+      - 'docs/FI024_EXTERNAL_APPROVAL_POLICY_ANCHOR.md'
+      - '.github/workflows/fi024-approval-policy-anchor.yml'
+permissions:
+  contents: read
+jobs:
+  external-anchor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install package and test dependencies
+        run: python -m pip install -e '.[dev,annotation-test]'
+      - name: Run FI-024 and prior approval-policy regressions
+        run: python -m pytest tests/test_fi024_approval_policy_anchor.py tests/test_fi023_approval_policy_state.py tests/test_fi022_signed_approval_policy.py tests/test_fi018_approval_receipt_key_lifecycle.py tests/test_authoritative_approval_reconciliation.py -q
+      - name: Lint approval-policy modules and tests
+        run: python -m ruff check src/imia/approval_policy.py src/imia/approval_policy_state.py src/imia/approval_policy_anchor.py src/imia/durable_approval_guard.py tests/test_fi022_signed_approval_policy.py tests/test_fi023_approval_policy_state.py tests/test_fi024_approval_policy_anchor.py
