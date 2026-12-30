@@ -85,10 +85,24 @@ partial def hasNonIntegerJsonNumberSyntax : List Char → Bool → Bool → Bool
       else
         hasNonIntegerJsonNumberSyntax rest false false
 
+/-- Lean's Json object representation normalizes duplicate keys. The
+versioned DRAT wire profile must instead reject duplicate occurrences before
+that information is lost. This conservative lexical guard is safe for this
+schema: accepted record values contain no field-name string tokens. -/
+def hasDuplicateKnownWireField (input : String) (field : String) : Bool :=
+  (input.splitOn ("\"" ++ field ++ "\"")).length > 2
+
+def hasDuplicateWireFieldKeys (input : String) : Bool :=
+  hasDuplicateKnownWireField input "kind" ||
+  hasDuplicateKnownWireField input "clause" ||
+  hasDuplicateKnownWireField input "line"
+
 /-- Parse JSON bytes and then apply the existing bounded Lean record decoder.
 The DIMACS variable count is explicit and cannot be inferred from the payload. -/
 def decodeJsonWireRecordsWithin (variableCount : Nat) (input : String) :
     Except String (List ConcreteDRATRecord) := do
+  if hasDuplicateWireFieldKeys input then
+    throw "DRAT record contains a duplicate field key"
   if hasNonIntegerJsonNumberSyntax input.toList false false then
     throw "DRAT integer fields must use integer JSON number syntax"
   let json ← Json.parse input
