@@ -5,6 +5,7 @@ on:
     branches:
       - "feat/imia-alr-*"
       - "fix/imia-alr-*"
+      - "feat/alr-*"
   pull_request:
     branches: [main]
     paths:
