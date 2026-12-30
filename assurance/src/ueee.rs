@@ -380,7 +380,7 @@ mod tests {
         assert!(engine.execute(&r).is_err());
         let bad = RecoveryRequest { scenario_id:"I01".into(), original_occurrence_id:"occ-I01".into(),
             recovery_occurrence_id:"occ-I01".into(), source_commit:"a".repeat(40), executor_id:"worker-a".into(),
-            attempt:1, operation_idempotent:false, linked_to_original:true, evidence_refs:vec![] };
+            attempt:1, original_attempt:1, operation_idempotent:false, linked_to_original:true, evidence_refs:vec!["artifact:recovery".into()] };
         assert!(engine.recover(&bad).is_err());
         let good = RecoveryRequest { recovery_occurrence_id:"occ-I01-retry-2".into(), attempt:2, ..bad };
         assert_eq!(engine.recover(&good).unwrap(), RecoveryAction::CreateLinkedAttempt);
