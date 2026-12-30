@@ -142,3 +142,74 @@ def test_benchmark_keeps_limit_distinct_from_exhaustion():
     assert result["outcomes"]["FOUND"] == 1
     assert result["outcomes"]["LIMIT_REACHED"] == 1
     assert result["found_rate"] == 0.5
+
+
+
+def test_search_rejects_missing_artifact_even_when_verifier_accepts():
+    result = bounded_proof_search(
+        D,
+        [{"theorem_digest": D}],
+        lambda _candidate: {"status": "LEAN_ACCEPTED"},
+    )
+    assert result["status"] == "EXHAUSTED"
+    assert result["attempted"][0]["status"] == "REJECTED"
+    assert result["claim_promoted"] is False
+
+
+def test_finite_counterexample_adapter_preserves_limit_and_predicate_errors():
+    limited = search_counterexample(
+        D, [range(3)], lambda _value: True, lambda _value: True, limit=1
+    )
+    assert limited["status"] == "INCONCLUSIVE_LIMIT"
+    assert limited["universal_proof"] is False
+
+    def broken_predicate(_value):
+        raise RuntimeError("predicate failed")
+
+    with pytest.raises(RuntimeError, match="predicate failed"):
+        search_counterexample(D, [[1]], broken_predicate, lambda _value: True)
+
+
+def test_lemma_catalogue_rejects_invalid_records_and_limits():
+    with pytest.raises(TypeError):
+        register_lemma([None], {
+            "lemma_id": "L1", "statement": "s", "domain": "d",
+            "source": "src", "assumptions": "a", "formal_artifact": "f",
+        })
+    records = register_lemma([], {
+        "lemma_id": "L1", "statement": "s", "domain": "d",
+        "source": "src", "assumptions": "a", "formal_artifact": "f",
+    })
+    with pytest.raises(ValueError):
+        retrieve_lemmas(records, limit=0)
+
+
+def test_artifact_audit_rejects_mismatched_theorem_status_and_malformed_axioms():
+    artifact = "theorem x : True := by trivial"
+    record = {
+        "status": "REJECTED",
+        "source_sha256": hashlib.sha256(artifact.encode()).hexdigest(),
+        "theorem_contract_sha256": "b" * 64,
+        "axioms": ["Classical.choice"],
+    }
+    audit = audit_proof_artifact(D, artifact, record)
+    assert audit["status"] == "AUDIT_REJECTED"
+    assert any("not LEAN_ACCEPTED" in error for error in audit["errors"])
+    assert any("theorem digest" in error for error in audit["errors"])
+    record["status"] = "LEAN_ACCEPTED"
+    record["theorem_contract_sha256"] = D
+    record["axioms"] = "not-an-array"
+    assert audit_proof_artifact(D, artifact, record)["status"] == "AUDIT_REJECTED"
+
+
+def test_benchmark_rejects_duplicate_ids_and_unknown_outcomes():
+    with pytest.raises(ValueError):
+        evaluate_search_cases([
+            {"case_id": "same", "outcome": "FOUND"},
+            {"case_id": "same", "outcome": "ERROR"},
+        ])
+    with pytest.raises(ValueError):
+        evaluate_search_cases([{"case_id": "unknown", "outcome": "MAYBE"}])
+    empty = evaluate_search_cases([])
+    assert empty["case_count"] == 0
+    assert empty["found_rate"] == 0.0
