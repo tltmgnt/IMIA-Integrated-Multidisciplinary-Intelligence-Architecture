@@ -20,7 +20,7 @@ fn decode_hex<const N: usize>(value: &str, label: &str) -> Result<[u8; N], Strin
     }
 
     let mut out = [0u8; N];
-    for (index, pair) in bytes.chunks_exact(2).enumerate() {
+    for (index, pair) in bytes.as_chunks::<2>().0.iter().enumerate() {
         let high = nibble(pair[0]).ok_or_else(|| format!("{label} contains invalid hexadecimal"))?;
         let low = nibble(pair[1]).ok_or_else(|| format!("{label} contains invalid hexadecimal"))?;
         out[index] = (high << 4) | low;
