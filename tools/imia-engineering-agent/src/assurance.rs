@@ -156,10 +156,19 @@ fn append(root: &Path, id: &str, kind: &str, payload: Value) -> Result<String, S
     let rows = read_log(&path)?;
     // Recheck uniqueness and governance preconditions while holding the append lock.
     if kind == "eventuality_observed" {
-        let occurrence_id = payload.get("occurrence_id").and_then(Value::as_str)
+        let occurrence_id = payload
+            .get("occurrence_id")
+            .and_then(Value::as_str)
             .ok_or("eventuality event has no occurrence_id")?;
-        if rows.iter().any(|row| row.body.event_type == "eventuality_observed"
-            && row.body.payload.get("occurrence_id").and_then(Value::as_str) == Some(occurrence_id)) {
+        if rows.iter().any(|row| {
+            row.body.event_type == "eventuality_observed"
+                && row
+                    .body
+                    .payload
+                    .get("occurrence_id")
+                    .and_then(Value::as_str)
+                    == Some(occurrence_id)
+        }) {
             return Err(format!("duplicate eventuality occurrence: {occurrence_id}"));
         }
     }
@@ -396,7 +405,10 @@ pub fn e14_taxonomy_audit(root: &Path) -> Result<String, String> {
         .and_then(Value::as_array)
         .ok_or("E14 taxonomy scenarios array missing")?;
     if events.len() != 160 {
-        return Err(format!("expected 160 E14 taxonomy entries; found {}", events.len()));
+        return Err(format!(
+            "expected 160 E14 taxonomy entries; found {}",
+            events.len()
+        ));
     }
     for (index, event) in events.iter().enumerate() {
         let expected = format!("EV-{:03}", index + 1);
@@ -516,7 +528,6 @@ pub fn init_task(root: &Path, id: &str, title: &str) -> Result<String, String> {
     Ok(format!("Task {id} initialized at {head}; state PROPOSED."))
 }
 
-
 /// Append an observed E14 taxonomy occurrence to the existing task event journal.
 /// This records detection metadata only; it does not execute a domain handler,
 /// authenticate the caller, or authorize a TECT-X transition.
@@ -532,29 +543,48 @@ pub fn record_event(
     if !task_dir(root, task_id)?.join("task.json").exists() {
         return Err(format!("unknown task {task_id}"));
     }
-    if event_id.len() != 6 || !event_id.starts_with("EV-")
+    if event_id.len() != 6
+        || !event_id.starts_with("EV-")
         || !event_id[3..].bytes().all(|b| b.is_ascii_digit())
-        || event_id[3..].parse::<u16>().map_or(true, |n| !(1..=160).contains(&n)) {
+        || event_id[3..]
+            .parse::<u16>()
+            .map_or(true, |n| !(1..=160).contains(&n))
+    {
         return Err("event ID must be EV-001 through EV-160".into());
     }
-    if run_id.trim().is_empty() || run_id.len() > 200
-        || trigger.trim().is_empty() || trigger.len() > 4096 {
+    if run_id.trim().is_empty()
+        || run_id.len() > 200
+        || trigger.trim().is_empty()
+        || trigger.len() > 4096
+    {
         return Err("run ID and trigger are required and bounded".into());
     }
-    if input_digest.len() != 64 || !input_digest.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+    if input_digest.len() != 64
+        || !input_digest
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
         return Err("input digest must be a lowercase SHA-256 hex digest".into());
     }
     if !["DETECTED", "NOT_DETECTED", "INCONCLUSIVE", "NOT_RUN"].contains(&observation_status) {
         return Err("invalid observation status".into());
     }
     let overlay: Value = serde_json::from_slice(
-        &fs::read(root.join(E14_OVERLAY_PATH)).map_err(|e| format!("cannot read E14 overlay: {e}"))?
-    ).map_err(|e| format!("invalid E14 overlay: {e}"))?;
-    let row = overlay.get("scenarios").and_then(Value::as_array)
-        .and_then(|rows| rows.iter().find(|row| row.get("id").and_then(Value::as_str) == Some(event_id)))
+        &fs::read(root.join(E14_OVERLAY_PATH))
+            .map_err(|e| format!("cannot read E14 overlay: {e}"))?,
+    )
+    .map_err(|e| format!("invalid E14 overlay: {e}"))?;
+    let row = overlay
+        .get("scenarios")
+        .and_then(Value::as_array)
+        .and_then(|rows| {
+            rows.iter()
+                .find(|row| row.get("id").and_then(Value::as_str) == Some(event_id))
+        })
         .ok_or_else(|| format!("event {event_id} is not registered in the E14 taxonomy overlay"))?;
     let source_sha = git_head(root)?;
-    let occurrence_id = hash(format!("{event_id}|{run_id}|{source_sha}|{input_digest}|{trigger}").as_bytes());
+    let occurrence_id =
+        hash(format!("{event_id}|{run_id}|{source_sha}|{input_digest}|{trigger}").as_bytes());
     let payload = json!({
         "occurrence_id": occurrence_id,
         "event_id": event_id,
