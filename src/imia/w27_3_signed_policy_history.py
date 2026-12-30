@@ -10,11 +10,11 @@ import base64
 import hashlib
 import json
 import re
-
-from cryptography.exceptions import InvalidSignature
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any
+
+from cryptography.exceptions import InvalidSignature
 
 from imia.w27_2_key_trust_policy import TRUST_POLICY_SCHEMA
 
