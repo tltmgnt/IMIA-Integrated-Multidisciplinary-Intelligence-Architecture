@@ -332,7 +332,7 @@ class BubblewrapRepairExecutor:
 
     def _run(self, workspace: Path, command: Sequence[str], *,
              input_text: str | None = None) -> CommandResult:
-        if not command or Path(command[0]).name not in _ALLOWED_TEST_PROGRAMS:
+        if not command or command[0] != Path(command[0]).name or Path(command[0]).name not in _ALLOWED_TEST_PROGRAMS:
             raise RepairRuntimeError("command is not in the host executor's reviewed program allowlist")
         stdout_path = tempfile.TemporaryFile()
         stderr_path = tempfile.TemporaryFile()
@@ -391,7 +391,7 @@ class BubblewrapRepairExecutor:
         ):
             raise RepairRuntimeError("host-selected test argv exceeds argument bounds")
         for command in host_selected_test_argv:
-            if not command or Path(command[0]).name not in _ALLOWED_TEST_PROGRAMS:
+            if not command or command[0] != Path(command[0]).name or Path(command[0]).name not in _ALLOWED_TEST_PROGRAMS:
                 raise RepairRuntimeError("host-selected test command is outside the reviewed allowlist")
         current = _host_git(root, "rev-parse", "HEAD")
         if current != authorization.base_sha:
@@ -562,6 +562,7 @@ def plan_and_execute_repair(
     root = Path(repository_root).resolve()
     source_context: dict[str, str] = {}
     total_bytes = 0
+    model_invoked = False
     try:
         _validate_paths(authorization.allowed_paths, authorization.allowed_paths)
         for relative in authorization.allowed_paths:
@@ -569,8 +570,13 @@ def plan_and_execute_repair(
             if not source.exists():
                 continue
             resolved = source.resolve(strict=True)
-            if root not in resolved.parents or source.is_symlink():
-                raise RepairRuntimeError(f"authorized source path escapes repository or is a symlink: {relative}")
+            cursor = root
+            for part in PurePosixPath(relative).parts:
+                cursor = cursor / part
+                if cursor.is_symlink():
+                    raise RepairRuntimeError(f"authorized source path contains a symlink: {relative}")
+            if root not in resolved.parents:
+                raise RepairRuntimeError(f"authorized source path escapes repository: {relative}")
             if not resolved.is_file():
                 raise RepairRuntimeError(f"authorized source path is not a regular file: {relative}")
             raw = resolved.read_bytes()
@@ -578,6 +584,7 @@ def plan_and_execute_repair(
             if total_bytes > _MAX_CONTEXT_BYTES:
                 raise RepairRuntimeError("authorized source context exceeds configured byte limit")
             source_context[relative] = raw.decode("utf-8")
+        model_invoked = True
         plan = planner.plan(
             evidence, authorized_paths=authorization.allowed_paths,
             source_context=source_context,
@@ -602,7 +609,7 @@ def plan_and_execute_repair(
             "status": "ERROR",
             "phase": "MODEL_OR_SANDBOX_EXECUTION",
             "assessment": assessment.to_dict(),
-            "model_invoked": True,
+            "model_invoked": model_invoked,
             "errors": [str(exc)],
             "execution": None,
             "claim_promotion": False,
