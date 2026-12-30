@@ -6,16 +6,17 @@ All execution policy is supplied by the host.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
 import tempfile
-from typing import Any, Callable, Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path, PurePosixPath
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -298,6 +299,24 @@ def _validate_paths(paths: Sequence[str], authorized_paths: Sequence[str]) -> No
             raise RepairRuntimeError(f"patch path is outside host-authorized scope: {value}")
 
 
+def _validate_test_argv(commands: Sequence[Sequence[str]]) -> None:
+    if not commands:
+        raise RepairRuntimeError("host must select at least one test command")
+    if len(commands) > 16:
+        raise RepairRuntimeError("host-selected test command count exceeds 16")
+    for command in commands:
+        if (
+            not command
+            or len(command) > 64
+            or command[0] != Path(command[0]).name
+            or Path(command[0]).name not in _ALLOWED_TEST_PROGRAMS
+            or any(not isinstance(arg, str) or len(arg) > 4096 for arg in command)
+        ):
+            raise RepairRuntimeError(
+                "host-selected test command is outside the reviewed allowlist or exceeds argument bounds"
+            )
+
+
 def _host_git(root: Path, *args: str, timeout: float = 30) -> str:
     result = subprocess.run(
         ["git", *args], cwd=root, text=True, capture_output=True, timeout=timeout,
@@ -350,39 +369,34 @@ class BubblewrapRepairExecutor:
 
     def _run(self, workspace: Path, command: Sequence[str], *,
              input_text: str | None = None) -> CommandResult:
-        if not command or command[0] != Path(command[0]).name or Path(command[0]).name not in _ALLOWED_TEST_PROGRAMS:
-            raise RepairRuntimeError("command is not in the host executor's reviewed program allowlist")
-        stdout_path = tempfile.TemporaryFile()
-        stderr_path = tempfile.TemporaryFile()
+        _validate_test_argv((command,))
         timed_out = False
         exit_code = -1
-        try:
-            process = subprocess.Popen(
-                self._sandbox_argv(workspace, command),
-                stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
-                stdout=stdout_path, stderr=stderr_path,
-                env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
-            )
+        with tempfile.TemporaryFile() as stdout_path, tempfile.TemporaryFile() as stderr_path:
             try:
-                if input_text is None:
-                    exit_code = process.wait(timeout=self.timeout_seconds)
-                else:
-                    process.communicate(input=input_text.encode(), timeout=self.timeout_seconds)
-                    exit_code = process.returncode
-            except subprocess.TimeoutExpired:
-                timed_out = True
-                process.kill()
-                process.wait()
-            stdout_path.seek(0)
-            stderr_path.seek(0)
-            stdout = stdout_path.read(self.max_output_bytes).decode("utf-8", errors="replace")
-            stderr = stderr_path.read(self.max_output_bytes).decode("utf-8", errors="replace")
-            return CommandResult(tuple(command), exit_code, stdout, stderr, timed_out)
-        except OSError as exc:
-            raise RepairRuntimeError(f"sandbox launch failed: {exc}") from exc
-        finally:
-            stdout_path.close()
-            stderr_path.close()
+                process = subprocess.Popen(
+                    self._sandbox_argv(workspace, command),
+                    stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
+                    stdout=stdout_path, stderr=stderr_path,
+                    env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+                )
+                try:
+                    if input_text is None:
+                        exit_code = process.wait(timeout=self.timeout_seconds)
+                    else:
+                        process.communicate(input=input_text.encode(), timeout=self.timeout_seconds)
+                        exit_code = process.returncode
+                except subprocess.TimeoutExpired:
+                    timed_out = True
+                    process.kill()
+                    process.wait()
+                stdout_path.seek(0)
+                stderr_path.seek(0)
+                stdout = stdout_path.read(self.max_output_bytes).decode("utf-8", errors="replace")
+                stderr = stderr_path.read(self.max_output_bytes).decode("utf-8", errors="replace")
+                return CommandResult(tuple(command), exit_code, stdout, stderr, timed_out)
+            except OSError as exc:
+                raise RepairRuntimeError(f"sandbox launch failed: {exc}") from exc
 
     def execute(
         self, *, repository_root: str | Path, evidence: RepairEvidence,
@@ -399,18 +413,7 @@ class BubblewrapRepairExecutor:
         _validate_paths(plan.changed_paths, authorization.allowed_paths)
         if len(plan.changed_paths) > authorization.max_files:
             raise RepairRuntimeError("model patch exceeds host-authorized file count")
-        if not host_selected_test_argv:
-            raise RepairRuntimeError("host must select at least one test command")
-        if len(host_selected_test_argv) > 16:
-            raise RepairRuntimeError("host-selected test command count exceeds 16")
-        if any(
-            len(command) > 64 or any(not isinstance(arg, str) or len(arg) > 4096 for arg in command)
-            for command in host_selected_test_argv
-        ):
-            raise RepairRuntimeError("host-selected test argv exceeds argument bounds")
-        for command in host_selected_test_argv:
-            if not command or command[0] != Path(command[0]).name or Path(command[0]).name not in _ALLOWED_TEST_PROGRAMS:
-                raise RepairRuntimeError("host-selected test command is outside the reviewed allowlist")
+        _validate_test_argv(host_selected_test_argv)
         current = _host_git(root, "rev-parse", "HEAD")
         if current != authorization.base_sha:
             raise RepairRuntimeError("repository checkout does not match authorized base SHA")
@@ -591,6 +594,7 @@ def plan_and_execute_repair(
     total_bytes = 0
     model_invoked = False
     try:
+        _validate_test_argv(host_selected_test_argv)
         _validate_paths(authorization.allowed_paths, authorization.allowed_paths)
         for relative in authorization.allowed_paths:
             source = root / relative
@@ -631,7 +635,7 @@ def plan_and_execute_repair(
             "fresh_remote_ci_required": True,
             "commit_push_merge_performed": False,
         }
-    except Exception as exc:
+    except (RepairRuntimeError, OSError, ValueError, TypeError, subprocess.SubprocessError) as exc:
         return {
             "status": "ERROR",
             "phase": "MODEL_OR_SANDBOX_EXECUTION",
