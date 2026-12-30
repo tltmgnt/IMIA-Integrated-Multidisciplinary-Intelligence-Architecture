@@ -14,6 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate E14 agentic eventuality registry and contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/validate_e14_agentic_event_registry.py
+          python3 -m unittest discover -s tests -p 'test_e14_agentic_event_registry.py' -v
       - name: Install pinned Lean toolchain
         shell: bash
         run: |
