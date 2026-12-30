@@ -18,7 +18,9 @@ on:
       - 'rust/independent_review/**'
       - 'docs/FI034_AGENTIC_REPAIR_RUNBOOK.md'
       - 'docs/FI034_AGENTIC_REPAIR_CONTROLLER_SPEC.md'
-      - 'docs/FI034_AGENTIC_REPAIR_CONTROLLER_SPEC.md'
+      - 'docs/FI034_AGENTIC_SCENARIO_REGISTRY.json'
+      - 'tools/validate_fi034_scenario_registry.py'
+      - 'tests/test_fi034_agentic_scenario_registry.py'
       - 'docs/FI034_LOCAL_STATE_PREFLIGHT.md'
       - '.github/agents/fi034-anchor-preflight-repair.agent.md'
       - '.github/workflows/fi034-local-state-preflight.yml'
@@ -38,6 +40,9 @@ on:
       - 'rust/independent_review/**'
       - 'docs/FI034_AGENTIC_REPAIR_RUNBOOK.md'
       - 'docs/FI034_AGENTIC_REPAIR_CONTROLLER_SPEC.md'
+      - 'docs/FI034_AGENTIC_SCENARIO_REGISTRY.json'
+      - 'tools/validate_fi034_scenario_registry.py'
+      - 'tests/test_fi034_agentic_scenario_registry.py'
       - 'docs/FI034_LOCAL_STATE_PREFLIGHT.md'
       - '.github/agents/fi034-anchor-preflight-repair.agent.md'
       - '.github/workflows/fi034-local-state-preflight.yml'
@@ -57,6 +62,17 @@ jobs:
         run: python -m pytest tests/test_fi034_local_state_preflight.py tests/test_fi033_real_anchor_process_crash_recovery.py tests/test_fi032_real_anchor_retry_recovery.py tests/test_fi031_anchor_crash_recovery.py tests/test_fi030_nway_anchor_contention.py tests/test_fi029_concurrent_anchor_initialization.py tests/test_fi028_independent_process_reproduction.py tests/test_fi025_hosted_monotonic_anchor.py tests/test_fi024_approval_policy_anchor.py -q
       - name: Lint local-state preflight and anchor tests
         run: python -m ruff check src/imia/approval_policy_anchor.py tests/test_fi034_local_state_preflight.py tests/test_fi033_real_anchor_process_crash_recovery.py tests/test_fi032_real_anchor_retry_recovery.py tests/test_fi031_anchor_crash_recovery.py tests/test_fi030_nway_anchor_contention.py tests/test_fi029_concurrent_anchor_initialization.py tests/test_fi028_independent_process_reproduction.py tests/test_fi025_hosted_monotonic_anchor.py tests/test_fi024_approval_policy_anchor.py
+  scenario-registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate FI-034 scenario registry
+        run: python tools/validate_fi034_scenario_registry.py
+      - name: Test FI-034 scenario registry validator
+        run: python -m pytest tests/test_fi034_agentic_scenario_registry.py -q
   agent-runtime:
     runs-on: ubuntu-latest
     defaults:
