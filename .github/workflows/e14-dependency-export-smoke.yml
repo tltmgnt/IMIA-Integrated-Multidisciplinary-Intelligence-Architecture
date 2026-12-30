@@ -20,6 +20,8 @@ jobs:
           set -euo pipefail
           python3 tools/validate_e14_agentic_event_registry.py
           python3 -m unittest discover -s tests -p 'test_e14_agentic_event_registry.py' -v
+          python3 tools/validate_e14_master_eventuality_registry.py
+          python3 -m unittest discover -s tests -p 'test_e14_master_eventuality_registry.py' -v
       - name: Install pinned Lean toolchain
         shell: bash
         run: |
@@ -103,10 +105,24 @@ jobs:
           missing = sorted(expected - modules)
           if missing:
               raise SystemExit("aggregate imports absent from declaration scope: " + ", ".join(missing))
-          if summary.get("skipped_without_source_range") != 0:
-              raise SystemExit(f"scope incomplete: {summary.get('skipped_without_source_range')} declarations lack source ranges")
-          if summary.get("candidate_declarations") != len(records) or summary.get("exported_declarations") != len(records):
-              raise SystemExit("candidate/exported declaration counts do not match emitted records")
+          skipped = summary.get("skipped_declarations")
+          if not isinstance(skipped, list) or summary.get("skipped_without_source_range") != len(skipped):
+              raise SystemExit("source-range exclusions are not explicitly enumerated")
+          skipped_names = [item.get("declaration") for item in skipped if isinstance(item, dict)]
+          if len(skipped_names) != len(skipped) or any(not isinstance(name, str) or not name for name in skipped_names):
+              raise SystemExit("malformed source-range exclusion record")
+          if len(skipped_names) != len(set(skipped_names)):
+              raise SystemExit("duplicate source-range exclusion identity")
+          if any(item.get("exclusion_reason") != "LEAN_SOURCE_RANGE_UNAVAILABLE" for item in skipped):
+              raise SystemExit("source-range exclusion lacks an explicit policy reason")
+          if any(item.get("module") not in modules for item in skipped):
+              raise SystemExit("source-range exclusion references a module outside the declared scope")
+          if set(names) & set(skipped_names):
+              raise SystemExit("a declaration is both exported and excluded")
+          if summary.get("candidate_declarations") != len(records) + len(skipped):
+              raise SystemExit("candidate count does not equal exported plus explicitly excluded declarations")
+          if summary.get("exported_declarations") != len(records):
+              raise SystemExit("exported declaration count does not match emitted records")
           if any(r.get("unresolved_dependencies") for r in records):
               raise SystemExit("one or more declaration closures contain unresolved dependencies")
           report = {
@@ -116,7 +132,9 @@ jobs:
               "exported_declarations": len(records),
               "modules": sorted(modules),
               "root_import_modules": sorted(expected),
-              "coverage": "COMPLETE_FOR_SOURCE_LOCATED_DECLARATIONS_IN_IMIA_AGGREGATE_IMPORT_GRAPH",
+              "coverage": "SOURCE_LOCATED_DECLARATIONS_COMPLETE_WITH_EXPLICIT_SOURCE_RANGE_EXCLUSIONS",
+              "excluded_without_source_range": len(skipped),
+              "exclusion_policy": "Every candidate without Lean source-range metadata is enumerated by declaration and module with reason LEAN_SOURCE_RANGE_UNAVAILABLE; exclusions are visible and are not claimed as source-located records.",
               "mathematical_validity": "NOT_ASSESSED",
           }
           report_path.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8")
@@ -144,7 +162,7 @@ jobs:
         with:
           name: e14-lean-source-inventory
           path: ${{ runner.temp }}/e14-source-inventory.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
       - name: Upload exporter output
         if: always()
