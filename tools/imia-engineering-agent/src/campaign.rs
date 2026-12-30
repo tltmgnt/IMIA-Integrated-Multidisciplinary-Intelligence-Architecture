@@ -282,7 +282,7 @@ mod parser_tests {
 
     #[test]
     fn accepts_escaped_json_field_names_and_decodes_them() {
-        let value = parse_unique_json(br#"{"sta\\u0074us":"PASS","nested":{"gate_id":"g1"}}"#)
+        let value = parse_unique_json(br#"{"sta\u0074us":"PASS","nested":{"gate_id":"g1"}}"#)
             .expect("escaped JSON field names are valid");
         assert_eq!(value["status"], "PASS");
     }
@@ -296,7 +296,7 @@ mod parser_tests {
 
     #[test]
     fn rejects_duplicate_keys_after_json_escape_decoding() {
-        let error = parse_unique_json(br#"{"status":"PASS","sta\\u0074us":"FAIL"}"#)
+        let error = parse_unique_json(br#"{"status":"PASS","sta\u0074us":"FAIL"}"#)
             .expect_err("escaped duplicate keys must fail closed");
         assert!(error.contains("duplicate JSON object key: status"));
     }
