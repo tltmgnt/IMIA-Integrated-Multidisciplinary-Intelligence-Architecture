@@ -134,7 +134,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-002",
@@ -159,7 +162,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-003",
@@ -184,7 +190,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-004",
@@ -209,7 +218,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-005",
@@ -234,7 +246,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-006",
@@ -259,7 +274,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-007",
@@ -284,7 +302,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-008",
@@ -309,7 +330,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-009",
@@ -334,7 +358,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-010",
@@ -359,7 +386,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-011",
@@ -386,7 +416,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-012",
@@ -413,7 +446,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-013",
@@ -440,7 +476,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-014",
@@ -467,7 +506,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-015",
@@ -494,7 +536,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-016",
@@ -521,7 +566,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-017",
@@ -548,7 +596,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-018",
@@ -575,7 +626,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-019",
@@ -602,7 +656,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-020",
@@ -629,7 +686,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-021",
@@ -656,7 +716,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-022",
@@ -683,7 +746,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-023",
@@ -710,7 +776,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-024",
@@ -737,7 +806,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-025",
@@ -764,7 +836,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-026",
@@ -791,7 +866,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-027",
@@ -818,7 +896,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-028",
@@ -845,7 +926,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-029",
@@ -872,7 +956,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-030",
@@ -899,7 +986,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-031",
@@ -926,7 +1016,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-032",
@@ -953,7 +1046,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-033",
@@ -980,7 +1076,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-034",
@@ -1007,7 +1106,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-035",
@@ -1034,7 +1136,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-036",
@@ -1061,7 +1166,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-037",
@@ -1088,7 +1196,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-038",
@@ -1115,7 +1226,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-039",
@@ -1142,7 +1256,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-040",
@@ -1169,7 +1286,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-041",
@@ -1196,7 +1316,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-042",
@@ -1223,7 +1346,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-043",
@@ -1250,7 +1376,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-044",
@@ -1277,7 +1406,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-045",
@@ -1304,7 +1436,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-046",
@@ -1331,7 +1466,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-047",
@@ -1358,7 +1496,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-048",
@@ -1385,7 +1526,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-049",
@@ -1412,7 +1556,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-050",
@@ -1439,7 +1586,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-051",
@@ -1466,7 +1616,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-052",
@@ -1493,7 +1646,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-053",
@@ -1520,7 +1676,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-054",
@@ -1547,7 +1706,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-055",
@@ -1574,7 +1736,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-056",
@@ -1601,7 +1766,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-057",
@@ -1628,7 +1796,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-058",
@@ -1655,7 +1826,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-059",
@@ -1682,7 +1856,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-060",
@@ -1709,7 +1886,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-061",
@@ -1736,7 +1916,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-062",
@@ -1763,7 +1946,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-063",
@@ -1790,7 +1976,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-064",
@@ -1817,7 +2006,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-065",
@@ -1844,7 +2036,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-066",
@@ -1871,7 +2066,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-067",
@@ -1898,7 +2096,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-068",
@@ -1925,7 +2126,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-069",
@@ -1952,7 +2156,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-070",
@@ -1979,7 +2186,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-071",
@@ -2006,7 +2216,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-072",
@@ -2033,7 +2246,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-073",
@@ -2060,7 +2276,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-074",
@@ -2087,7 +2306,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-075",
@@ -2114,7 +2336,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-076",
@@ -2141,7 +2366,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-077",
@@ -2168,7 +2396,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-078",
@@ -2195,7 +2426,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-079",
@@ -2222,7 +2456,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-080",
@@ -2249,7 +2486,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-081",
@@ -2276,7 +2516,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-082",
@@ -2303,7 +2546,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-083",
@@ -2330,7 +2576,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-084",
@@ -2357,7 +2606,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-085",
@@ -2384,7 +2636,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-086",
@@ -2411,7 +2666,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-087",
@@ -2438,7 +2696,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-088",
@@ -2465,7 +2726,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-089",
@@ -2492,7 +2756,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-090",
@@ -2519,7 +2786,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-091",
@@ -2546,7 +2816,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-092",
@@ -2573,7 +2846,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-093",
@@ -2600,7 +2876,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-094",
@@ -2627,7 +2906,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-095",
@@ -2654,7 +2936,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-096",
@@ -2681,7 +2966,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-097",
@@ -2708,7 +2996,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-098",
@@ -2735,7 +3026,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-099",
@@ -2762,7 +3056,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-100",
@@ -2789,7 +3086,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-101",
@@ -2816,7 +3116,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-102",
@@ -2843,7 +3146,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-103",
@@ -2870,7 +3176,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-104",
@@ -2897,7 +3206,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-105",
@@ -2924,7 +3236,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-106",
@@ -2951,7 +3266,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-107",
@@ -2978,7 +3296,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-108",
@@ -3005,7 +3326,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-109",
@@ -3032,7 +3356,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-110",
@@ -3059,7 +3386,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-111",
@@ -3086,7 +3416,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-112",
@@ -3113,7 +3446,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-113",
@@ -3140,7 +3476,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-114",
@@ -3167,7 +3506,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-115",
@@ -3194,7 +3536,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-116",
@@ -3221,7 +3566,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-117",
@@ -3248,7 +3596,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-118",
@@ -3275,7 +3626,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-119",
@@ -3302,7 +3656,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-120",
@@ -3329,7 +3686,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-121",
@@ -3356,7 +3716,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-122",
@@ -3383,7 +3746,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-123",
@@ -3410,7 +3776,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-124",
@@ -3437,7 +3806,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-125",
@@ -3464,7 +3836,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-126",
@@ -3491,7 +3866,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-127",
@@ -3518,7 +3896,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-128",
@@ -3545,7 +3926,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-129",
@@ -3572,7 +3956,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-130",
@@ -3599,7 +3986,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-131",
@@ -3626,7 +4016,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-132",
@@ -3653,7 +4046,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-133",
@@ -3680,7 +4076,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-134",
@@ -3707,7 +4106,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-135",
@@ -3734,7 +4136,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-136",
@@ -3761,7 +4166,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-137",
@@ -3788,7 +4196,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-138",
@@ -3815,7 +4226,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-139",
@@ -3842,7 +4256,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-140",
@@ -3869,7 +4286,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-141",
@@ -3896,7 +4316,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-142",
@@ -3923,7 +4346,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-143",
@@ -3950,7 +4376,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-144",
@@ -3977,7 +4406,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-145",
@@ -4004,7 +4436,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-146",
@@ -4031,7 +4466,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-147",
@@ -4058,7 +4496,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-148",
@@ -4085,7 +4526,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-149",
@@ -4112,7 +4556,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-150",
@@ -4139,7 +4586,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-151",
@@ -4166,7 +4616,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-152",
@@ -4193,7 +4646,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-153",
@@ -4220,7 +4676,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-154",
@@ -4247,7 +4706,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-155",
@@ -4274,7 +4736,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-156",
@@ -4301,7 +4766,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-157",
@@ -4328,7 +4796,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-158",
@@ -4355,7 +4826,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-159",
@@ -4382,7 +4856,10 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     },
     {
       "id": "EV-160",
@@ -4409,7 +4886,14 @@
       "test_mapping": {
         "path": "tests/test_e14_master_eventuality_registry.py",
         "test": "test_master_registry_has_exact_160_unique_events"
-      }
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
     }
-  ]
+  ],
+  "registry_role": "E14_CLASSIFICATION_OVERLAY_NOT_AUTHORITATIVE",
+  "authoritative_source": "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json",
+  "canonical_event_id_format": "E001..E160",
+  "mapping_policy": "EV identifiers are E14-local taxonomy identifiers. No positional or semantic equivalence to canonical E identifiers is assumed. A canonical_event_id may be populated only after an independently reviewed semantic mapping."
 }
