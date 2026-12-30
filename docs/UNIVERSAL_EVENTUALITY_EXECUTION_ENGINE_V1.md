@@ -22,13 +22,13 @@ The Rust `assurance::ueee` module provides:
 7. Independent-review evidence checks for distinct reviewer identity, separate environment, exact source commit, retained artifacts, and a passing replay result.
 8. A hard separation between execution evidence and claim promotion: every execution receipt is `NOT_AUTHORIZED` for promotion. TECT-X remains the only governance authority.
 
-The engine is an execution kernel, not a replacement for the authoritative stores. Callers must append execution/recovery receipts to ResearchEventStore and resolve reproduction through CampaignEvidenceRegistry. The engine does not create a parallel event journal or evidence registry.
+The engine is an execution kernel, not a replacement for the authoritative stores. The Python adapter `src/imia/ueee_receipts.py` appends execution and recovery receipts to ResearchEventStore, checks occurrence uniqueness and recovery linkage against the persisted original, and binds receipts to the exact source commit and caller-supplied inventory digest. Independent reproduction remains under CampaignEvidenceRegistry. No parallel event journal or evidence registry is created.
 
 ## Handler implementation and status semantics
 
 A handler registration is not itself a verified mapping. The engine refuses to infer handler availability from a catalogue row. Domain handlers must be implemented against their owning components and registered only after the mapping has a real source component, transition guard, test references, recovery procedure, and exact tested commit.
 
-The first increment supplies the typed handler/recovery interfaces and adversarially tested dispatch controls. It does **not** claim that 300 domain-specific handlers exist. Existing canonical registry coverage remains authoritative; the current registry reports 0/160 verified mappings and 0/960 passing six-dimensional cells. The 140 matrix scenarios remain SPECIFIED until their own scenario-level tests and evidence are attached.
+The first increment supplies the typed handler/recovery interfaces, durable receipt adapter, and adversarially tested dispatch/persistence controls. It does **not** claim that 300 domain-specific handlers exist. Existing canonical registry coverage remains authoritative; the current registry reports 0/160 verified mappings and 0/960 passing six-dimensional cells. The 140 matrix scenarios remain SPECIFIED until their own scenario-level tests and evidence are attached.
 
 ## Evidence and acceptance
 
@@ -80,7 +80,7 @@ Each cell begins NOT_IMPLEMENTED / NOT_TESTED / UNKNOWN as appropriate. A PASS r
 | UEEE-01 | Preserve and combine the 140 + 160 source inventories | Implemented in this PR branch; exact-head CI pending |
 | UEEE-02 | Typed Rust execution/handler/recovery kernel | Implemented in this PR branch; exact-head CI pending |
 | UEEE-03 | Fail-closed gates and independent-review eligibility checks | Implemented in this PR branch; exact-head CI pending |
-| UEEE-04 | Persist execution/recovery receipts through ResearchEventStore | Pending |
+| UEEE-04 | Persist execution/recovery receipts through ResearchEventStore | Implemented in this PR branch; exact-head tests pending |
 | UEEE-05 | Implement event-specific handlers by domain, preserving source mappings | Pending; no blanket handler claims |
 | UEEE-06 | Scenario-specific fault injection, recovery, and replay tests | Pending |
 | UEEE-07 | Independent clean-room reproduction and evidence intake | Pending |
