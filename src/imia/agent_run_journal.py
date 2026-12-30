@@ -96,13 +96,13 @@ class AgentRunJournal:
                     if run_id in seen_run_ids:
                         raise ValueError("duplicate run_id")
                     expected = _record_hash(sequence, previous_hash, payload)
-                    if record["sequence"] != sequence:
+                    if type(record["sequence"]) is not int or record["sequence"] != sequence:
                         raise ValueError("sequence mismatch")
-                    if record["previous_hash"] != previous_hash:
+                    if not isinstance(record["previous_hash"], str) or record["previous_hash"] != previous_hash:
                         raise ValueError("previous hash mismatch")
                     if record["record_hash"] != expected:
                         raise ValueError("record hash mismatch")
-                except (json.JSONDecodeError, TypeError, ValueError) as exc:
+                except (json.JSONDecodeError, TypeError, ValueError, UnicodeDecodeError) as exc:
                     raise JournalIntegrityError(
                         f"invalid journal record at line {line_number}: {type(exc).__name__}"
                     ) from exc
