@@ -1629,3 +1629,13 @@ Clippy failures remain preserved. Keep the PR draft and do not merge.
 - **Integration:** ALR-02's ResearchEventStore adapter now resolves this policy before verifier invocation and binds its immutable generation/digest and authorization context into each verification event. Full snapshot retention and independently protected anti-rollback high-water storage remain external requirements.
 - **Verification:** tests authored; exact-head CI PENDING; independent clean-checkout reproduction NOT PERFORMED. No security certification or real-world identity assertion.
 - **Disposition:** IMPLEMENTED IN ISOLATION; UNDER REVIEW pending audit binding, exact-head CI, and independent reproduction.
+
+
+## M14.24 — ALR-05 TECT-X governance receipt adapter (PR #1128)
+
+- ALR-05 records receipts for upstream-authorized TECT-X transitions in the existing ResearchEventStore. It does not authorize transitions or promote claims.
+- Initial head 1ed6dfb04de3d31f3f2ea95bc002b35d22100d59: focused workflow 52649326624 passed Ruff, 9 initial tests, and compilation. Full ALR workflow 52649324544 failed at collection because the workflow omitted the annotation-test extra declaring cryptography; two existing signed-evidence/trusted-key test modules could not import it.
+- Corrected ALR workflow installation to .[dev,annotation-test]. Added duplicate-transition receipt rejection and failure-injection tests for simulated concurrent identical append, append failure, post-append verification interruption/retry, invalid session/reviewer, and duplicate receipt history.
+- Added local ALR05-E001–E018 catalog and JSON Schema. These are not canonical E001–E160 assignments. Identity/source authenticity and schema migration remain NOT_IMPLEMENTED; storage timeout/resource exhaustion remain NOT_TESTED.
+- Latest implementation head before this continuity update: d23a3c2d0411d5d236536c1a129fe62e7e659e68. No workflow result has yet been returned for this exact head; added tests and schema validation remain NOT_TESTED. Independent reproduction NOT PERFORMED; no formal proof claimed.
+- PR #1128 remains draft. Its base comparison reports 17 ahead / 24 behind and mergeable=false. Reconcile branch ancestry before merge; rerun exact-head workflows after reconciliation.
