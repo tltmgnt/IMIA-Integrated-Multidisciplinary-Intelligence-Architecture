@@ -39,12 +39,20 @@ class SQLiteHostMonotonicAnchor:
         if self.database_path.exists() and not self.database_path.is_file():
             raise ApprovalPolicyAnchorError("anchor database path must be a regular file")
         if not self.database_path.exists():
-            descriptor = os.open(
-                self.database_path,
-                os.O_CREAT | os.O_EXCL | os.O_WRONLY,
-                0o600,
-            )
-            os.close(descriptor)
+            try:
+                descriptor = os.open(
+                    self.database_path,
+                    os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+                    0o600,
+                )
+            except FileExistsError:
+                # Another process may have created the shared anchor concurrently.
+                if self.database_path.is_symlink() or not self.database_path.is_file():
+                    raise ApprovalPolicyAnchorError(
+                        "anchor database path must be a regular file, not a symlink"
+                    ) from None
+            else:
+                os.close(descriptor)
         try:
             os.chmod(self.database_path, 0o600)
         except OSError:
@@ -62,37 +70,47 @@ class SQLiteHostMonotonicAnchor:
         return connection
 
     def _initialize(self) -> None:
+        connection = self._connect()
         try:
-            with self._connect() as connection:
+            # Serialize first-use initialization across processes. Without this
+            # transaction, two constructors can both observe a missing schema
+            # marker and race to insert the same primary key.
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS anchor_metadata (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                )"""
+            )
+            row = connection.execute(
+                "SELECT value FROM anchor_metadata WHERE key = 'schema'"
+            ).fetchone()
+            if row is None:
                 connection.execute(
-                    """CREATE TABLE IF NOT EXISTS anchor_metadata (
-                        key TEXT PRIMARY KEY,
-                        value TEXT NOT NULL
-                    )"""
+                    "INSERT INTO anchor_metadata(key, value) VALUES ('schema', ?)",
+                    (_SCHEMA,),
                 )
-                row = connection.execute(
-                    "SELECT value FROM anchor_metadata WHERE key = 'schema'"
-                ).fetchone()
-                if row is None:
-                    connection.execute(
-                        "INSERT INTO anchor_metadata(key, value) VALUES ('schema', ?)",
-                        (_SCHEMA,),
-                    )
-                elif row[0] != _SCHEMA:
-                    raise ApprovalPolicyAnchorError(
-                        "anchor database schema identifier is incompatible"
-                    )
-                connection.execute(
-                    """CREATE TABLE IF NOT EXISTS monotonic_heads (
-                        root_fingerprint TEXT PRIMARY KEY,
-                        sequence INTEGER NOT NULL CHECK(sequence >= 1),
-                        snapshot_sha256 TEXT NOT NULL
-                    )"""
+            elif row[0] != _SCHEMA:
+                raise ApprovalPolicyAnchorError(
+                    "anchor database schema identifier is incompatible"
                 )
-        except sqlite3.Error as exc:
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS monotonic_heads (
+                    root_fingerprint TEXT PRIMARY KEY,
+                    sequence INTEGER NOT NULL CHECK(sequence >= 1),
+                    snapshot_sha256 TEXT NOT NULL
+                )"""
+            )
+            connection.commit()
+        except (sqlite3.Error, ApprovalPolicyAnchorError) as exc:
+            connection.rollback()
+            if isinstance(exc, ApprovalPolicyAnchorError):
+                raise
             raise ApprovalPolicyAnchorError(
                 f"cannot initialize host anchor database: {exc}"
             ) from exc
+        finally:
+            connection.close()
 
     @staticmethod
     def _validate_root(root_fingerprint: str) -> None:
