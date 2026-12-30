@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IMIA UEE canonical crosswalk v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "version",
+    "status",
+    "sources",
+    "counts",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.uee.canonical-crosswalk.v1"
+    },
+    "version": {
+      "type": "string"
+    },
+    "status": {
+      "const": "candidate_crosswalk_not_coverage_evidence"
+    },
+    "sources": {
+      "type": "object",
+      "required": [
+        "operational_matrix_blob_sha",
+        "canonical_catalog_blob_sha"
+      ],
+      "properties": {
+        "operational_matrix_blob_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "canonical_catalog_blob_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "operational_scenarios",
+        "canonical_events",
+        "scenario_rows",
+        "candidate_links",
+        "approved_links"
+      ],
+      "properties": {
+        "operational_scenarios": {
+          "const": 140
+        },
+        "canonical_events": {
+          "const": 160
+        },
+        "scenario_rows": {
+          "const": 140
+        },
+        "candidate_links": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "approved_links": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 140,
+      "maxItems": 140
+    }
+  },
+  "additionalProperties": true
+}
