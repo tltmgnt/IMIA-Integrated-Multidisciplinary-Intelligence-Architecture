@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "research/p-vs-np/eventuality/**"
+      - "docs/UEE_EVENTUALITY_MATRIX_V1.json"
+      - "docs/UEE_EVENTUALITY_MATRIX_V1.md"
+      - "tools/validate_eventuality_matrix.py"
+      - "tests/test_eventuality_matrix.py"
       - "research/general-theorem/**"
       - "src/imia/theorem_contract.py"
       - "src/imia/gtp_lean_binding.py"
@@ -41,6 +45,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install project test and schema-validation dependencies
         run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - name: Validate 140-scenario UEE matrix and adversarial integrity tests
+        run: |
+          python tools/validate_eventuality_matrix.py
+          python -m unittest discover -s tests -p "test_eventuality_matrix.py" -v
       - name: Validate JSON documents, event schema, and 160-event catalog
         run: |
           python3 - <<'PY'
