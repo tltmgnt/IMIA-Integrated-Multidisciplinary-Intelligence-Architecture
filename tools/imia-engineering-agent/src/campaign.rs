@@ -100,12 +100,21 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
         let pull_request = field(row, "pull_request")?.as_u64()
             .ok_or("pull_request must be a positive integer")?;
         let head_sha = string(row, "head_sha")?;
+        let merge_commit_sha = match row.get("merge_commit_sha") {
+            None | Some(Value::Null) => None,
+            Some(value) => Some(
+                value.as_str()
+                    .ok_or("merge_commit_sha must be a string")?
+                    .to_owned(),
+            ),
+        };
         workstreams.push(Workstream {
             id: stream_id.clone(),
             pull_request,
             kind,
             pr_state,
             head_sha: head_sha.clone(),
+            merge_commit_sha,
         });
 
         let gate_rows = field(row, "gates")?.as_array()
