@@ -380,3 +380,11 @@ This register is not a legal opinion and does not establish ownership, inventors
 Update this register in the same PR that adds a materially new capability or changes its acceptance status. Every update must include exact source/PR/commit evidence, validation scope, limitations, and the next gate. Review the register for stale references at each release.
 
 **Initial disposition:** Architecture and capability inventory recorded. Prior-art novelty: NOT ASSESSED. End-to-end scientific validation: NOT ESTABLISHED.
+
+## 10. Evidence mapping automation
+
+The first local evidence-mapping utility is implemented in `scripts/map_novelty_evidence.py`; its behavior and limits are documented in `docs/NOVELTY_EVIDENCE_MAPPER.md`, with regression tests in `tests/test_novelty_evidence_mapper.py`.
+
+This utility performs repository path-presence checks and extracts explicit PR references from each novelty cluster's first Evidence line. It does not establish implementation completeness, query GitHub/CI, validate test outcomes, or assess scientific validity or prior-art novelty. Its output therefore leaves implementation, CI, scientific-validity, and prior-art dispositions explicitly unassessed.
+
+**Next gate:** add exact-commit-bound GitHub metadata collection and tests for stale, unavailable, failing, and successful CI evidence. Do not promote any novelty or implementation claim based on path presence alone.
