@@ -58,7 +58,7 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
             scope=("independent_implementation", "external_reproduction")
         )
         self.gateway.register_reviewer(
-            reviewer_id="irrl-reviewer", expertise=("formal_methods",),
+            reviewer_id="irrl-reviewer", expertise=("independent_implementation", "external_reproduction"),
             identity_assurance="SELF_ATTESTED", conflict_declaration="DECLARED_NONE"
         )
         self.gateway.assign(
