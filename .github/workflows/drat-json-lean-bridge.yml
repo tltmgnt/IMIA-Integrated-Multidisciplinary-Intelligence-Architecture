@@ -65,6 +65,25 @@ jobs:
           lake build IMIA
       - name: Parse the exact Rust/Python shared fixture bytes in Lean
         working-directory: formal/lean
+        shell: bash
         run: |
-          lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json
-          lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < ../../rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json
+          set -euo pipefail
+          run_lean_fixture() {
+            local fixture="$1"
+            local label="$2"
+            local output
+            output="$(mktemp)"
+            if timeout 180s lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < "$fixture" >"$output" 2>&1; then
+              cat "$output"
+            else
+              local status=$?
+              echo "::error title=Lean fixture failed::$label (exit $status)"
+              echo "--- Last 160 lines of bounded diagnostic output ---"
+              tail -n 160 "$output"
+              rm -f "$output"
+              exit "$status"
+            fi
+            rm -f "$output"
+          }
+          run_lean_fixture ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json "R25-23 baseline fixture"
+          run_lean_fixture ../../rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json "R25-24 differential corpus"
