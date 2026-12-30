@@ -121,3 +121,41 @@ def test_snapshot_requires_timezone_and_valid_sequence():
         create_signed_policy_snapshot(
             policy=policy(), sequence=True, issued_at="2026-12-25T00:00:00",
             expires_at="2027-01-01T00:00:00Z", root_private_key=root)
+
+
+
+def test_history_accepts_expired_historical_snapshot_but_requires_current_head_active():
+    root = Ed25519PrivateKey.generate()
+    first = create_signed_policy_snapshot(
+        policy=policy(), sequence=1,
+        issued_at="2026-01-01T00:00:00Z",
+        expires_at="2026-02-01T00:00:00Z",
+        root_private_key=root,
+    )
+    second = create_signed_policy_snapshot(
+        policy=policy(), sequence=2,
+        issued_at="2026-12-01T00:00:00Z",
+        expires_at="2027-12-31T00:00:00Z",
+        root_private_key=root,
+        previous_snapshot_sha256=first["snapshot_sha256"],
+    )
+    result = verify_signed_policy_history(
+        snapshots=[first, second], trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+    )
+    assert result["valid"]
+    assert result["latest_sequence"] == 2
+
+    expired_head = create_signed_policy_snapshot(
+        policy=policy(), sequence=2,
+        issued_at="2026-01-01T00:00:00Z",
+        expires_at="2026-02-01T00:00:00Z",
+        root_private_key=root,
+        previous_snapshot_sha256=first["snapshot_sha256"],
+    )
+    result = verify_signed_policy_history(
+        snapshots=[first, expired_head], trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+    )
+    assert not result["valid"]
+    assert any("expired" in error for error in result["errors"])
