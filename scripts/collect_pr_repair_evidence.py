@@ -71,7 +71,14 @@ class GitHubReader:
                 raise ValueError("pagination limit exceeded")
 
 
-def classify_run(run: dict[str, Any], jobs: list[dict[str, Any]], jobs_error: str | None) -> str:
+def classify_run(
+    run: dict[str, Any],
+    jobs: list[dict[str, Any]],
+    jobs_error: str | None,
+    expected_sha: str | None = None,
+) -> str:
+    if expected_sha and run.get("head_sha") != expected_sha:
+        return "STALE_RUN_NOT_FOR_TARGET_HEAD"
     conclusion = run.get("conclusion")
     if conclusion == "success":
         return "WORKFLOW_SUCCEEDED_SCOPE_LIMITED"
@@ -89,7 +96,6 @@ def classify_run(run: dict[str, Any], jobs: list[dict[str, Any]], jobs_error: st
         return "PENDING"
     return "INCONCLUSIVE"
 
-
 def collect(repo: str, number: int, reader: GitHubReader) -> dict[str, Any]:
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
         raise ValueError("repository must be owner/name")
@@ -103,9 +109,7 @@ def collect(repo: str, number: int, reader: GitHubReader) -> dict[str, Any]:
     if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("PR head SHA is missing or invalid")
 
-    check_payload = reader.get(f"/repos/{repo}/commits/{sha}/check-runs")
-    check_runs = check_payload.get("check_runs")
-    if not isinstance(check_runs, list):
+    check_runs = reader.pages(f"/repos/{repo}/commits/{sha}/check-runs", "check_runs")
         raise ValueError("check-runs response missing check_runs array")
 
     workflow_ids: dict[int, dict[str, Any]] = {}
