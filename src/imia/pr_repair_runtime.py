@@ -421,7 +421,7 @@ class BubblewrapRepairExecutor:
             numstat = _host_git(workspace, "diff", "--numstat")
             stats: dict[str, tuple[int, int]] = {}
             for line in numstat.splitlines():
-                additions_text, deletions_text, path = line.split("\\t", 2)
+                additions_text, deletions_text, path = line.split("\t", 2)
                 if additions_text == "-" or deletions_text == "-":
                     raise RepairRuntimeError("binary patch statistics are not accepted")
                 stats[path] = (int(additions_text), int(deletions_text))
@@ -463,14 +463,20 @@ class BubblewrapRepairExecutor:
                 if result.timed_out or result.exit_code != 0:
                     return SandboxResult(
                         "TIMEOUT" if result.timed_out else "TEST_FAILED", authorization.base_sha,
-                        hashlib.sha256(json.dumps(\n                            [(item.path, item.after_sha256) for item in patch_files],\n                            separators=(",", ":"),\n                        ).encode()).hexdigest(), changed,
+                        hashlib.sha256(json.dumps(
+                            [(item.path, item.after_sha256) for item in patch_files],
+                            separators=(",", ":"),
+                        ).encode()).hexdigest(), changed,
                         "bubblewrap-networkless-v1", True, False,
                         tuple(command_results),
                         (f"host-selected test command failed: {list(command)}",),
                     )
             return SandboxResult(
                 "TESTS_PASSED", authorization.base_sha,
-                hashlib.sha256(json.dumps(\n                    [(item.path, item.after_sha256) for item in patch_files],\n                    separators=(",", ":"),\n                ).encode()).hexdigest(), changed,
+                hashlib.sha256(json.dumps(
+                    [(item.path, item.after_sha256) for item in patch_files],
+                    separators=(",", ":"),
+                ).encode()).hexdigest(), changed,
                 "bubblewrap-networkless-v1", True, False,
                 tuple(command_results), (),
             )
