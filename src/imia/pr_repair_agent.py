@@ -6,8 +6,8 @@ explicit adapters that must be supplied by a separately authorized runner.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import re
+from dataclasses import asdict, dataclass
 from typing import Any
 
 
@@ -25,7 +25,7 @@ class RepairEvidence:
     log_excerpt: str
 
     @classmethod
-    def from_mapping(cls, value: dict[str, Any]) -> "RepairEvidence":
+    def from_mapping(cls, value: dict[str, Any]) -> RepairEvidence:
         return cls(**{key: value[key] for key in cls.__dataclass_fields__})
 
 
