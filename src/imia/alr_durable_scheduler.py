@@ -135,19 +135,45 @@ class DurableExperimentScheduler:
                 idempotency[key] = experiment_id
             elif event_type == _CANCELLED:
                 experiment_id = payload.get("experiment_id")
+                reason = payload.get("reason")
+                actor = payload.get("actor")
+                cancelled_at = payload.get("cancelled_at")
                 cancellation_digest = payload.get("reservation_digest")
+                if not isinstance(experiment_id, str) or not experiment_id.strip():
+                    raise SchedulerHistoryError("cancellation experiment_id is invalid")
+                if not isinstance(reason, str) or not reason.strip():
+                    raise SchedulerHistoryError("cancellation reason is missing")
+                if not isinstance(actor, str) or not actor.strip():
+                    raise SchedulerHistoryError("cancellation actor is missing")
+                if not isinstance(cancelled_at, str) or not cancelled_at:
+                    raise SchedulerHistoryError("cancellation timestamp is missing")
+                try:
+                    cancellation_time = datetime.fromisoformat(cancelled_at.replace("Z", "+00:00"))
+                except ValueError as exc:
+                    raise SchedulerHistoryError("cancellation timestamp is malformed") from exc
+                if cancellation_time.tzinfo is None:
+                    raise SchedulerHistoryError("cancellation timestamp must be timezone-aware")
                 current = reservations.get(experiment_id)
                 if current is None or current.get("status") != "RESERVED":
                     raise SchedulerHistoryError("cancellation does not follow an active reservation")
                 if current.get("reservation_digest") != payload.get("prior_reservation_digest"):
                     raise SchedulerHistoryError("cancellation prior digest does not match reservation")
-                if not isinstance(cancellation_digest, str) or len(cancellation_digest) != 64:
+                if cancellation_time.astimezone(timezone.utc) >= _utc(current["starts_at"], "starts_at"):
+                    raise SchedulerHistoryError("cancellation event occurs at or after reservation start")
+                if (not isinstance(cancellation_digest, str)
+                        or len(cancellation_digest) != 64
+                        or any(char not in "0123456789abcdef" for char in cancellation_digest)):
                     raise SchedulerHistoryError("cancellation digest is invalid")
                 current.pop("reservation_digest", None)
                 current["status"] = "CANCELLED"
                 if _digest(current) != cancellation_digest:
                     raise SchedulerHistoryError("cancellation digest does not match replayed state")
                 current["reservation_digest"] = cancellation_digest
+                current["cancellation"] = {
+                    "reason": reason,
+                    "actor": actor,
+                    "cancelled_at": cancellation_time.astimezone(timezone.utc).isoformat(),
+                }
             else:
                 raise SchedulerHistoryError(f"unknown event type in scheduler stream: {event_type!r}")
         return events, reservations, idempotency
@@ -285,7 +311,15 @@ class DurableExperimentScheduler:
                     "actor": actor,
                     "cancelled_at": now.astimezone(timezone.utc).isoformat(),
                 })
-                return {**updated, "reservation_digest": cancellation_digest}
+                return {
+                    **updated,
+                    "reservation_digest": cancellation_digest,
+                    "cancellation": {
+                        "reason": reason,
+                        "actor": actor,
+                        "cancelled_at": now.astimezone(timezone.utc).isoformat(),
+                    },
+                }
             except ResearchEventIntegrityError:
                 if attempt + 1 == self.max_append_retries:
                     break
