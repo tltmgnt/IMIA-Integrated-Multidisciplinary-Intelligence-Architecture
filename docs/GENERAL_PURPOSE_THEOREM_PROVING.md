@@ -97,3 +97,60 @@ See [GTP-02 reviewed Lean binding](GTP_02_REVIEWED_LEAN_BINDING.md). A Lean
 compile result validates only the encoded declaration; the binding records
 statement fidelity as human-attested, not machine-proved. No claim is promoted
 and the ProofRegistry is not mutated by this adapter.
+
+## GTP-03 — Bounded proof-search orchestration
+
+imia.gtp_proof_search.bounded_proof_search coordinates a caller-supplied
+candidate stream and verifier under a hard candidate-count budget. Candidate
+theorem digests must match the pinned theorem digest. A candidate is accepted
+only when the verifier reports LEAN_ACCEPTED and the candidate contains a
+non-empty proof artifact. Backend exceptions and malformed results are
+recorded as rejected attempts. EXHAUSTED and LIMIT_REACHED are not proof
+success. This is orchestration, not an autonomous tactic generator or a
+complete search strategy; the backend and verifier are supplied by callers.
+
+## GTP-04 — Finite counterexample adapter
+
+imia.gtp_counterexample.search_counterexample wraps the existing finite
+lemma checker and binds its result to a theorem digest. It preserves the exact
+finite-domain scope, checked/applicable counts, counterexample, and explicit
+universal_proof=false / claim_promoted=false fields. A finite
+counterexample can falsify a universally quantified claim only when the
+caller-supplied predicates faithfully encode that claim and the witness is in
+scope. A finite pass establishes no unrestricted theorem.
+
+## GTP-05 — Reusable lemma catalogue
+
+imia.gtp_lemma_library provides immutable, digest-addressed lemma records
+and deterministic lexical retrieval by domain and query terms. Duplicate IDs
+with changed content are rejected. Retrieval is discovery assistance only:
+records are not automatically imported into a theorem dependency graph,
+trusted, or accepted as proof premises. Source and assumptions remain explicit
+record fields and require independent review.
+
+## GTP-06 — Proof-artifact audit
+
+imia.gtp_independent_verifier.audit_proof_artifact performs a read-only
+second-pass consistency audit over a pinned theorem digest, proof-artifact
+bytes, a verifier record, and an explicit axiom allow-list. It checks artifact
+digest equality, LEAN_ACCEPTED, theorem binding, and explicit axiom
+inventory. Missing axiom inventory fails closed. This is not a second Lean
+kernel, does not replay Lean, and does not independently establish proof
+soundness; true independent verification remains pending.
+
+## GTP-07 — Evaluation interface
+
+imia.gtp_benchmark.evaluate_search_cases aggregates explicitly labelled
+search outcomes and domain-stratified counts while keeping EXHAUSTED,
+LIMIT_REACHED, ERROR, and NOT_RUN distinct. It is a descriptive metric
+layer, not a benchmark corpus or empirical performance claim. Representative,
+blinded, independently curated multi-domain benchmark datasets remain
+required.
+
+### Parallel slice assurance boundary
+
+These modules are independent primitives coordinated around the GTP-01 theorem
+digest and GTP-02 reviewed Lean binding. They do not generate Lean tactics,
+prove semantic fidelity, execute untrusted code safely, authenticate lemma
+sources, independently replay proof artifacts, or promote ProofRegistry claims.
+All acceptance and governance transitions remain outside these modules.
