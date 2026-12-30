@@ -123,7 +123,7 @@ def test_sandbox_refuses_when_bubblewrap_missing_and_does_not_apply_patch(tmp_pa
     plan = instance.plan(evidence(pr_head_sha=base, observed_head_sha=base,
                                   workflow_head_sha=base), assessment(), authorization(base_sha=base),
                          source_context="source")
-    executor = BubblewrapSandboxExecutor(authorization_verifier=lambda _: True)
+    executor = BubblewrapSandboxExecutor(authorization_verifier=lambda _: True, target_head_verifier=lambda *_: True)
     with patch("imia.pr_repair_runtime.shutil.which", return_value=None):
         with pytest.raises(RepairRuntimeError, match="refusing unsandboxed"):
             executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
@@ -138,7 +138,7 @@ def test_sandbox_requires_trusted_host_authorization(tmp_path):
     plan = instance.plan(evidence(pr_head_sha=base, observed_head_sha=base,
                                   workflow_head_sha=base), assessment(), authorization(base_sha=base),
                          source_context="source")
-    executor = BubblewrapSandboxExecutor(authorization_verifier=lambda _: False)
+    executor = BubblewrapSandboxExecutor(authorization_verifier=lambda _: False, target_head_verifier=lambda *_: True)
     with pytest.raises(RepairRuntimeError, match="authorization"):
         executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
                          repository="org/repo", pr_number=1189, base_sha=base,
@@ -152,7 +152,8 @@ def test_sandbox_applies_only_authorized_patch_and_runs_in_bubblewrap(tmp_path):
                                   workflow_head_sha=base), assessment(), authorization(base_sha=base),
                          source_context="source")
     executor = BubblewrapSandboxExecutor(
-        authorization_verifier=lambda _: True, read_only_roots=("/usr",),
+        authorization_verifier=lambda _: True, target_head_verifier=lambda *_: True,
+        read_only_roots=("/usr",),
     )
     real_run = subprocess.run
     observed = {}
@@ -178,6 +179,23 @@ def test_sandbox_applies_only_authorized_patch_and_runs_in_bubblewrap(tmp_path):
     assert "OPENAI_API_KEY" not in observed["env"]
     assert (root / "src" / "repair.py").read_text() == "VALUE = 2\n"
     assert len(result.patch_sha256) == 64
+
+
+def test_sandbox_rechecks_live_pr_head_after_model_planning(tmp_path):
+    root, base = make_git_workspace(tmp_path)
+    instance, _ = planner()
+    plan = instance.plan(evidence(pr_head_sha=base, observed_head_sha=base,
+                                  workflow_head_sha=base), assessment(), authorization(base_sha=base),
+                         source_context="source")
+    executor = BubblewrapSandboxExecutor(
+        authorization_verifier=lambda _: True, target_head_verifier=lambda *_: False,
+    )
+    with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"):
+        with pytest.raises(RepairRuntimeError, match="live PR state/head"):
+            executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
+                             repository="org/repo", pr_number=1189, base_sha=base,
+                             worker_id="worker", test_argv=("python", "-m", "pytest"), now=NOW)
+    assert (root / "src" / "repair.py").read_text() == "VALUE = 1\\n"
 
 
 def test_sandbox_rejects_dirty_or_wrong_head_checkout(tmp_path):
