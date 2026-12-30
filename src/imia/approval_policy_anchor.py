@@ -19,6 +19,7 @@ from imia.approval_policy_state import (
     _validate_external_pin,
     accept_signed_approval_policy_snapshot,
     read_approval_policy_head,
+    _root_fingerprint,
 )
 
 
@@ -83,9 +84,7 @@ def accept_policy_with_monotonic_anchor(
         minimum_sequence=expected_anchor_sequence + 1,
         expected_previous_snapshot_sha256=expected_anchor_sha256,
     )
-    root_fingerprint = __import__("hashlib").sha256(
-        trusted_root_public_key.public_bytes_raw()
-    ).hexdigest()
+    root_fingerprint = _root_fingerprint(trusted_root_public_key)
     target = (verified.sequence, verified.snapshot_sha256)
     expected = (expected_anchor_sequence, expected_anchor_sha256)
     try:
