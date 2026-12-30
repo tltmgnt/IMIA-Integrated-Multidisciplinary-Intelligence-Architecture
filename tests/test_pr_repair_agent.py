@@ -1,6 +1,6 @@
 import unittest
 
-from imia.pr_repair_agent import RepairEvidence, assess_repair
+from imia.pr_repair_agent import assess_repair, RepairEvidence
 
 
 BASE = {
