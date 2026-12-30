@@ -1,5 +1,6 @@
 name: FI-035 serialize local policy and anchor acceptance
 on:
+  workflow_dispatch:
   push:
     branches:
       - 'feat/fi035-serialize-local-state-anchor-acceptance'
