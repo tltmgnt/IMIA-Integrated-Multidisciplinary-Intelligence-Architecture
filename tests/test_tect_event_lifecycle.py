@@ -556,9 +556,9 @@ def test_revoked_approval_cannot_authorize_transition(tmp_path):
     assert approvals.record_snapshot(approval_id)["status"] == "REVOKED"
     history = store.read_events(SESSION)
     assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
-    assert replay_tect_controller(store, SESSION, registry, approvals).claim(
-        "claim-1"
-    )["status"] == "under_review"
+    with pytest.raises(PermissionError, match="terminal approval without a committed transition"):
+        replay_tect_controller(store, SESSION, registry, approvals)
+    assert registry.proof_registry.claims[0].status == "UNDER_REVIEW"
 
 
 def test_terminal_append_failure_keeps_intent_and_consumed_approval_blocked(tmp_path, monkeypatch):
@@ -959,6 +959,7 @@ def test_fi014_intent_is_durable_before_consumption_and_crash_blocks_retry(tmp_p
             store, SESSION, registry, signing_key=KEY,
             authorize_approver=lambda *_: True, clock=lambda: 101.0,
         )
-    projection = replay_tect_controller(store, SESSION, registry, approvals)
-    assert projection.claim("claim-1")["status"] == "under_review"
+    with pytest.raises(PermissionError, match="terminal approval without a committed transition"):
+        replay_tect_controller(store, SESSION, registry, approvals)
+    assert registry.proof_registry.claims[0].status == "UNDER_REVIEW"
     assert store.verify(SESSION)["valid"] is True
