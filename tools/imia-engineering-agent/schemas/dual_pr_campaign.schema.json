@@ -46,6 +46,7 @@
                 "gate_id": { "type": "string" },
                 "evidence_type": { "type": "string" },
                 "status": { "enum": ["PASS", "FAIL", "PENDING", "NOT_APPLICABLE", "NOT_ESTABLISHED"] },
+                "required": { "type": "boolean" },
                 "acceptance_rule": { "type": "string" },
                 "evidence_ref": { "type": "string" }
               }
