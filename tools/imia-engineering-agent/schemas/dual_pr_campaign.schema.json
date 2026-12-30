@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.example/schemas/dual-pr-campaign.v1.schema.json",
+  "title": "IMIA Dual-PR Engineering Campaign",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "campaign_id", "repository", "policy", "workstreams", "global_gates"],
+  "properties": {
+    "schema_version": { "const": "imia.dual_pr_campaign.v1" },
+    "campaign_id": { "type": "string", "minLength": 1 },
+    "repository": { "type": "string", "pattern": "^[^/]+/[^/]+$" },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cross_workstream_evidence", "historical_pr_mutation", "merge_authority", "unknown_result"],
+      "properties": {
+        "cross_workstream_evidence": { "const": "forbidden" },
+        "historical_pr_mutation": { "const": "forbidden" },
+        "merge_authority": { "const": "human_only" },
+        "unknown_result": { "const": "never_pass" }
+      }
+    },
+    "workstreams": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workstream_id", "pull_request", "role", "scope", "head_sha", "status", "gates"],
+        "properties": {
+          "workstream_id": { "type": "string" },
+          "pull_request": { "type": "integer", "minimum": 1 },
+          "role": { "enum": ["active_repair", "historical_baseline"] },
+          "scope": { "type": "string", "minLength": 1 },
+          "head_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+          "status": { "enum": ["OPEN", "DRAFT", "MERGED", "BLOCKED", "IN_PROGRESS", "NOT_STARTED"] },
+          "gates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["gate_id", "evidence_type", "status", "acceptance_rule"],
+              "properties": {
+                "gate_id": { "type": "string" },
+                "evidence_type": { "type": "string" },
+                "status": { "enum": ["PASS", "FAIL", "PENDING", "NOT_APPLICABLE", "NOT_ESTABLISHED"] },
+                "acceptance_rule": { "type": "string" },
+                "evidence_ref": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "global_gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gate_id", "rule", "status"],
+        "properties": {
+          "gate_id": { "type": "string" },
+          "rule": { "type": "string" },
+          "status": { "enum": ["PASS", "FAIL", "PENDING", "BLOCKED"] }
+        }
+      }
+    }
+  }
+}
