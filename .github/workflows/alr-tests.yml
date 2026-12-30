@@ -8,7 +8,10 @@ on:
       - "fix/imia-alr-*"
   workflow_dispatch:
   pull_request:
-    branches: [main, "fix/imia-alr-rust-format-ci", "feat/alr-assurance-contract"]
+    branches:
+      - main
+      - "fix/imia-alr-rust-format-ci"
+      - "feat/alr-*"
     paths:
       - "src/imia/alr.py"
       - "src/imia/alr_assurance.py"
