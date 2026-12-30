@@ -16,37 +16,37 @@
       "implemented": 0,
       "tested": 0,
       "total": 18,
-      "measurement": "No dimension is accepted as covered until exact-head CI evidence is attached; 0 is an accepted-evidence count, not a claim that no code exists."
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     },
     "classification": {
       "implemented": 0,
       "tested": 0,
       "total": 18,
-      "measurement": "No dimension is accepted as covered until exact-head CI evidence is attached; 0 is an accepted-evidence count, not a claim that no code exists."
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     },
     "handling": {
       "implemented": 0,
       "tested": 0,
       "total": 18,
-      "measurement": "No dimension is accepted as covered until exact-head CI evidence is attached; 0 is an accepted-evidence count, not a claim that no code exists."
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     },
     "evidence": {
       "implemented": 0,
       "tested": 0,
       "total": 18,
-      "measurement": "No dimension is accepted as covered until exact-head CI evidence is attached; 0 is an accepted-evidence count, not a claim that no code exists."
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     },
     "recovery": {
       "implemented": 0,
       "tested": 0,
       "total": 18,
-      "measurement": "No dimension is accepted as covered until exact-head CI evidence is attached; 0 is an accepted-evidence count, not a claim that no code exists."
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     },
     "governance": {
       "implemented": 0,
       "tested": 0,
       "total": 18,
-      "measurement": "No dimension is accepted as covered until exact-head CI evidence is attached; 0 is an accepted-evidence count, not a claim that no code exists."
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     }
   },
   "events": [
