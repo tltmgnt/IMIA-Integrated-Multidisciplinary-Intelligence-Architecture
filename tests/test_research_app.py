@@ -1,10 +1,9 @@
 import pytest
 
-pytest.importorskip(
-    "streamlit", reason="Streamlit is an optional app extra; the app workflow installs it"
+streamlit_testing = pytest.importorskip(
+    "streamlit.testing.v1", reason="Streamlit is optional; app workflow installs it"
 )
-
-from streamlit.testing.v1 import AppTest
+AppTest = streamlit_testing.AppTest
 
 
 PAGES = [
