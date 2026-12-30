@@ -213,3 +213,25 @@ def test_benchmark_rejects_duplicate_ids_and_unknown_outcomes():
     empty = evaluate_search_cases([])
     assert empty["case_count"] == 0
     assert empty["found_rate"] == 0.0
+
+
+
+def test_eventuality_catalog_conforms_to_its_json_schema():
+    root = Path(__file__).resolve().parents[1]
+    schema = json.loads(
+        (root / "schemas/gtp_parallel_eventuality_catalog.schema.json").read_text()
+    )
+    catalog = json.loads(
+        (root / "docs/GTP_PARALLEL_ENGINE_EVENTUALITY_CATALOG.json").read_text()
+    )
+    jsonschema.Draft202012Validator(schema).validate(catalog)
+
+
+def test_counterexample_rejects_non_integer_limit():
+    with pytest.raises(ValueError, match="positive integer"):
+        search_counterexample(D, [[1]], lambda _value: True, lambda _value: True, limit=1.5)
+
+
+def test_benchmark_rejects_unhashable_outcome():
+    with pytest.raises(ValueError, match="unsupported outcome"):
+        evaluate_search_cases([{"case_id": "bad", "outcome": ["FOUND"]}])
