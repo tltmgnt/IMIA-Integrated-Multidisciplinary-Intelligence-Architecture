@@ -16,10 +16,10 @@ from imia.approval_policy import (
 )
 from imia.approval_policy_state import (
     ApprovalPolicyStateError,
+    _root_fingerprint,
     _validate_external_pin,
     accept_signed_approval_policy_snapshot,
     read_approval_policy_head,
-    _root_fingerprint,
 )
 
 
