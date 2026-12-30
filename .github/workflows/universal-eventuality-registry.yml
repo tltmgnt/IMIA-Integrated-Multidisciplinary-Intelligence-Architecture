@@ -10,6 +10,7 @@ on:
       - "src/imia/replay_execution.py"
       - "src/imia/recovery_evidence.py"
       - "src/imia/eventuality_coverage.py"
+      - "src/imia/eventuality_failure_injection.py"
       - "tests/test_eventuality_ingest.py"
       - "tests/test_research_event_store.py"
       - "tests/test_recovery_evidence.py"
@@ -23,6 +24,7 @@ on:
       - "tests/test_durable_approval_guard.py"
       - "tests/test_durable_approval_registry_integration.py"
       - "tests/test_universal_eventuality_coverage.py"
+      - "tests/test_universal_failure_injection.py"
       - "src/imia/independent_review_gateway.py"
       - "src/imia/tect_event_lifecycle.py"
       - "src/imia/approval_registry.py"
@@ -39,6 +41,7 @@ on:
       - "research/p-vs-np/eventuality/**"
       - "scripts/validate_universal_eventuality_registry.py"
       - "scripts/report_universal_eventuality_coverage.py"
+      - "scripts/run_universal_failure_injection.py"
       - ".github/workflows/universal-eventuality-registry.yml"
   push:
     branches: [main]
@@ -83,8 +86,9 @@ jobs:
       - name: Install Python package and test ResearchEventStore ingest bridge
         run: |
           python -m pip install -e ".[dev]"
-          python -m pytest tests/test_replay_execution.py tests/test_recovery_evidence.py tests/test_research_event_store.py tests/test_eventuality_ingest.py tests/test_eventuality_review_gateway.py tests/test_tect_event_lifecycle.py tests/test_approval_registry_recovery.py tests/test_durable_approval_guard.py tests/test_durable_approval_registry_integration.py tests/test_authoritative_approval_reconciliation.py tests/test_independent_review_gateway.py tests/test_campaign_evidence_registry.py tests/test_registry_snapshot_store.py tests/test_universal_eventuality_coverage.py
-          python -m ruff check src/imia/replay_execution.py tests/test_replay_execution.py src/imia/approval_registry.py src/imia/durable_approval_guard.py src/imia/authoritative_approval_reconciliation.py tests/test_durable_approval_guard.py tests/test_authoritative_approval_reconciliation.py tests/test_durable_approval_registry_integration.py
+          python -m pytest tests/test_replay_execution.py tests/test_recovery_evidence.py tests/test_research_event_store.py tests/test_eventuality_ingest.py tests/test_eventuality_review_gateway.py tests/test_tect_event_lifecycle.py tests/test_approval_registry_recovery.py tests/test_durable_approval_guard.py tests/test_durable_approval_registry_integration.py tests/test_authoritative_approval_reconciliation.py tests/test_independent_review_gateway.py tests/test_campaign_evidence_registry.py tests/test_registry_snapshot_store.py tests/test_universal_eventuality_coverage.py tests/test_universal_failure_injection.py
+          python scripts/run_universal_failure_injection.py --self-test
+          python -m ruff check src/imia/eventuality_failure_injection.py tests/test_universal_failure_injection.py src/imia/replay_execution.py tests/test_replay_execution.py src/imia/approval_registry.py src/imia/durable_approval_guard.py src/imia/authoritative_approval_reconciliation.py tests/test_durable_approval_guard.py tests/test_authoritative_approval_reconciliation.py tests/test_durable_approval_registry_integration.py
       - name: Publish six-dimensional coverage report
         run: python scripts/report_universal_eventuality_coverage.py --format markdown
 
@@ -117,7 +121,10 @@ jobs:
           set -euo pipefail
           temp_dir="$(mktemp -d)"
           trap 'rm -rf "$temp_dir"' EXIT
-          printf 'p cnf 2 2\n1 1 0\n2 0\n' > "$temp_dir/input.cnf"
+          printf 'p cnf 2 2
+1 1 0
+2 0
+' > "$temp_dir/input.cnf"
           cargo run --manifest-path rust/imia-cnf/Cargo.toml --bin imia-cnf-assess -- \
             "$temp_dir/input.cnf" "$temp_dir/assessment.json"
           PYTHONPATH=src python - "$temp_dir" <<'PY'
