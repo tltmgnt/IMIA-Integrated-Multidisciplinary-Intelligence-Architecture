@@ -124,3 +124,19 @@ cargo clippy --manifest-path rust/independent_review/Cargo.toml --all-targets --
 ```
 
 These are contract-level invariants, not yet a durable concurrent scheduler. The module does not parse the campaign JSON file, create isolated worktrees, execute GitHub diagnostics, launch patch workers, authenticate evidence writers, or perform independent reproduction. Those remain explicit release gates.
+
+
+## Specialized IDVN / IRRL PR repair agent
+
+For autonomous, multi-role repair of IDVN / IRRL pull requests, use the
+[IMIA IDVN PR Repair Orchestrator](../../.github/agents/imia-idvn-pr-repair.agent.md).
+Its process and required evidence artifacts are documented in
+[IDVN Agentic PR Repair Process](../../docs/IDVN_AGENTIC_PR_REPAIR_PROCESS.md).
+
+The specialized profile coordinates a PR/CI investigator, implementation engineer,
+independent adversarial reviewer, verification engineer, and TECT-X governance
+controller. It requires exact-SHA evidence, regression tests, exact-head CI,
+independent challenge, and a clean reproduction where available. It never merges,
+approves, or promotes a scientific claim. The profile is an instruction set for a
+compatible coding-agent runtime; it does not itself run continuously or provision
+GitHub credentials.
