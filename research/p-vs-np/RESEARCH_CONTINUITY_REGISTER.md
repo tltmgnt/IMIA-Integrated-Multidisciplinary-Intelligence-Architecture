@@ -1582,3 +1582,22 @@ Other exact-head successful workflows:
 - CI remains unverified at the newest head. The observed CI and curriculum-evidence runs at `3ac4342ed86726b13ccc4713c5282ad772d24b19` failed with zero jobs returned; root cause UNKNOWN. No latest-head passing check is claimed.
 - Local GTP event coverage remains 0/23 PASS across detection, classification, handling, evidence, recovery, and governance. Independent reproduction and Lean refinement remain NOT PERFORMED / NOT IMPLEMENTED.
 - PR #1121 remains open and draft; no merge or claim promotion.
+
+## R25-23 — executable Rust Serde JSON-byte to bounded Lean decoder (IMPLEMENTED; exact-head verification pending)
+
+- **New Lean executable:** `formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean` parses actual JSON text using Lean 4.37.1 `Json.parse`, requires a top-level array and exact record keys `kind`, `clause`, and `line`, maps only the Rust Serde enum spellings `Add`/`Delete`, and rejects missing/extra fields, duplicate object keys, wrong types, non-integral numbers, and unknown tags.
+- **Bounded semantic handoff:** parsed integer fields are converted to the existing `WireDRATRecord` and passed to `decodeWireRecordsWithin 3`; this reuses the signed-i64, nonzero-literal, and DIMACS-variable-bound checks rather than creating a parallel decoder.
+- **Positive fixture:** reads the exact shared bytes at `rust/imia-cnf/tests/fixtures/drat_records.v1.json`; runtime assertions pin all six records, Add/Delete identity, ordered literal clauses, and source lines 2–7.
+- **Negative fixture corpus:** 23 JSON inputs cover malformed JSON, wrong top-level shape, missing/extra/duplicate keys, wrong types, unsupported tags, decimal/exponent integers, zero/out-of-bound literals, signed-i64 minimum/overflow, zero/negative/nonintegral/oversized source lines.
+- **Workflow integration:** `three-language-assurance.yml` runs the Lean JSON-byte executable after aggregate `lake build IMIA`; `rust-cnf.yml` is triggered by the Lean decoder change and runs the Rust serializer fixture test. A focused `drat-json-lean-bridge.yml` is also included.
+- **Implementation commits on the mainline-based follow-up branch:** Lean decoder `629288751ba2402d1f29df5317ed3e70909aa1f3`; focused workflow `da0c7f5e505d748b1df9a2f8484062bb7c79b61f`; three-language integration `da45b39f40a2f469b0af7ff8512af9efa9e598ec`; Rust CNF trigger `0f3c76d6f28a0419414e398e4763e29d8012a6ad`; specification `1e2d95c9edeac8b7a95282482db365796ffa9be6`.
+- **Verification:** the earlier three-language run `52631760876` was still in progress at last inspection; its Lean aggregate build had not completed and its JSON-byte execution step had not run. It is on the now-merged PR #1110 head lineage, not the mainline-based follow-up branch. The new PR's exact-head checks are pending.
+- **Limit:** this establishes executable conformance on the pinned positive shared fixture and a negative Lean JSON parser corpus once the workflow passes. It does not prove all-input Rust parser/tokenizer/Serde refinement, CNF byte correspondence, database simulation, completion correspondence, general DRAT soundness, or P-vs-NP.
+- **Independent reproduction:** NOT PERFORMED for R25-23.
+
+### R25-23 observed executable-entry failure and correction
+
+- **Observed run:** three-language assurance run `52631760876`, Lean job `162871628870`, step `Execute Rust shared DRAT JSON fixture in Lean`, failed with `(interpreter) unknown declaration 'main'`. The aggregate `lake build IMIA` step had already passed; subsequent axiom and adversarial steps were skipped because the script invocation failed.
+- **Root cause:** the executable declaration was nested inside namespace `IMIA.Complexity.DRAT`, while `lean --run` resolves a root-level `main` entry point.
+- **Correction:** commit `817eb6a7f9bb0726270fb4d63009b9f01e6c7364` closes the namespace before declaring global `main` and uses fully qualified decoder/test references. No parser acceptance rule or formal decoder semantics changed.
+- **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
