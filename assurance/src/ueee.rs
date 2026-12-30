@@ -12,9 +12,6 @@ pub const MATRIX_SCENARIO_COUNT: usize = 140;
 pub const CANONICAL_EVENT_COUNT: usize = 160;
 pub const TOTAL_SCENARIO_COUNT: usize = MATRIX_SCENARIO_COUNT + CANONICAL_EVENT_COUNT;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ScenarioFamily { Matrix140, Canonical160 }
-
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct ScenarioId { pub family: ScenarioFamilyKey, pub value: String }
 
@@ -100,6 +97,7 @@ pub struct RecoveryRequest {
     pub source_commit: String,
     pub executor_id: String,
     pub attempt: u32,
+    pub original_attempt: u32,
     pub operation_idempotent: bool,
     pub linked_to_original: bool,
     pub evidence_refs: Vec<String>,
@@ -182,6 +180,15 @@ impl<'a> UniversalEventualityExecutionEngine<'a> {
     pub fn is_registered(&self, scenario_id: &str) -> bool { self.handlers.contains_key(scenario_id) }
 
     pub fn execute(&mut self, request: &ExecutionRequest) -> Result<ExecutionReceipt, String> {
+        if request.occurrence_id.trim().is_empty() { return Err("occurrence_id is required".into()); }
+        if request.attempt == 0 { return Err("attempt must be positive".into()); }
+        if request.executor_id.trim().is_empty() || request.environment_id.trim().is_empty() {
+            return Err("executor_id and environment_id are required".into());
+        }
+        validate_commit(&request.source_commit)?;
+        if !self.used_occurrences.insert(request.occurrence_id.clone()) {
+            return Err("duplicate occurrence_id; retries require a new linked occurrence".into());
+        }
         let parsed = match ScenarioId::parse(&request.scenario_id) {
             Ok(id) => id,
             Err(_) => return Ok(self.receipt(request, None, HandlerResult {
@@ -190,19 +197,12 @@ impl<'a> UniversalEventualityExecutionEngine<'a> {
                 recovery: RecoveryAction::ManualReconciliation,
             })),
         };
-        if request.occurrence_id.trim().is_empty() { return Err("occurrence_id is required".into()); }
-        if !self.used_occurrences.insert(request.occurrence_id.clone()) {
-            return Err("duplicate occurrence_id; retries require a new linked occurrence".into());
-        }
         if request.source_commit != self.expected_commit {
             return Ok(self.receipt(request, None, HandlerResult {
                 disposition: ExecutionDisposition::Blocked,
                 summary: "Stale source revision; revalidate against the exact current commit.".into(),
                 recovery: RecoveryAction::ManualReconciliation,
             }));
-        }
-        if request.executor_id.trim().is_empty() || request.environment_id.trim().is_empty() {
-            return Err("executor_id and environment_id are required".into());
         }
         if !request.preconditions_satisfied || !request.authorization_granted || request.evidence_refs.is_empty() {
             return Ok(self.receipt(request, None, HandlerResult {
@@ -245,9 +245,26 @@ impl<'a> UniversalEventualityExecutionEngine<'a> {
         if !request.operation_idempotent && request.attempt < 2 {
             return Err("non-idempotent recovery requires a new linked attempt".into());
         }
+        if request.executor_id.trim().is_empty() || request.evidence_refs.is_empty() {
+            return Err("recovery executor identity and evidence references are required".into());
+        }
+        if request.operation_idempotent {
+            if request.attempt != request.original_attempt {
+                return Err("idempotent same-attempt retry must retain the original attempt number".into());
+            }
+        } else if request.attempt <= request.original_attempt {
+            return Err("non-idempotent recovery must use a strictly newer linked attempt".into());
+        }
         let binding = self.handlers.get(&request.scenario_id)
             .ok_or_else(|| "no registered handler is available to recover this scenario".to_string())?;
-        binding.handler.recover(request)
+        let action = binding.handler.recover(request)?;
+        if action == RecoveryAction::RetrySameAttempt && !request.operation_idempotent {
+            return Err("handler requested unsafe retry for a non-idempotent operation".into());
+        }
+        if action == RecoveryAction::CreateLinkedAttempt && request.attempt <= request.original_attempt {
+            return Err("handler requested a new attempt without advancing the attempt number".into());
+        }
+        Ok(action)
     }
 
     fn receipt(&self, request: &ExecutionRequest, handler_ref: Option<String>, result: HandlerResult) -> ExecutionReceipt {
