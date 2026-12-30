@@ -161,7 +161,7 @@ def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, mo
     assert result.network_disabled is True
     assert result.secrets_mounted is False
     assert result.changed_paths == ("src/extra.py", "src/module.py")
-    assert result.diff_sha256
+    assert result.candidate_manifest_sha256
     assert result.command_results[0].exit_code == 0
 
 
