@@ -206,8 +206,8 @@ The collector:
 From GitHub Actions, run **PR Repair Evidence Agent** using workflow dispatch and enter the PR number. For local collection:
 
 ```bash
-GITHUB_TOKEN=READ_ONLY_TOKEN python scripts/collect_pr_repair_evidence.py \\
-  --repo tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture \\
+GITHUB_TOKEN=READ_ONLY_TOKEN python scripts/collect_pr_repair_evidence.py \
+  --repo tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture \
   --pr 1183 --output pr-repair-evidence/manifest.json
 ```
 
