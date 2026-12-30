@@ -167,6 +167,40 @@ def test_corrupt_event_history_is_quarantined_without_repair(tmp_path):
     assert engine.verify()["valid"] is True
 
 
+def test_replay_quarantines_reservation_with_mismatched_request_digest(tmp_path):
+    from imia.alr_durable_scheduler import _digest
+    from imia.research_event_store import ZERO_DIGEST, event_digest
+
+    engine = scheduler(tmp_path / "forged-request.sqlite3")
+    reservation = {
+        "experiment_id": "exp-forged",
+        "instrument_ids": ["spectrometer-1"],
+        "starts_at": (NOW + timedelta(hours=1)).isoformat(),
+        "ends_at": (NOW + timedelta(hours=2)).isoformat(),
+        "priority": 0,
+        "status": "RESERVED",
+        "idempotency_key": "forged-key",
+        "request_digest": "0" * 64,
+    }
+    reservation["reservation_digest"] = _digest(reservation)
+    event = {
+        "sequence": 0,
+        "event_type": "LAB_RESERVATION_CREATED",
+        "payload": {
+            "reservation": reservation,
+            "idempotency_key": "forged-key",
+            "request_digest": "0" * 64,
+        },
+        "previous_digest": ZERO_DIGEST,
+    }
+    event["event_digest"] = event_digest(event)
+    engine.event_store.append_event(engine.session_id, event)
+
+    with pytest.raises(SchedulerHistoryError, match="request digest"):
+        engine.list_reservations()
+    assert engine.verify()["valid"] is False
+
+
 def test_unknown_event_type_in_verified_scheduler_stream_is_quarantined(tmp_path):
     engine = scheduler(tmp_path / "lab.sqlite3")
     event = {
