@@ -368,40 +368,46 @@
   ],
   "coverage_dimensions": {
     "detection": {
+      "mapped_events": 18,
       "verified_events": 0,
       "applicable_events": 18,
-      "status": "NOT_TESTED",
-      "note": "No completed exact-head workflow evidence for this catalog revision."
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
     },
     "classification": {
+      "mapped_events": 18,
       "verified_events": 0,
       "applicable_events": 18,
-      "status": "NOT_TESTED",
-      "note": "No completed exact-head workflow evidence for this catalog revision."
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
     },
     "handling": {
+      "mapped_events": 18,
       "verified_events": 0,
       "applicable_events": 18,
-      "status": "NOT_TESTED",
-      "note": "No completed exact-head workflow evidence for this catalog revision."
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
     },
-    "evidence": {
+    "persistence": {
+      "mapped_events": 18,
       "verified_events": 0,
       "applicable_events": 18,
-      "status": "NOT_TESTED",
-      "note": "No completed exact-head workflow evidence for this catalog revision."
-    },
-    "recovery": {
-      "verified_events": 0,
-      "applicable_events": 18,
-      "status": "NOT_TESTED",
-      "note": "No completed exact-head workflow evidence for this catalog revision."
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
     },
     "governance": {
+      "mapped_events": 18,
       "verified_events": 0,
       "applicable_events": 18,
-      "status": "NOT_TESTED",
-      "note": "No completed exact-head workflow evidence for this catalog revision."
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
+    },
+    "verification": {
+      "mapped_events": 18,
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
     }
   }
 }
