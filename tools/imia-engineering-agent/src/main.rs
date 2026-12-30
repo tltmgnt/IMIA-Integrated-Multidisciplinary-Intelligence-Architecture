@@ -113,6 +113,7 @@ fn usage() {
       imia-engineering-agent verify [REPO]\n\
       imia-engineering-agent reason [REPO] <task>\n\
       imia-engineering-agent catalog-audit [REPO]\n\
+      imia-engineering-agent e14-taxonomy-audit [REPO]\n\
       imia-engineering-agent campaign-audit [REPO] <campaign-json>\n\
       imia-engineering-agent verify-artifact [REPO] <relative-path> <expected-sha256>\n\
       imia-engineering-agent init-task [REPO] <task-id> <title>\n\
