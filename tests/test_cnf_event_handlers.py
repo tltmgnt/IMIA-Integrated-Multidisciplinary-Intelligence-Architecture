@@ -1,3 +1,7 @@
+import hashlib
+import json
+from pathlib import Path
+
 import pytest
 
 from imia.research_event_store import ResearchEventStore
@@ -6,6 +10,7 @@ from imia.cnf_event_handlers import (
     CNFEventHandlerError,
     SOURCE_COMPONENT,
     dispatch_cnf_event,
+    dispatch_cnf_event_from_snapshots,
 )
 
 COMMIT = "a" * 40
@@ -139,3 +144,56 @@ def test_wrong_source_commit_and_duplicate_occurrence_are_rejected_by_receipt_bo
     with pytest.raises(ValueError, match="duplicate occurrence"):
         dispatch(store, "E001")
     assert len(store.read_events("cnf-campaign")) == 1
+
+
+
+def test_snapshot_entrypoint_binds_registry_digest_and_real_canonical_definition(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    catalog_bytes = (root / "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json").read_bytes()
+    registry_bytes = (root / "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json").read_bytes()
+    catalog_digest = hashlib.sha256(catalog_bytes).hexdigest()
+    registry_digest = hashlib.sha256(registry_bytes).hexdigest()
+    store = ResearchEventStore(tmp_path / "events.sqlite")
+    result = dispatch_cnf_event_from_snapshots(
+        store, "cnf-snapshot-campaign", ClassifierOccurrence("E009", evidence_for("E009")),
+        catalog_bytes=catalog_bytes, registry_bytes=registry_bytes,
+        catalog_sha256=catalog_digest, registry_sha256=registry_digest,
+        source_commit=COMMIT, executor_id="cnf-worker",
+        environment_id="isolated-cnf-sandbox", attempt=1,
+        artifact_refs=[ARTIFACT],
+    )
+    assert result["event_id"] == "E009"
+    assert result["persisted_event"]["payload"]["inventory_digest"] == registry_digest
+    assert store.verify("cnf-snapshot-campaign")["valid"] is True
+
+
+def test_snapshot_entrypoint_rejects_modified_registry_bytes(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    catalog_bytes = (root / "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json").read_bytes()
+    registry_bytes = (root / "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json").read_bytes()
+    with pytest.raises(ValueError, match="snapshot digest mismatch"):
+        dispatch_cnf_event_from_snapshots(
+            ResearchEventStore(tmp_path / "events.sqlite"), "campaign",
+            ClassifierOccurrence("E001", evidence_for("E001")),
+            catalog_bytes=catalog_bytes, registry_bytes=registry_bytes + b" ",
+            catalog_sha256=hashlib.sha256(catalog_bytes).hexdigest(),
+            registry_sha256=hashlib.sha256(registry_bytes).hexdigest(),
+            source_commit=COMMIT, executor_id="worker", environment_id="sandbox",
+            attempt=1, artifact_refs=[ARTIFACT],
+        )
+
+
+
+def test_all_twenty_handler_contracts_match_the_canonical_registry():
+    root = Path(__file__).resolve().parents[1]
+    registry = json.loads(
+        (root / "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json").read_text()
+    )
+    definitions = {item["event_id"]: item for item in registry["events"]}
+    for event_id, contract in CNF_EVENT_CONTRACTS.items():
+        actual = definitions[event_id]
+        assert actual["eventuality"] == contract.eventuality
+        assert actual["required_response"] == contract.required_response
+        assert actual["proposed_transition"] == contract.proposed_transition
+        assert actual["terminal_disposition"] == contract.terminal_disposition
+        assert actual["source_component"] == SOURCE_COMPONENT
