@@ -1,0 +1,2443 @@
+{
+  "schema": "imia.uee.canonical-crosswalk.v1",
+  "version": "1.0-proposed",
+  "status": "candidate_crosswalk_not_coverage_evidence",
+  "scope_note": "140 operational scenarios to 160 canonical events. Lexical candidates are discovery hints only, not semantic mappings or runtime coverage.",
+  "sources": {
+    "operational_matrix": "docs/UEE_EVENTUALITY_MATRIX_V1.json",
+    "operational_matrix_blob_sha": "39a9548ef9b1a453b2a8579b38de492e4dde6ad7",
+    "canonical_catalog": "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json",
+    "canonical_catalog_blob_sha": "d8f61f8e0486d86fd497550998798a019cc03678"
+  },
+  "counts": {
+    "operational_scenarios": 140,
+    "canonical_events": 160,
+    "scenario_rows": 140,
+    "candidate_links": 3,
+    "approved_links": 0
+  },
+  "mapping_policy": {
+    "candidate_generation": "Token overlap; top five candidates with at least two shared meaningful terms and Jaccard >= 0.20.",
+    "approval_requires": [
+      "human semantic review",
+      "reviewer identity",
+      "non-empty rationale",
+      "evidence references",
+      "exact 40-character tested commit SHA"
+    ],
+    "coverage_rule": "Crosswalk links never advance runtime coverage."
+  },
+  "rows": [
+    {
+      "scenario_id": "A01",
+      "domain": "intake",
+      "title": "Request, initialization, and requirements: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "A02",
+      "domain": "intake",
+      "title": "Request, initialization, and requirements: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "A03",
+      "domain": "intake",
+      "title": "Request, initialization, and requirements: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "A04",
+      "domain": "intake",
+      "title": "Request, initialization, and requirements: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "A05",
+      "domain": "intake",
+      "title": "Request, initialization, and requirements: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "A06",
+      "domain": "intake",
+      "title": "Request, initialization, and requirements: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "A07",
+      "domain": "intake",
+      "title": "Request, initialization, and requirements: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "A08",
+      "domain": "intake",
+      "title": "Request, initialization, and requirements: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "A09",
+      "domain": "intake",
+      "title": "Request, initialization, and requirements: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "A10",
+      "domain": "intake",
+      "title": "Request, initialization, and requirements: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "B01",
+      "domain": "repository",
+      "title": "Repository and Git state: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "B02",
+      "domain": "repository",
+      "title": "Repository and Git state: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "B03",
+      "domain": "repository",
+      "title": "Repository and Git state: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "B04",
+      "domain": "repository",
+      "title": "Repository and Git state: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "B05",
+      "domain": "repository",
+      "title": "Repository and Git state: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "B06",
+      "domain": "repository",
+      "title": "Repository and Git state: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "B07",
+      "domain": "repository",
+      "title": "Repository and Git state: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "B08",
+      "domain": "repository",
+      "title": "Repository and Git state: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "B09",
+      "domain": "repository",
+      "title": "Repository and Git state: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "B10",
+      "domain": "repository",
+      "title": "Repository and Git state: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "C01",
+      "domain": "diagnosis",
+      "title": "Baseline, diagnosis, and TGA-Ω: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "C02",
+      "domain": "diagnosis",
+      "title": "Baseline, diagnosis, and TGA-Ω: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "C03",
+      "domain": "diagnosis",
+      "title": "Baseline, diagnosis, and TGA-Ω: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "C04",
+      "domain": "diagnosis",
+      "title": "Baseline, diagnosis, and TGA-Ω: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "C05",
+      "domain": "diagnosis",
+      "title": "Baseline, diagnosis, and TGA-Ω: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "C06",
+      "domain": "diagnosis",
+      "title": "Baseline, diagnosis, and TGA-Ω: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "C07",
+      "domain": "diagnosis",
+      "title": "Baseline, diagnosis, and TGA-Ω: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "C08",
+      "domain": "diagnosis",
+      "title": "Baseline, diagnosis, and TGA-Ω: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "C09",
+      "domain": "diagnosis",
+      "title": "Baseline, diagnosis, and TGA-Ω: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "C10",
+      "domain": "diagnosis",
+      "title": "Baseline, diagnosis, and TGA-Ω: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "D01",
+      "domain": "workers",
+      "title": "Agent coordination and worker execution: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "D02",
+      "domain": "workers",
+      "title": "Agent coordination and worker execution: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "D03",
+      "domain": "workers",
+      "title": "Agent coordination and worker execution: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "D04",
+      "domain": "workers",
+      "title": "Agent coordination and worker execution: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "D05",
+      "domain": "workers",
+      "title": "Agent coordination and worker execution: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "D06",
+      "domain": "workers",
+      "title": "Agent coordination and worker execution: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "D07",
+      "domain": "workers",
+      "title": "Agent coordination and worker execution: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "D08",
+      "domain": "workers",
+      "title": "Agent coordination and worker execution: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "D09",
+      "domain": "workers",
+      "title": "Agent coordination and worker execution: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "D10",
+      "domain": "workers",
+      "title": "Agent coordination and worker execution: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "E01",
+      "domain": "repair",
+      "title": "Repair planning and implementation: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "E02",
+      "domain": "repair",
+      "title": "Repair planning and implementation: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "E03",
+      "domain": "repair",
+      "title": "Repair planning and implementation: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "E04",
+      "domain": "repair",
+      "title": "Repair planning and implementation: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "E05",
+      "domain": "repair",
+      "title": "Repair planning and implementation: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "E06",
+      "domain": "repair",
+      "title": "Repair planning and implementation: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "E07",
+      "domain": "repair",
+      "title": "Repair planning and implementation: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "E08",
+      "domain": "repair",
+      "title": "Repair planning and implementation: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "E09",
+      "domain": "repair",
+      "title": "Repair planning and implementation: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "E10",
+      "domain": "repair",
+      "title": "Repair planning and implementation: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "F01",
+      "domain": "testing",
+      "title": "Testing and CI: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "F02",
+      "domain": "testing",
+      "title": "Testing and CI: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "F03",
+      "domain": "testing",
+      "title": "Testing and CI: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "F04",
+      "domain": "testing",
+      "title": "Testing and CI: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "F05",
+      "domain": "testing",
+      "title": "Testing and CI: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "F06",
+      "domain": "testing",
+      "title": "Testing and CI: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "F07",
+      "domain": "testing",
+      "title": "Testing and CI: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "F08",
+      "domain": "testing",
+      "title": "Testing and CI: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "F09",
+      "domain": "testing",
+      "title": "Testing and CI: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "F10",
+      "domain": "testing",
+      "title": "Testing and CI: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "G01",
+      "domain": "evidence",
+      "title": "Evidence and provenance: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [
+        {
+          "event_id": "E064",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.222,
+          "shared_terms": [
+            "provenance",
+            "missing"
+          ]
+        }
+      ],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "G02",
+      "domain": "evidence",
+      "title": "Evidence and provenance: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [
+        {
+          "event_id": "E039",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.2,
+          "shared_terms": [
+            "provenance",
+            "declared"
+          ]
+        }
+      ],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "G03",
+      "domain": "evidence",
+      "title": "Evidence and provenance: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "G04",
+      "domain": "evidence",
+      "title": "Evidence and provenance: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "G05",
+      "domain": "evidence",
+      "title": "Evidence and provenance: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "G06",
+      "domain": "evidence",
+      "title": "Evidence and provenance: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "G07",
+      "domain": "evidence",
+      "title": "Evidence and provenance: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "G08",
+      "domain": "evidence",
+      "title": "Evidence and provenance: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "G09",
+      "domain": "evidence",
+      "title": "Evidence and provenance: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "G10",
+      "domain": "evidence",
+      "title": "Evidence and provenance: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "H01",
+      "domain": "security",
+      "title": "Security and adversarial behavior: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "H02",
+      "domain": "security",
+      "title": "Security and adversarial behavior: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "H03",
+      "domain": "security",
+      "title": "Security and adversarial behavior: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "H04",
+      "domain": "security",
+      "title": "Security and adversarial behavior: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "H05",
+      "domain": "security",
+      "title": "Security and adversarial behavior: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "H06",
+      "domain": "security",
+      "title": "Security and adversarial behavior: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "H07",
+      "domain": "security",
+      "title": "Security and adversarial behavior: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "H08",
+      "domain": "security",
+      "title": "Security and adversarial behavior: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "H09",
+      "domain": "security",
+      "title": "Security and adversarial behavior: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "H10",
+      "domain": "security",
+      "title": "Security and adversarial behavior: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "I01",
+      "domain": "recovery",
+      "title": "Persistence, recovery, and temporal state: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "I02",
+      "domain": "recovery",
+      "title": "Persistence, recovery, and temporal state: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "I03",
+      "domain": "recovery",
+      "title": "Persistence, recovery, and temporal state: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "I04",
+      "domain": "recovery",
+      "title": "Persistence, recovery, and temporal state: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "I05",
+      "domain": "recovery",
+      "title": "Persistence, recovery, and temporal state: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "I06",
+      "domain": "recovery",
+      "title": "Persistence, recovery, and temporal state: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "I07",
+      "domain": "recovery",
+      "title": "Persistence, recovery, and temporal state: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "I08",
+      "domain": "recovery",
+      "title": "Persistence, recovery, and temporal state: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "I09",
+      "domain": "recovery",
+      "title": "Persistence, recovery, and temporal state: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "I10",
+      "domain": "recovery",
+      "title": "Persistence, recovery, and temporal state: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "J01",
+      "domain": "independent",
+      "title": "Independent verification and scientific assurance: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "J02",
+      "domain": "independent",
+      "title": "Independent verification and scientific assurance: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "J03",
+      "domain": "independent",
+      "title": "Independent verification and scientific assurance: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "J04",
+      "domain": "independent",
+      "title": "Independent verification and scientific assurance: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "J05",
+      "domain": "independent",
+      "title": "Independent verification and scientific assurance: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "J06",
+      "domain": "independent",
+      "title": "Independent verification and scientific assurance: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "J07",
+      "domain": "independent",
+      "title": "Independent verification and scientific assurance: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "J08",
+      "domain": "independent",
+      "title": "Independent verification and scientific assurance: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "J09",
+      "domain": "independent",
+      "title": "Independent verification and scientific assurance: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "J10",
+      "domain": "independent",
+      "title": "Independent verification and scientific assurance: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "K01",
+      "domain": "governance",
+      "title": "Governance and authorization: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "K02",
+      "domain": "governance",
+      "title": "Governance and authorization: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "K03",
+      "domain": "governance",
+      "title": "Governance and authorization: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "K04",
+      "domain": "governance",
+      "title": "Governance and authorization: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "K05",
+      "domain": "governance",
+      "title": "Governance and authorization: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "K06",
+      "domain": "governance",
+      "title": "Governance and authorization: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "K07",
+      "domain": "governance",
+      "title": "Governance and authorization: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "K08",
+      "domain": "governance",
+      "title": "Governance and authorization: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "K09",
+      "domain": "governance",
+      "title": "Governance and authorization: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "K10",
+      "domain": "governance",
+      "title": "Governance and authorization: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "L01",
+      "domain": "reporting",
+      "title": "Reporting, observability, and lifecycle: missing input",
+      "trigger": "Required input or context is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "L02",
+      "domain": "reporting",
+      "title": "Reporting, observability, and lifecycle: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "L03",
+      "domain": "reporting",
+      "title": "Reporting, observability, and lifecycle: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "L04",
+      "domain": "reporting",
+      "title": "Reporting, observability, and lifecycle: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "L05",
+      "domain": "reporting",
+      "title": "Reporting, observability, and lifecycle: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "L06",
+      "domain": "reporting",
+      "title": "Reporting, observability, and lifecycle: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "L07",
+      "domain": "reporting",
+      "title": "Reporting, observability, and lifecycle: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "L08",
+      "domain": "reporting",
+      "title": "Reporting, observability, and lifecycle: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "L09",
+      "domain": "reporting",
+      "title": "Reporting, observability, and lifecycle: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "L10",
+      "domain": "reporting",
+      "title": "Reporting, observability, and lifecycle: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X01",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Worker starts from a repository revision different from the authorized head",
+      "trigger": "Worker starts from a repository revision different from the authorized head",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X02",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Worker receipt is validly shaped but signed by an unknown key",
+      "trigger": "Worker receipt is validly shaped but signed by an unknown key",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X03",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Evidence digest matches but required human authorization is absent",
+      "trigger": "Evidence digest matches but required human authorization is absent",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X04",
+      "domain": "cross_domain",
+      "title": "Cross-domain: CI passes on a superseded commit while current head differs",
+      "trigger": "CI passes on a superseded commit while current head differs",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X05",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Crash occurs between external effect and durable local journal append",
+      "trigger": "Crash occurs between external effect and durable local journal append",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X06",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Worker exceeds its scoped capability or execution budget",
+      "trigger": "Worker exceeds its scoped capability or execution budget",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X07",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Base branch advances while repair branch is being verified",
+      "trigger": "Base branch advances while repair branch is being verified",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X08",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Patch passes focused tests but breaks an adjacent regression suite",
+      "trigger": "Patch passes focused tests but breaks an adjacent regression suite",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X09",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Independent verifier consumes evidence generated by the implementation worker",
+      "trigger": "Independent verifier consumes evidence generated by the implementation worker",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X10",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Evidence journal contains a valid prefix followed by a truncated record",
+      "trigger": "Evidence journal contains a valid prefix followed by a truncated record",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X11",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Authorization expires while a worker is still executing",
+      "trigger": "Authorization expires while a worker is still executing",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X12",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Receipt signature is valid but payload binding omits artifact digest",
+      "trigger": "Receipt signature is valid but payload binding omits artifact digest",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [
+        {
+          "event_id": "E083",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.231,
+          "shared_terms": [
+            "binding",
+            "artifact",
+            "digest"
+          ]
+        }
+      ],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X13",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Workflow is cancelled or skipped but report attempts to mark it passed",
+      "trigger": "Workflow is cancelled or skipped but report attempts to mark it passed",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X14",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Requirements change after authorization but before execution",
+      "trigger": "Requirements change after authorization but before execution",
+      "expected_disposition": "REVALIDATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X15",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Worker lease expires while original worker remains active",
+      "trigger": "Worker lease expires while original worker remains active",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X16",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Commit object exists but referenced tree or artifact is unavailable",
+      "trigger": "Commit object exists but referenced tree or artifact is unavailable",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X17",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Review conflicts with author or implementer identity",
+      "trigger": "Review conflicts with author or implementer identity",
+      "expected_disposition": "REJECT",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X18",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Clock rollback invalidates expiry or revocation assumptions",
+      "trigger": "Clock rollback invalidates expiry or revocation assumptions",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X19",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Repair is committed but required verification evidence is missing",
+      "trigger": "Repair is committed but required verification evidence is missing",
+      "expected_disposition": "BLOCK",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    },
+    {
+      "scenario_id": "X20",
+      "domain": "cross_domain",
+      "title": "Cross-domain: Two independent verifiers produce contradictory outcomes",
+      "trigger": "Two independent verifiers produce contradictory outcomes",
+      "expected_disposition": "ESCALATE",
+      "relation_status": "UNREVIEWED_CANDIDATES",
+      "candidate_event_links": [],
+      "approved_event_links": [],
+      "review": {
+        "status": "NOT_REVIEWED",
+        "reviewer": null,
+        "rationale": null,
+        "evidence_refs": [],
+        "reviewed_commit": null
+      }
+    }
+  ]
+}
