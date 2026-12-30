@@ -218,17 +218,21 @@ def execute(artifact_dir: Path) -> dict:
                 verify_fixture_output(fixture_log)
             except Exception as exc:
                 failed.add("lean_fixture_assertions")
-                results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "FAIL", 1, "", "", 0, str(exc)))
+                digest = hashlib.sha256(fixture_log.read_bytes()).hexdigest()
+                results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "FAIL", 1, digest, "", 0, str(exc), str(fixture_log), None))
             else:
-                results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, "", "", 0))
+                digest = hashlib.sha256(fixture_log.read_bytes()).hexdigest()
+                results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, digest, "", 0, None, str(fixture_log), None))
         if gate_id == "lean_repository_export" and result.status == "PASS":
             try:
                 verify_scope(declarations_log, scope_report)
             except Exception as exc:
                 failed.add("lean_scope_coverage")
-                results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "FAIL", 1, "", "", 0, str(exc)))
+                digest = hashlib.sha256(declarations_log.read_bytes()).hexdigest()
+                results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "FAIL", 1, digest, "", 0, str(exc), str(declarations_log), None))
             else:
-                results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, "", "", 0))
+                digest = hashlib.sha256(scope_report.read_bytes()).hexdigest()
+                results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, digest, "", 0, None, str(scope_report), None))
 
     head_after = git(ROOT, "rev-parse", "HEAD")
     dirty_after = git(ROOT, "status", "--porcelain")
