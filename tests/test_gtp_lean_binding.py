@@ -70,6 +70,13 @@ def test_imports_must_match_source_exactly():
         binding(imports=["Mathlib", "Lean"])
 
 
+def test_empty_import_list_is_valid_when_source_has_no_imports():
+    source = "theorem nat_zero : 0 = 0 := by rfl\\n"
+    manifest = binding(source=source, imports=[])
+    assert manifest["imports"] == []
+    assert validate_reviewed_lean_binding(theorem_spec(), manifest, source_text=source) == []
+
+
 def test_review_attestation_is_required():
     with pytest.raises(ValueError, match="review_attestation"):
         binding(review_attestation="reviewed")
