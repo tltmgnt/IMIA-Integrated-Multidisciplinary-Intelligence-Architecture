@@ -241,3 +241,80 @@ def validate_signed_implementation_receipt(
         "claim_promotion": False,
         "limitations": result.get("limitations", []),
     }
+
+
+def assess_discovery_network_with_trusted_authorities(
+    claim: Mapping[str, Any],
+    evidence_records: Sequence[Mapping[str, Any]],
+    *,
+    required_lanes: Sequence[str],
+    gateway: Any,
+    dossier_digest: str,
+    trusted_public_keys: Mapping[str, bytes],
+    human_acceptance: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Run IDVN with IRRL review binding and signed receipts for implementation evidence.
+
+    Every receipt in the independent_implementation lane must include a
+    signed_receipt object. Its signature must validate against the caller's
+    trusted key map and all run/claim/artifact/actor bindings must match.
+    Other lanes retain their lane-specific evidence requirements and are not
+    treated as satisfied by an implementation receipt.
+    """
+    assessment = assess_discovery_network_with_irrl(
+        claim,
+        evidence_records,
+        required_lanes=required_lanes,
+        gateway=gateway,
+        dossier_digest=dossier_digest,
+        human_acceptance=human_acceptance,
+    )
+    receipt_results: list[dict[str, Any]] = []
+    errors: list[str] = []
+    if not isinstance(evidence_records, Sequence) or isinstance(evidence_records, (str, bytes)):
+        evidence_sequence: Sequence[Mapping[str, Any]] = ()
+        errors.append("evidence_records must be a sequence")
+    else:
+        evidence_sequence = evidence_records
+    for record in evidence_sequence:
+        if not isinstance(record, Mapping) or record.get("lane") != "independent_implementation":
+            continue
+        signed_receipt = record.get("signed_receipt")
+        if not isinstance(signed_receipt, Mapping):
+            errors.append(f"{record.get('evidence_id', '<unknown>')}: missing signed_receipt")
+            continue
+        try:
+            result = validate_signed_implementation_receipt(
+                claim,
+                record,
+                signed_receipt=signed_receipt,
+                trusted_public_keys=trusted_public_keys,
+            )
+        except (TypeError, ValueError) as exc:
+            result = {"valid": False, "status": "BLOCKED", "errors": [str(exc)]}
+        receipt_results.append(result)
+        if result.get("valid") is not True:
+            errors.extend(
+                f"{record.get('evidence_id', '<unknown>')}: {error}"
+                for error in result.get("errors", ["signed implementation receipt invalid"])
+            )
+    assessment["signed_implementation_receipts"] = receipt_results
+    assessment["signed_implementation_receipts_valid"] = (
+        not errors
+        and all(
+            record.get("lane") != "independent_implementation"
+            or any(
+                result.get("valid") is True
+                and result.get("receipt_id") == record.get("evidence_id")
+                for result in receipt_results
+            )
+            for record in evidence_sequence
+            if isinstance(record, Mapping)
+        )
+    )
+    if errors:
+        assessment["errors"].extend(errors)
+        if assessment.get("status") != "REJECTED":
+            assessment["status"] = "BLOCKED"
+        assessment["claim_accepted"] = False
+    return assessment
