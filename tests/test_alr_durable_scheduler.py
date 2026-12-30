@@ -81,6 +81,23 @@ def test_idempotent_replay_returns_same_reservation_after_restart(tmp_path):
     assert len(scheduler(database).list_reservations()) == 1
 
 
+def test_idempotent_retry_after_start_returns_original_reservation(tmp_path):
+    database = tmp_path / "late-retry.sqlite3"
+    engine = scheduler(database)
+    created = engine.schedule(request(), idempotency_key="late-retry", at=NOW)
+
+    # The scheduled start has passed, but this is a retry of an already
+    # committed request, not a request to create a new reservation.
+    retried = scheduler(database).schedule(
+        request(),
+        idempotency_key="late-retry",
+        at=NOW + timedelta(hours=2),
+    )
+
+    assert retried == created
+    assert len(scheduler(database).list_reservations()) == 1
+
+
 def test_idempotency_key_cannot_be_reused_for_different_request(tmp_path):
     engine = scheduler(tmp_path / "lab.sqlite3")
     engine.schedule(request(), idempotency_key="same-key", at=NOW)
