@@ -1,0 +1,408 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.example/schemas/alr-durable-scheduler-eventualities.schema.json",
+  "title": "IMIA ALR durable scheduler eventuality catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "component",
+    "scope",
+    "source_of_truth",
+    "dimensions",
+    "coverage",
+    "events"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.alr-durable-scheduler-eventualities/1.0"
+    },
+    "component": {
+      "const": "alr-durable-scheduler"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_of_truth": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dimensions": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "detection",
+          "classification",
+          "handling",
+          "evidence",
+          "recovery",
+          "governance"
+        ]
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detection",
+        "classification",
+        "handling",
+        "evidence",
+        "recovery",
+        "governance"
+      ],
+      "properties": {
+        "detection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "implemented",
+            "tested",
+            "total",
+            "measurement"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "measurement": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "classification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "implemented",
+            "tested",
+            "total",
+            "measurement"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "measurement": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "handling": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "implemented",
+            "tested",
+            "total",
+            "measurement"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "measurement": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "implemented",
+            "tested",
+            "total",
+            "measurement"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "measurement": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "recovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "implemented",
+            "tested",
+            "total",
+            "measurement"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "measurement": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "governance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "implemented",
+            "tested",
+            "total",
+            "measurement"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "measurement": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "trigger",
+        "preconditions",
+        "expected_behavior",
+        "required_response",
+        "state_transition",
+        "evidence_requirements",
+        "failure_response",
+        "recovery_path",
+        "terminal_disposition",
+        "test_ref",
+        "governance",
+        "severity",
+        "status",
+        "assessments"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ALR-SCHED-[0-9]{3}$"
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expected_behavior": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required_response": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state_transition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "failure_response": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "terminal_disposition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "governance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "status": {
+          "enum": [
+            "NOT_IMPLEMENTED",
+            "NOT_TESTED",
+            "PASS",
+            "FAIL",
+            "BLOCKED",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "assessments": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/assessment"
+          }
+        }
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension",
+        "status",
+        "evidence"
+      ],
+      "properties": {
+        "dimension": {
+          "enum": [
+            "detection",
+            "classification",
+            "handling",
+            "evidence",
+            "recovery",
+            "governance"
+          ]
+        },
+        "status": {
+          "enum": [
+            "not_assessed",
+            "unmapped",
+            "partially_mapped",
+            "mapped",
+            "verified",
+            "blocked",
+            "inconclusive"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "commit",
+              "sha256",
+              "artifact",
+              "outcome"
+            ],
+            "properties": {
+              "commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "artifact": {
+                "type": "string",
+                "minLength": 1
+              },
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "inconclusive"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

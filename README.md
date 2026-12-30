@@ -4,6 +4,114 @@ IMIA Ω is an evidence-aware software architecture for representing scientific s
 
 **Release scope:** executable reference implementation (v0.1.0). This is not a general scientific-intelligence system and does not automatically establish scientific truth.
 
+
+## Repository-wide capability architecture
+
+IMIA is developed as a **governed multidisciplinary research and intelligence
+architecture**. Its components connect scientific representation, structural
+analysis, mathematical computation, experiment planning, formal verification,
+evidence provenance, and controlled execution. Component maturity varies:
+implemented foundations, bounded reference implementations, research
+prototypes, and planned integrations are distinguished rather than presented
+as one fully autonomous system.
+
+### Integrated capability domains
+
+| Domain | Repository capabilities | Current boundary |
+|---|---|---|
+| Scientific representation | Versioned scientific-system contracts; domain metadata adapters; typed observations; evidence and calibration references; uncertainty-aware records | Validates declared structure and assumptions, not scientific truth |
+| Knowledge and evidence graph | Typed source, evidence, claim, model, experiment, verification, and result nodes; provenance relationships; claim tracing and dependency analysis | Relationships are caller-supplied; graph edges do not prove causality or truth |
+| TGA-Ω / TIC / TOPOS | Target-relative gap analysis; recursive TGA decomposition; gap records and severity indicators; finite homology; persistent-homology reference algorithms; persistence comparison and sensitivity summaries | Reference algorithms and descriptive scores; no universal cross-domain calibration or autonomous causal discovery |
+| Mathematical reasoning (UMRE-Ω) | Bounded integer optimization; exact finite-box polynomial search; rational symbolic polynomial operations; finite counterexample search; differential reference tests | Exactness is limited to supported encodings and declared finite domains; not an unrestricted solver |
+| Research expansion (BURA-Ω) | Bounded validated foundations with an expandable research frontier and finite execution budgets | Frontier selection plans work; it does not itself execute research or establish claims |
+| Autonomous laboratory research (ALR-Ω) | Experiment specifications; competing-hypothesis ranking; information-gain selection; deterministic synthetic simulation; runtime and evidence assurance | Physical instruments and robotics require separately supplied, authorized adapters; simulated readings are not observations |
+| World models | Numeric predictive evaluation; optional JEPA-inspired latent predictor; multi-seed WMC orchestration; interpretable state-transition and simulation models | Research baselines, not validated physical understanding, causal identification, or general planning |
+| Formal mathematics | Lean 4 / Mathlib build and evidence adapters; theorem metadata; declaration export; axiom/dependency audits; theorem-to-claim traceability; proof-obligation registries | Kernel checking applies to encoded statements and assumptions; human statement-fidelity review and independent reproduction remain essential |
+| ResearchOS / TECT-X | Evidence lifecycle, claim-state governance, contradiction/counterexample/missing-evidence records, dependency revalidation, review gates, and acceptance controls | A recorded status is only as trustworthy as its underlying evidence and authenticated provenance |
+| Universal Eventuality Engineering | Canonical event registry, coverage audits, event taxonomies, assurance dimensions, and developing execution/recovery scenarios | Registry presence or taxonomy coverage does not prove a working handler or complete runtime coverage |
+| Agentic engineering | Rust-first engineering controller; commit-bound evidence; task event logs; model-backed repair planning; host-governed patch scope and sandbox execution development | Model output is a proposal; host policy controls execution; exact-head tests, independent validation, and human approval remain separate gates |
+
+### How the architecture fits together
+
+The intended research lifecycle is:
+
+**Represent → Analyze → Identify gaps → Form competing hypotheses → Select
+methods or experiments → Execute within policy → Capture evidence → Verify
+independently → Govern claim state → Revalidate affected dependencies.**
+
+The software-engineering lifecycle follows the same governance principle:
+
+**Inspect exact source state → Diagnose with evidence → Propose a constrained
+repair → Apply under host authorization → Test in an isolated environment →
+Independently challenge and reproduce → Request human acceptance.**
+
+These are composable architectural pathways, not a claim that every transition
+is currently automated end to end.
+
+### Distinctive architectural contributions
+
+IMIA's principal novelty hypothesis is the integration of several concerns that
+are often implemented separately:
+
+1. **Epistemic governance as an execution control.** Proposed outputs remain
+   distinct from reviewed, supported, reproduced, rejected, and inconclusive
+   claims; consequential transitions require their own evidence gates.
+2. **Structural gap analysis as research navigation.** TGA-Ω/TIC organize
+   target-relative structural, constraint, evidence, and uncertainty gaps into
+   reviewable follow-up work rather than treating a single score as discovery.
+3. **Open-ended research with finite execution.** BURA-Ω permits the research
+   frontier to expand while individual cycles remain budgeted and governed.
+4. **Cross-domain representation with explicit semantic limits.** Domain
+   adapters and typed mappings preserve assumptions and receiving-domain
+   validation requirements; structural similarity alone is not treated as
+   causal or scientific equivalence.
+5. **Research-to-evidence traceability.** Experiments, computational outputs,
+   formal artifacts, claims, and reviews can be linked through explicit records
+   and dependency relationships.
+6. **Independent verification as a separate stage.** Test success, formal
+   checking, independent reproduction, human review, and acceptance are
+   different evidence categories, not interchangeable labels.
+7. **Shared eventuality and recovery governance.** The canonical event
+   vocabulary provides a common framework for detection, classification,
+   handling, persistence, governance, and verification across research and
+   engineering workflows.
+
+These are architectural contributions and hypotheses for comparative
+evaluation—not claims of proven scientific novelty, universal intelligence, or
+superior performance. Novelty and effectiveness require comparison against
+relevant baselines, independent review, and reproducible results.
+
+### Assurance and maturity policy
+
+- **Implemented** means code or a documented interface exists; it does not
+  imply independent validation.
+- **Unit-tested** means the specified tests passed; it does not establish
+  correctness outside their tested cases.
+- **Independently cross-checked** requires a meaningfully separate reference
+  implementation or method.
+- **Independently reproduced** requires a separately provisioned reproduction
+  with retained inputs, environment, outputs, and provenance.
+- **Accepted** requires the applicable TECT-X evidence gates and any required
+  human authorization.
+
+A green CI run does not prove a scientific claim. A Lean build verifies the
+encoded proposition relative to its kernel, axioms, and imported libraries; it
+does not by itself prove that the formal statement faithfully represents the
+intended theorem. A content digest supports integrity checking, not source
+authenticity. No Millennium Prize problem is claimed as solved by this
+repository.
+
+### Capability roadmap and evidence
+
+The detailed, evidence-qualified workstreams and acceptance gates are maintained
+in [docs/ADVANCED_INTELLIGENCE_ROADMAP.md](docs/ADVANCED_INTELLIGENCE_ROADMAP.md).
+The architecture and assurance boundaries are further described in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+[docs/SCIENTIFIC_KNOWLEDGE_GRAPH.md](docs/SCIENTIFIC_KNOWLEDGE_GRAPH.md),
+[docs/VERIFICATION_POLICY.md](docs/VERIFICATION_POLICY.md),
+[docs/AUTONOMOUS_LABORATORY_RESEARCH.md](docs/AUTONOMOUS_LABORATORY_RESEARCH.md),
+and [tools/imia-engineering-agent/README.md](tools/imia-engineering-agent/README.md).
+
 ## Pipeline
 
 Observe → Represent → Validate → Analyze → Generate hypotheses → Verify → Preserve

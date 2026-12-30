@@ -15,3 +15,11 @@ report.json
 
 # Local IMIA engineering-agent task journals and evidence pointers
 .imia/engineering-agent/tasks/
+
+# Ephemeral build outputs used by the bounded E14/E15 CI controller
+/formal/lean/.lake/
+/formal/lean/lake-manifest.json
+/tools/imia-engineering-agent/Cargo.lock
+/rust/independent_review/Cargo.lock
+/tools/imia-engineering-agent/target/
+/rust/independent_review/target/

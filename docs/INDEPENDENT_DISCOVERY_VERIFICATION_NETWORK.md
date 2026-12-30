@@ -57,3 +57,54 @@ Use claim-specific required lanes. For an empirical claim, formal proof review m
 ## Verification boundary
 
 Unit tests validate schema, separation declarations, lane requirements, evidence-bundle binding, and counterexample rejection. They do not constitute an external reproduction, qualified proof review, scientific validation, or real-world identity verification. All receipts remain declarations until validated by the corresponding external trust and execution authorities.
+
+
+## IRRL-Ω review binding integration
+
+The follow-on adapter `imia.idvn_irrl_integration` binds each IDVN lane receipt to a completed IRRL-Ω workflow:
+
+1. The report digest must match the stored report payload and its assigned reviewer, dossier revision, and dossier digest.
+2. An independent audit must exist, be bound to the exact report digest, and have outcome `COMPLETE`.
+3. A separate governance actor must record `ACCEPTED_AS_REVIEW`; reviewer, auditor, and governance actors must be distinct.
+4. The IRRL append-only event chain must verify.
+5. The report must bind the exact claim and dossier digest, cover the receipt's lane, and cite the exact evidence ID.
+6. Reviewer, auditor, and governance actors must differ from the discovery origin and evidence submitter.
+
+Example:
+
+```python
+from imia.idvn_irrl_integration import assess_discovery_network_with_irrl
+
+assessment = assess_discovery_network_with_irrl(
+    frozen_claim,
+    lane_receipts,  # each receipt includes irrl_review_id
+    required_lanes=["independent_implementation"],
+    gateway=irrl_gateway,
+    dossier_digest=frozen_dossier_sha256,
+)
+```
+
+The returned IRRL binding proves only that the review artifact passed the configured gateway workflow and is bound to the cited evidence. IRRL's current self-attested reviewer identity does not authenticate a real-world person or organization. `ACCEPTED_AS_REVIEW` is not scientific claim acceptance; the IDVN human acceptance gate remains separate, and claim promotion remains prohibited by the review gateway.
+
+
+## Signed independent-implementation receipts
+
+The IRRL adapter also exposes `validate_signed_implementation_receipt`. It reuses the repository's Ed25519 independent-verifier receipt contract and binds the signed receipt to:
+
+- The IDVN evidence ID and evidence actor.
+- The primary run ID and candidate digest declared on the evidence record.
+- The frozen claim source digest (`theorem_digest`).
+- The evidence artifact digest (`output_digest`).
+- The discovery origin's actor, implementation, and environment, which must differ from the verifier declarations.
+
+The caller must supply the trusted public-key map from an external trust authority. A successful result means the receipt signature and declared bindings validate; it does not mean the validator observed execution, authenticated the real-world key holder, proved organizational independence, or verified a theorem. The result explicitly keeps `theorem_verified=false` and `claim_promotion=false`.
+
+
+For integrated assessment, use `assess_discovery_network_with_trusted_authorities`. This composes the IRRL binding with a mandatory Ed25519 signed verifier receipt for every independent-implementation evidence record. The caller supplies the externally governed public-key map. Unsigned or digest-mismatched implementation records are blocked. This signed-receipt requirement applies to the implementation lane only; it does not substitute for external reproduction, formal proof review, or scientific falsification receipts.
+
+
+## Signed external-reproduction packets
+
+The trusted-authority assessment also requires a signed independent-reproduction packet for every `external_reproduction` lane record. It reuses `validate_independent_reproduction_packet` and caller-supplied verifier-key and reproduction-organization registries. The adapter cross-binds the packet to the frozen claim ID/source digest, candidate organization, verifier organization/actor, method, dependency lock, environment, execution log, and IRRL review reference.
+
+A packet that passes is only `ELIGIBLE_FOR_EXTERNAL_REVIEW`; the adapter does not mark independent reproduction verified. A valid signature plus registry enrollment authenticates the signed packet to an enrolled key and declared scope, not the truth of execution or organizational independence. Implementation and external-reproduction lanes have separate mandatory evidence requirements and cannot satisfy each other.

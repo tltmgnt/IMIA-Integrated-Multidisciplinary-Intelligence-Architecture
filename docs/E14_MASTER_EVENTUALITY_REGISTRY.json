@@ -1,0 +1,4899 @@
+{
+  "schema_version": "imia.e14.master_eventuality_registry.v1",
+  "taxonomy_version": "1.0.0",
+  "scope": "PR #1177 E14/E15 aggregate declaration inventory and agentic repair assurance",
+  "policy": {
+    "unknown_never_pass": true,
+    "specification_is_not_execution": true,
+    "implementation_status_must_be_explicit": true,
+    "evidence_must_bind_exact_head": true,
+    "stale_evidence_invalidates_dependents": true,
+    "human_approval_required_for_acceptance": true,
+    "event_coverage_is_not_handler_coverage": true,
+    "acceptance_is_conjunctive": true
+  },
+  "groups": [
+    {
+      "id": "A",
+      "title": "Repository and baseline",
+      "range": "EV-001–EV-010",
+      "coverage": "Repository state, source and revisions"
+    },
+    {
+      "id": "B",
+      "title": "Declaration extraction",
+      "range": "EV-011–EV-020",
+      "coverage": "Lean declarations and export completeness"
+    },
+    {
+      "id": "C",
+      "title": "Scope and dependency",
+      "range": "EV-021–EV-030",
+      "coverage": "Import graph, closure and dependencies"
+    },
+    {
+      "id": "D",
+      "title": "Data and inventory",
+      "range": "EV-031–EV-040",
+      "coverage": "JSON, schemas, paths and inventory"
+    },
+    {
+      "id": "E",
+      "title": "Provenance and evidence",
+      "range": "EV-041–EV-050",
+      "coverage": "Evidence integrity and freshness"
+    },
+    {
+      "id": "F",
+      "title": "Agent orchestration",
+      "range": "EV-051–EV-060",
+      "coverage": "Agent lifecycle and coordination"
+    },
+    {
+      "id": "G",
+      "title": "Diagnosis and repair",
+      "range": "EV-061–EV-070",
+      "coverage": "Root causes and code modifications"
+    },
+    {
+      "id": "H",
+      "title": "Testing and adversarial verification",
+      "range": "EV-071–EV-080",
+      "coverage": "Regression, attacks and fault injection"
+    },
+    {
+      "id": "I",
+      "title": "Independence and reproduction",
+      "range": "EV-081–EV-090",
+      "coverage": "E15, clean-room verification"
+    },
+    {
+      "id": "J",
+      "title": "Execution and infrastructure",
+      "range": "EV-091–EV-100",
+      "coverage": "CI, workers, resources and tool failures"
+    },
+    {
+      "id": "K",
+      "title": "Recovery and resilience",
+      "range": "EV-101–EV-110",
+      "coverage": "Checkpoints, retries and rollback"
+    },
+    {
+      "id": "L",
+      "title": "Security and authorization",
+      "range": "EV-111–EV-120",
+      "coverage": "Identity, permissions and trust"
+    },
+    {
+      "id": "M",
+      "title": "TECT-X governance",
+      "range": "EV-121–EV-130",
+      "coverage": "Acceptance, rejection, escalation and freshness"
+    },
+    {
+      "id": "N",
+      "title": "Human and organizational",
+      "range": "EV-131–EV-140",
+      "coverage": "Review, intervention and accountability"
+    },
+    {
+      "id": "O",
+      "title": "Mathematical and epistemic",
+      "range": "EV-141–EV-150",
+      "coverage": "Claims, proofs and uncertainty"
+    },
+    {
+      "id": "P",
+      "title": "Completion and evolution",
+      "range": "EV-151–EV-160",
+      "coverage": "Closure, maintenance and drift"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "EV-001",
+      "domain": "A",
+      "category": "Repository and baseline",
+      "title": "Repository unavailable",
+      "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: repository unavailable.",
+      "required_response": "Stop unsafe work, preserve the incident, and rebaseline only from an authorized revision.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-002",
+      "domain": "A",
+      "category": "Repository and baseline",
+      "title": "Wrong repository",
+      "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: wrong repository.",
+      "required_response": "Stop unsafe work, preserve the incident, and rebaseline only from an authorized revision.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-003",
+      "domain": "A",
+      "category": "Repository and baseline",
+      "title": "Wrong branch",
+      "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: wrong branch.",
+      "required_response": "Stop unsafe work, preserve the incident, and rebaseline only from an authorized revision.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-004",
+      "domain": "A",
+      "category": "Repository and baseline",
+      "title": "PR head changed",
+      "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: pr head changed.",
+      "required_response": "Stop unsafe work, preserve the incident, and rebaseline only from an authorized revision.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-005",
+      "domain": "A",
+      "category": "Repository and baseline",
+      "title": "Base branch changed",
+      "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: base branch changed.",
+      "required_response": "Stop unsafe work, preserve the incident, and rebaseline only from an authorized revision.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-006",
+      "domain": "A",
+      "category": "Repository and baseline",
+      "title": "Dirty working tree",
+      "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: dirty working tree.",
+      "required_response": "Stop unsafe work, preserve the incident, and rebaseline only from an authorized revision.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-007",
+      "domain": "A",
+      "category": "Repository and baseline",
+      "title": "Missing source file",
+      "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: missing source file.",
+      "required_response": "Stop unsafe work, preserve the incident, and rebaseline only from an authorized revision.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-008",
+      "domain": "A",
+      "category": "Repository and baseline",
+      "title": "Unexpected source mutation",
+      "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: unexpected source mutation.",
+      "required_response": "Stop unsafe work, preserve the incident, and rebaseline only from an authorized revision.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-009",
+      "domain": "A",
+      "category": "Repository and baseline",
+      "title": "Concurrent PR modification",
+      "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: concurrent pr modification.",
+      "required_response": "Stop unsafe work, preserve the incident, and rebaseline only from an authorized revision.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-010",
+      "domain": "A",
+      "category": "Repository and baseline",
+      "title": "Repository history inconsistency",
+      "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: repository history inconsistency.",
+      "required_response": "Stop unsafe work, preserve the incident, and rebaseline only from an authorized revision.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-011",
+      "domain": "B",
+      "category": "Declaration extraction",
+      "title": "Declaration omitted",
+      "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: declaration omitted.",
+      "required_response": "Reject incomplete, duplicated, malformed or out-of-scope declaration records; preserve source evidence.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-010"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-012",
+      "domain": "B",
+      "category": "Declaration extraction",
+      "title": "Declaration duplicated",
+      "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: declaration duplicated.",
+      "required_response": "Reject incomplete, duplicated, malformed or out-of-scope declaration records; preserve source evidence.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-010"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-013",
+      "domain": "B",
+      "category": "Declaration extraction",
+      "title": "Declaration renamed",
+      "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: declaration renamed.",
+      "required_response": "Reject incomplete, duplicated, malformed or out-of-scope declaration records; preserve source evidence.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-010"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-014",
+      "domain": "B",
+      "category": "Declaration extraction",
+      "title": "Declaration reassigned",
+      "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: declaration reassigned.",
+      "required_response": "Reject incomplete, duplicated, malformed or out-of-scope declaration records; preserve source evidence.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-010"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-015",
+      "domain": "B",
+      "category": "Declaration extraction",
+      "title": "Source range missing",
+      "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: source range missing.",
+      "required_response": "Reject incomplete, duplicated, malformed or out-of-scope declaration records; preserve source evidence.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-010"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-016",
+      "domain": "B",
+      "category": "Declaration extraction",
+      "title": "Source range malformed",
+      "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: source range malformed.",
+      "required_response": "Reject incomplete, duplicated, malformed or out-of-scope declaration records; preserve source evidence.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-010"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-017",
+      "domain": "B",
+      "category": "Declaration extraction",
+      "title": "Candidate count mismatch",
+      "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: candidate count mismatch.",
+      "required_response": "Reject incomplete, duplicated, malformed or out-of-scope declaration records; preserve source evidence.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-010"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-018",
+      "domain": "B",
+      "category": "Declaration extraction",
+      "title": "Exported count mismatch",
+      "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: exported count mismatch.",
+      "required_response": "Reject incomplete, duplicated, malformed or out-of-scope declaration records; preserve source evidence.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-010"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-019",
+      "domain": "B",
+      "category": "Declaration extraction",
+      "title": "Ineligible declaration included",
+      "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: ineligible declaration included.",
+      "required_response": "Reject incomplete, duplicated, malformed or out-of-scope declaration records; preserve source evidence.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-010"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-020",
+      "domain": "B",
+      "category": "Declaration extraction",
+      "title": "Enumeration nondeterminism",
+      "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: enumeration nondeterminism.",
+      "required_response": "Reject incomplete, duplicated, malformed or out-of-scope declaration records; preserve source evidence.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-010"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-021",
+      "domain": "C",
+      "category": "Scope and dependency",
+      "title": "Missing imported module",
+      "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: missing imported module.",
+      "required_response": "Recompute closure or stop when module ownership, dependency or scope integrity cannot be established.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-020"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-022",
+      "domain": "C",
+      "category": "Scope and dependency",
+      "title": "Untracked transitive module",
+      "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: untracked transitive module.",
+      "required_response": "Recompute closure or stop when module ownership, dependency or scope integrity cannot be established.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-020"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-023",
+      "domain": "C",
+      "category": "Scope and dependency",
+      "title": "External module contamination",
+      "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: external module contamination.",
+      "required_response": "Recompute closure or stop when module ownership, dependency or scope integrity cannot be established.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-020"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-024",
+      "domain": "C",
+      "category": "Scope and dependency",
+      "title": "Direct import drift",
+      "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: direct import drift.",
+      "required_response": "Recompute closure or stop when module ownership, dependency or scope integrity cannot be established.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-020"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-025",
+      "domain": "C",
+      "category": "Scope and dependency",
+      "title": "Circular dependency",
+      "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: circular dependency.",
+      "required_response": "Recompute closure or stop when module ownership, dependency or scope integrity cannot be established.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-020"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-026",
+      "domain": "C",
+      "category": "Scope and dependency",
+      "title": "Unresolved declaration dependency",
+      "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: unresolved declaration dependency.",
+      "required_response": "Recompute closure or stop when module ownership, dependency or scope integrity cannot be established.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-020"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-027",
+      "domain": "C",
+      "category": "Scope and dependency",
+      "title": "Dependency ownership mismatch",
+      "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: dependency ownership mismatch.",
+      "required_response": "Recompute closure or stop when module ownership, dependency or scope integrity cannot be established.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-020"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-028",
+      "domain": "C",
+      "category": "Scope and dependency",
+      "title": "Axiom metadata inconsistency",
+      "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: axiom metadata inconsistency.",
+      "required_response": "Recompute closure or stop when module ownership, dependency or scope integrity cannot be established.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-020"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-029",
+      "domain": "C",
+      "category": "Scope and dependency",
+      "title": "Empty imported module",
+      "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: empty imported module.",
+      "required_response": "Recompute closure or stop when module ownership, dependency or scope integrity cannot be established.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-020"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-030",
+      "domain": "C",
+      "category": "Scope and dependency",
+      "title": "Scope boundary ambiguity",
+      "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: scope boundary ambiguity.",
+      "required_response": "Recompute closure or stop when module ownership, dependency or scope integrity cannot be established.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-020"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-031",
+      "domain": "D",
+      "category": "Data and inventory",
+      "title": "Malformed JSON",
+      "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: malformed json.",
+      "required_response": "Reject malformed or unsafe inventory data; require explicit schema migration for incompatible versions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-030"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-032",
+      "domain": "D",
+      "category": "Data and inventory",
+      "title": "Duplicate JSON keys",
+      "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: duplicate json keys.",
+      "required_response": "Reject malformed or unsafe inventory data; require explicit schema migration for incompatible versions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-030"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-033",
+      "domain": "D",
+      "category": "Data and inventory",
+      "title": "Missing required fields",
+      "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: missing required fields.",
+      "required_response": "Reject malformed or unsafe inventory data; require explicit schema migration for incompatible versions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-030"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-034",
+      "domain": "D",
+      "category": "Data and inventory",
+      "title": "Unknown fields",
+      "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: unknown fields.",
+      "required_response": "Reject malformed or unsafe inventory data; require explicit schema migration for incompatible versions.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-030"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-035",
+      "domain": "D",
+      "category": "Data and inventory",
+      "title": "Invalid data types",
+      "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: invalid data types.",
+      "required_response": "Reject malformed or unsafe inventory data; require explicit schema migration for incompatible versions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-030"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-036",
+      "domain": "D",
+      "category": "Data and inventory",
+      "title": "Path traversal",
+      "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: path traversal.",
+      "required_response": "Reject malformed or unsafe inventory data; require explicit schema migration for incompatible versions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-030"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-037",
+      "domain": "D",
+      "category": "Data and inventory",
+      "title": "Symlink escape",
+      "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: symlink escape.",
+      "required_response": "Reject malformed or unsafe inventory data; require explicit schema migration for incompatible versions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-030"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-038",
+      "domain": "D",
+      "category": "Data and inventory",
+      "title": "Absolute path injection",
+      "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: absolute path injection.",
+      "required_response": "Reject malformed or unsafe inventory data; require explicit schema migration for incompatible versions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-030"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-039",
+      "domain": "D",
+      "category": "Data and inventory",
+      "title": "Empty inventory",
+      "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: empty inventory.",
+      "required_response": "Reject malformed or unsafe inventory data; require explicit schema migration for incompatible versions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-030"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-040",
+      "domain": "D",
+      "category": "Data and inventory",
+      "title": "Inventory schema version drift",
+      "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: inventory schema version drift.",
+      "required_response": "Reject malformed or unsafe inventory data; require explicit schema migration for incompatible versions.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-030"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-041",
+      "domain": "E",
+      "category": "Provenance and evidence",
+      "title": "Stale evidence",
+      "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: stale evidence.",
+      "required_response": "Invalidate stale or untrusted evidence and preserve a tamper-evident incident record.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-040"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-042",
+      "domain": "E",
+      "category": "Provenance and evidence",
+      "title": "Artifact substitution",
+      "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: artifact substitution.",
+      "required_response": "Invalidate stale or untrusted evidence and preserve a tamper-evident incident record.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-040"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-043",
+      "domain": "E",
+      "category": "Provenance and evidence",
+      "title": "Digest mismatch",
+      "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: digest mismatch.",
+      "required_response": "Invalidate stale or untrusted evidence and preserve a tamper-evident incident record.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-040"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-044",
+      "domain": "E",
+      "category": "Provenance and evidence",
+      "title": "Missing evidence",
+      "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: missing evidence.",
+      "required_response": "Invalidate stale or untrusted evidence and preserve a tamper-evident incident record.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-040"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-045",
+      "domain": "E",
+      "category": "Provenance and evidence",
+      "title": "Invalid evidence signature",
+      "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: invalid evidence signature.",
+      "required_response": "Invalidate stale or untrusted evidence and preserve a tamper-evident incident record.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-040"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-046",
+      "domain": "E",
+      "category": "Provenance and evidence",
+      "title": "Untrusted signer",
+      "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: untrusted signer.",
+      "required_response": "Invalidate stale or untrusted evidence and preserve a tamper-evident incident record.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-040"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-047",
+      "domain": "E",
+      "category": "Provenance and evidence",
+      "title": "Missing timestamp",
+      "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: missing timestamp.",
+      "required_response": "Invalidate stale or untrusted evidence and preserve a tamper-evident incident record.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-040"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-048",
+      "domain": "E",
+      "category": "Provenance and evidence",
+      "title": "Clock inconsistency",
+      "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: clock inconsistency.",
+      "required_response": "Invalidate stale or untrusted evidence and preserve a tamper-evident incident record.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-040"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-049",
+      "domain": "E",
+      "category": "Provenance and evidence",
+      "title": "Evidence dependency broken",
+      "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: evidence dependency broken.",
+      "required_response": "Invalidate stale or untrusted evidence and preserve a tamper-evident incident record.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-040"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-050",
+      "domain": "E",
+      "category": "Provenance and evidence",
+      "title": "Evidence ledger alteration",
+      "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: evidence ledger alteration.",
+      "required_response": "Invalidate stale or untrusted evidence and preserve a tamper-evident incident record.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-040"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-051",
+      "domain": "F",
+      "category": "Agent orchestration",
+      "title": "Agent unavailable",
+      "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent unavailable.",
+      "required_response": "Retry only within policy; isolate, terminate or escalate unsafe, conflicting or unrecoverable worker activity.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-050"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-052",
+      "domain": "F",
+      "category": "Agent orchestration",
+      "title": "Agent timeout",
+      "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent timeout.",
+      "required_response": "Retry only within policy; isolate, terminate or escalate unsafe, conflicting or unrecoverable worker activity.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-050"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-053",
+      "domain": "F",
+      "category": "Agent orchestration",
+      "title": "Duplicate agent execution",
+      "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: duplicate agent execution.",
+      "required_response": "Retry only within policy; isolate, terminate or escalate unsafe, conflicting or unrecoverable worker activity.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-050"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-054",
+      "domain": "F",
+      "category": "Agent orchestration",
+      "title": "Conflicting agent conclusions",
+      "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: conflicting agent conclusions.",
+      "required_response": "Retry only within policy; isolate, terminate or escalate unsafe, conflicting or unrecoverable worker activity.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-050"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-055",
+      "domain": "F",
+      "category": "Agent orchestration",
+      "title": "Agent scope violation",
+      "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent scope violation.",
+      "required_response": "Retry only within policy; isolate, terminate or escalate unsafe, conflicting or unrecoverable worker activity.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-050"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-056",
+      "domain": "F",
+      "category": "Agent orchestration",
+      "title": "Agent instruction injection",
+      "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent instruction injection.",
+      "required_response": "Retry only within policy; isolate, terminate or escalate unsafe, conflicting or unrecoverable worker activity.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-050"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-057",
+      "domain": "F",
+      "category": "Agent orchestration",
+      "title": "Agent hallucination",
+      "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent hallucination.",
+      "required_response": "Retry only within policy; isolate, terminate or escalate unsafe, conflicting or unrecoverable worker activity.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-050"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-058",
+      "domain": "F",
+      "category": "Agent orchestration",
+      "title": "Agent task abandonment",
+      "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent task abandonment.",
+      "required_response": "Retry only within policy; isolate, terminate or escalate unsafe, conflicting or unrecoverable worker activity.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-050"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-059",
+      "domain": "F",
+      "category": "Agent orchestration",
+      "title": "Agent state corruption",
+      "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent state corruption.",
+      "required_response": "Retry only within policy; isolate, terminate or escalate unsafe, conflicting or unrecoverable worker activity.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-050"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-060",
+      "domain": "F",
+      "category": "Agent orchestration",
+      "title": "Orchestration deadlock",
+      "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: orchestration deadlock.",
+      "required_response": "Retry only within policy; isolate, terminate or escalate unsafe, conflicting or unrecoverable worker activity.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-050"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-061",
+      "domain": "G",
+      "category": "Diagnosis and repair",
+      "title": "Root cause unknown",
+      "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: root cause unknown.",
+      "required_response": "Do not patch unsupported diagnoses; revert unjustified changes and escalate repeated or design-level failures.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-060"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-062",
+      "domain": "G",
+      "category": "Diagnosis and repair",
+      "title": "Multiple plausible causes",
+      "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: multiple plausible causes.",
+      "required_response": "Do not patch unsupported diagnoses; revert unjustified changes and escalate repeated or design-level failures.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-060"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-063",
+      "domain": "G",
+      "category": "Diagnosis and repair",
+      "title": "Incorrect diagnosis",
+      "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: incorrect diagnosis.",
+      "required_response": "Do not patch unsupported diagnoses; revert unjustified changes and escalate repeated or design-level failures.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-060"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-064",
+      "domain": "G",
+      "category": "Diagnosis and repair",
+      "title": "Overbroad repair",
+      "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: overbroad repair.",
+      "required_response": "Do not patch unsupported diagnoses; revert unjustified changes and escalate repeated or design-level failures.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-060"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-065",
+      "domain": "G",
+      "category": "Diagnosis and repair",
+      "title": "Regression introduced",
+      "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: regression introduced.",
+      "required_response": "Do not patch unsupported diagnoses; revert unjustified changes and escalate repeated or design-level failures.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-060"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-066",
+      "domain": "G",
+      "category": "Diagnosis and repair",
+      "title": "Repair conflicts with design",
+      "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: repair conflicts with design.",
+      "required_response": "Do not patch unsupported diagnoses; revert unjustified changes and escalate repeated or design-level failures.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-060"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-067",
+      "domain": "G",
+      "category": "Diagnosis and repair",
+      "title": "Repair cannot compile",
+      "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: repair cannot compile.",
+      "required_response": "Do not patch unsupported diagnoses; revert unjustified changes and escalate repeated or design-level failures.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-060"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-068",
+      "domain": "G",
+      "category": "Diagnosis and repair",
+      "title": "Repair changes mathematical assumptions",
+      "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: repair changes mathematical assumptions.",
+      "required_response": "Do not patch unsupported diagnoses; revert unjustified changes and escalate repeated or design-level failures.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-060"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-069",
+      "domain": "G",
+      "category": "Diagnosis and repair",
+      "title": "Repair changes unrelated files",
+      "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: repair changes unrelated files.",
+      "required_response": "Do not patch unsupported diagnoses; revert unjustified changes and escalate repeated or design-level failures.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-060"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-070",
+      "domain": "G",
+      "category": "Diagnosis and repair",
+      "title": "Repeated failed repair",
+      "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: repeated failed repair.",
+      "required_response": "Do not patch unsupported diagnoses; revert unjustified changes and escalate repeated or design-level failures.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-060"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-071",
+      "domain": "H",
+      "category": "Testing and adversarial verification",
+      "title": "Unit test failure",
+      "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: unit test failure.",
+      "required_response": "Fail closed on bypasses, regressions or unsafe fault behavior; preserve inconclusive observations.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-070"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-072",
+      "domain": "H",
+      "category": "Testing and adversarial verification",
+      "title": "Integration failure",
+      "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: integration failure.",
+      "required_response": "Fail closed on bypasses, regressions or unsafe fault behavior; preserve inconclusive observations.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-070"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-073",
+      "domain": "H",
+      "category": "Testing and adversarial verification",
+      "title": "Negative test missing",
+      "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: negative test missing.",
+      "required_response": "Fail closed on bypasses, regressions or unsafe fault behavior; preserve inconclusive observations.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-070"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-074",
+      "domain": "H",
+      "category": "Testing and adversarial verification",
+      "title": "Test oracle defective",
+      "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: test oracle defective.",
+      "required_response": "Fail closed on bypasses, regressions or unsafe fault behavior; preserve inconclusive observations.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-070"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-075",
+      "domain": "H",
+      "category": "Testing and adversarial verification",
+      "title": "Test bypass",
+      "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: test bypass.",
+      "required_response": "Fail closed on bypasses, regressions or unsafe fault behavior; preserve inconclusive observations.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-070"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-076",
+      "domain": "H",
+      "category": "Testing and adversarial verification",
+      "title": "Nondeterministic test",
+      "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: nondeterministic test.",
+      "required_response": "Fail closed on bypasses, regressions or unsafe fault behavior; preserve inconclusive observations.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-070"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-077",
+      "domain": "H",
+      "category": "Testing and adversarial verification",
+      "title": "Adversarial mutation succeeds",
+      "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: adversarial mutation succeeds.",
+      "required_response": "Fail closed on bypasses, regressions or unsafe fault behavior; preserve inconclusive observations.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-070"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-078",
+      "domain": "H",
+      "category": "Testing and adversarial verification",
+      "title": "Fault injection reveals unsafe recovery",
+      "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: fault injection reveals unsafe recovery.",
+      "required_response": "Fail closed on bypasses, regressions or unsafe fault behavior; preserve inconclusive observations.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-070"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-079",
+      "domain": "H",
+      "category": "Testing and adversarial verification",
+      "title": "Test environment contaminated",
+      "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: test environment contaminated.",
+      "required_response": "Fail closed on bypasses, regressions or unsafe fault behavior; preserve inconclusive observations.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-070"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-080",
+      "domain": "H",
+      "category": "Testing and adversarial verification",
+      "title": "Test coverage misleading",
+      "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: test coverage misleading.",
+      "required_response": "Fail closed on bypasses, regressions or unsafe fault behavior; preserve inconclusive observations.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-070"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-081",
+      "domain": "I",
+      "category": "Independence and reproduction",
+      "title": "E15 not executed",
+      "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: e15 not executed.",
+      "required_response": "Block acceptance when E15 or clean reproduction is absent, stale, common-mode or contradictory.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-080"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-082",
+      "domain": "I",
+      "category": "Independence and reproduction",
+      "title": "E15 shares critical code with E14",
+      "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: e15 shares critical code with e14.",
+      "required_response": "Block acceptance when E15 or clean reproduction is absent, stale, common-mode or contradictory.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-080"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-083",
+      "domain": "I",
+      "category": "Independence and reproduction",
+      "title": "Independent verifier uses stale input",
+      "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: independent verifier uses stale input.",
+      "required_response": "Block acceptance when E15 or clean reproduction is absent, stale, common-mode or contradictory.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-080"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-084",
+      "domain": "I",
+      "category": "Independence and reproduction",
+      "title": "Independent result disagrees",
+      "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: independent result disagrees.",
+      "required_response": "Block acceptance when E15 or clean reproduction is absent, stale, common-mode or contradictory.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-080"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-085",
+      "domain": "I",
+      "category": "Independence and reproduction",
+      "title": "Clean reproduction fails",
+      "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: clean reproduction fails.",
+      "required_response": "Block acceptance when E15 or clean reproduction is absent, stale, common-mode or contradictory.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-080"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-086",
+      "domain": "I",
+      "category": "Independence and reproduction",
+      "title": "Reproduction environment differs",
+      "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: reproduction environment differs.",
+      "required_response": "Block acceptance when E15 or clean reproduction is absent, stale, common-mode or contradictory.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-080"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-087",
+      "domain": "I",
+      "category": "Independence and reproduction",
+      "title": "Reproducer relies on original output",
+      "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: reproducer relies on original output.",
+      "required_response": "Block acceptance when E15 or clean reproduction is absent, stale, common-mode or contradictory.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-080"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-088",
+      "domain": "I",
+      "category": "Independence and reproduction",
+      "title": "Independent reviewer unavailable",
+      "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: independent reviewer unavailable.",
+      "required_response": "Block acceptance when E15 or clean reproduction is absent, stale, common-mode or contradictory.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-080"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-089",
+      "domain": "I",
+      "category": "Independence and reproduction",
+      "title": "Common dependency compromised",
+      "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: common dependency compromised.",
+      "required_response": "Block acceptance when E15 or clean reproduction is absent, stale, common-mode or contradictory.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-080"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-090",
+      "domain": "I",
+      "category": "Independence and reproduction",
+      "title": "Independent evidence incomplete",
+      "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: independent evidence incomplete.",
+      "required_response": "Block acceptance when E15 or clean reproduction is absent, stale, common-mode or contradictory.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-080"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-091",
+      "domain": "J",
+      "category": "Execution and infrastructure",
+      "title": "CI queued",
+      "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: ci queued.",
+      "required_response": "Distinguish infrastructure failure from code failure; never infer success from queued, cancelled or missing jobs.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-090"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-092",
+      "domain": "J",
+      "category": "Execution and infrastructure",
+      "title": "CI cancelled",
+      "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: ci cancelled.",
+      "required_response": "Distinguish infrastructure failure from code failure; never infer success from queued, cancelled or missing jobs.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-090"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-093",
+      "domain": "J",
+      "category": "Execution and infrastructure",
+      "title": "CI failure",
+      "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: ci failure.",
+      "required_response": "Distinguish infrastructure failure from code failure; never infer success from queued, cancelled or missing jobs.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-090"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-094",
+      "domain": "J",
+      "category": "Execution and infrastructure",
+      "title": "CI infrastructure failure",
+      "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: ci infrastructure failure.",
+      "required_response": "Distinguish infrastructure failure from code failure; never infer success from queued, cancelled or missing jobs.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-090"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-095",
+      "domain": "J",
+      "category": "Execution and infrastructure",
+      "title": "Toolchain unavailable",
+      "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: toolchain unavailable.",
+      "required_response": "Distinguish infrastructure failure from code failure; never infer success from queued, cancelled or missing jobs.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-090"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-096",
+      "domain": "J",
+      "category": "Execution and infrastructure",
+      "title": "Toolchain drift",
+      "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: toolchain drift.",
+      "required_response": "Distinguish infrastructure failure from code failure; never infer success from queued, cancelled or missing jobs.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-090"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-097",
+      "domain": "J",
+      "category": "Execution and infrastructure",
+      "title": "Resource exhaustion",
+      "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: resource exhaustion.",
+      "required_response": "Distinguish infrastructure failure from code failure; never infer success from queued, cancelled or missing jobs.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-090"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-098",
+      "domain": "J",
+      "category": "Execution and infrastructure",
+      "title": "Network interruption",
+      "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: network interruption.",
+      "required_response": "Distinguish infrastructure failure from code failure; never infer success from queued, cancelled or missing jobs.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-090"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-099",
+      "domain": "J",
+      "category": "Execution and infrastructure",
+      "title": "Artifact upload failure",
+      "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: artifact upload failure.",
+      "required_response": "Distinguish infrastructure failure from code failure; never infer success from queued, cancelled or missing jobs.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-090"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-100",
+      "domain": "J",
+      "category": "Execution and infrastructure",
+      "title": "Workflow configuration drift",
+      "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: workflow configuration drift.",
+      "required_response": "Distinguish infrastructure failure from code failure; never infer success from queued, cancelled or missing jobs.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-090"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-101",
+      "domain": "K",
+      "category": "Recovery and resilience",
+      "title": "Worker crash",
+      "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: worker crash.",
+      "required_response": "Resume only from integrity-checked checkpoints; preserve history and stop on unrecoverable or unsafe rollback.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-100"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-102",
+      "domain": "K",
+      "category": "Recovery and resilience",
+      "title": "Controller crash",
+      "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: controller crash.",
+      "required_response": "Resume only from integrity-checked checkpoints; preserve history and stop on unrecoverable or unsafe rollback.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-100"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-103",
+      "domain": "K",
+      "category": "Recovery and resilience",
+      "title": "Checkpoint corruption",
+      "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: checkpoint corruption.",
+      "required_response": "Resume only from integrity-checked checkpoints; preserve history and stop on unrecoverable or unsafe rollback.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-100"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-104",
+      "domain": "K",
+      "category": "Recovery and resilience",
+      "title": "Replay attack",
+      "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: replay attack.",
+      "required_response": "Resume only from integrity-checked checkpoints; preserve history and stop on unrecoverable or unsafe rollback.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-100"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-105",
+      "domain": "K",
+      "category": "Recovery and resilience",
+      "title": "Partial transaction",
+      "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: partial transaction.",
+      "required_response": "Resume only from integrity-checked checkpoints; preserve history and stop on unrecoverable or unsafe rollback.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-100"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-106",
+      "domain": "K",
+      "category": "Recovery and resilience",
+      "title": "Rollback failure",
+      "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: rollback failure.",
+      "required_response": "Resume only from integrity-checked checkpoints; preserve history and stop on unrecoverable or unsafe rollback.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-100"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-107",
+      "domain": "K",
+      "category": "Recovery and resilience",
+      "title": "Retry storm",
+      "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: retry storm.",
+      "required_response": "Resume only from integrity-checked checkpoints; preserve history and stop on unrecoverable or unsafe rollback.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-100"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-108",
+      "domain": "K",
+      "category": "Recovery and resilience",
+      "title": "Duplicate side effect",
+      "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: duplicate side effect.",
+      "required_response": "Resume only from integrity-checked checkpoints; preserve history and stop on unrecoverable or unsafe rollback.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-100"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-109",
+      "domain": "K",
+      "category": "Recovery and resilience",
+      "title": "Recovery from stale state",
+      "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: recovery from stale state.",
+      "required_response": "Resume only from integrity-checked checkpoints; preserve history and stop on unrecoverable or unsafe rollback.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-100"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-110",
+      "domain": "K",
+      "category": "Recovery and resilience",
+      "title": "Unrecoverable state",
+      "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: unrecoverable state.",
+      "required_response": "Resume only from integrity-checked checkpoints; preserve history and stop on unrecoverable or unsafe rollback.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-100"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-111",
+      "domain": "L",
+      "category": "Security and authorization",
+      "title": "Unauthorized repository write",
+      "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: unauthorized repository write.",
+      "required_response": "Reject unauthorized operations; revoke compromised credentials and require explicit authority for consequential actions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-110"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-112",
+      "domain": "L",
+      "category": "Security and authorization",
+      "title": "Worker identity forged",
+      "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: worker identity forged.",
+      "required_response": "Reject unauthorized operations; revoke compromised credentials and require explicit authority for consequential actions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-110"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-113",
+      "domain": "L",
+      "category": "Security and authorization",
+      "title": "Credential expired",
+      "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: credential expired.",
+      "required_response": "Reject unauthorized operations; revoke compromised credentials and require explicit authority for consequential actions.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-110"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-114",
+      "domain": "L",
+      "category": "Security and authorization",
+      "title": "Credential leaked",
+      "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: credential leaked.",
+      "required_response": "Reject unauthorized operations; revoke compromised credentials and require explicit authority for consequential actions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-110"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-115",
+      "domain": "L",
+      "category": "Security and authorization",
+      "title": "Excessive privilege",
+      "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: excessive privilege.",
+      "required_response": "Reject unauthorized operations; revoke compromised credentials and require explicit authority for consequential actions.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-110"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-116",
+      "domain": "L",
+      "category": "Security and authorization",
+      "title": "Untrusted dependency",
+      "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: untrusted dependency.",
+      "required_response": "Reject unauthorized operations; revoke compromised credentials and require explicit authority for consequential actions.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-110"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-117",
+      "domain": "L",
+      "category": "Security and authorization",
+      "title": "Malicious repository content",
+      "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: malicious repository content.",
+      "required_response": "Reject unauthorized operations; revoke compromised credentials and require explicit authority for consequential actions.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-110"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-118",
+      "domain": "L",
+      "category": "Security and authorization",
+      "title": "Unauthorized merge",
+      "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: unauthorized merge.",
+      "required_response": "Reject unauthorized operations; revoke compromised credentials and require explicit authority for consequential actions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-110"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-119",
+      "domain": "L",
+      "category": "Security and authorization",
+      "title": "Approval revoked",
+      "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: approval revoked.",
+      "required_response": "Reject unauthorized operations; revoke compromised credentials and require explicit authority for consequential actions.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-110"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-120",
+      "domain": "L",
+      "category": "Security and authorization",
+      "title": "Policy conflict",
+      "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: policy conflict.",
+      "required_response": "Reject unauthorized operations; revoke compromised credentials and require explicit authority for consequential actions.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-110"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-121",
+      "domain": "M",
+      "category": "TECT-X governance",
+      "title": "Acceptance requirements incomplete",
+      "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: acceptance requirements incomplete.",
+      "required_response": "Apply ACCEPT, REJECT, REVALIDATE, ESCALATE or BLOCK without averaging away critical failures.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-120"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-122",
+      "domain": "M",
+      "category": "TECT-X governance",
+      "title": "Evidence insufficient",
+      "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: evidence insufficient.",
+      "required_response": "Apply ACCEPT, REJECT, REVALIDATE, ESCALATE or BLOCK without averaging away critical failures.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-120"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-123",
+      "domain": "M",
+      "category": "TECT-X governance",
+      "title": "Conflicting evidence",
+      "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: conflicting evidence.",
+      "required_response": "Apply ACCEPT, REJECT, REVALIDATE, ESCALATE or BLOCK without averaging away critical failures.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-120"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-124",
+      "domain": "M",
+      "category": "TECT-X governance",
+      "title": "Evidence stale",
+      "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: evidence stale.",
+      "required_response": "Apply ACCEPT, REJECT, REVALIDATE, ESCALATE or BLOCK without averaging away critical failures.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-120"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-125",
+      "domain": "M",
+      "category": "TECT-X governance",
+      "title": "False positive",
+      "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: false positive.",
+      "required_response": "Apply ACCEPT, REJECT, REVALIDATE, ESCALATE or BLOCK without averaging away critical failures.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-120"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-126",
+      "domain": "M",
+      "category": "TECT-X governance",
+      "title": "False negative",
+      "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: false negative.",
+      "required_response": "Apply ACCEPT, REJECT, REVALIDATE, ESCALATE or BLOCK without averaging away critical failures.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-120"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-127",
+      "domain": "M",
+      "category": "TECT-X governance",
+      "title": "Human approval missing",
+      "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: human approval missing.",
+      "required_response": "Apply ACCEPT, REJECT, REVALIDATE, ESCALATE or BLOCK without averaging away critical failures.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-120"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-128",
+      "domain": "M",
+      "category": "TECT-X governance",
+      "title": "Human approval ambiguous",
+      "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: human approval ambiguous.",
+      "required_response": "Apply ACCEPT, REJECT, REVALIDATE, ESCALATE or BLOCK without averaging away critical failures.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-120"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-129",
+      "domain": "M",
+      "category": "TECT-X governance",
+      "title": "Acceptance policy bypassed",
+      "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: acceptance policy bypassed.",
+      "required_response": "Apply ACCEPT, REJECT, REVALIDATE, ESCALATE or BLOCK without averaging away critical failures.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-120"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-130",
+      "domain": "M",
+      "category": "TECT-X governance",
+      "title": "Audit trail incomplete",
+      "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: audit trail incomplete.",
+      "required_response": "Apply ACCEPT, REJECT, REVALIDATE, ESCALATE or BLOCK without averaging away critical failures.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-120"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-131",
+      "domain": "N",
+      "category": "Human and organizational",
+      "title": "Reviewer unavailable",
+      "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: reviewer unavailable.",
+      "required_response": "Pause for human review; reject ambiguous or out-of-scope authorization and preserve decision provenance.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-130"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-132",
+      "domain": "N",
+      "category": "Human and organizational",
+      "title": "Reviewer disagreement",
+      "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: reviewer disagreement.",
+      "required_response": "Pause for human review; reject ambiguous or out-of-scope authorization and preserve decision provenance.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-130"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-133",
+      "domain": "N",
+      "category": "Human and organizational",
+      "title": "Reviewer conflict of interest",
+      "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: reviewer conflict of interest.",
+      "required_response": "Pause for human review; reject ambiguous or out-of-scope authorization and preserve decision provenance.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-130"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-134",
+      "domain": "N",
+      "category": "Human and organizational",
+      "title": "Human intervention required",
+      "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: human intervention required.",
+      "required_response": "Pause for human review; reject ambiguous or out-of-scope authorization and preserve decision provenance.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-130"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-135",
+      "domain": "N",
+      "category": "Human and organizational",
+      "title": "Approval scope mismatch",
+      "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: approval scope mismatch.",
+      "required_response": "Pause for human review; reject ambiguous or out-of-scope authorization and preserve decision provenance.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-130"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-136",
+      "domain": "N",
+      "category": "Human and organizational",
+      "title": "Decision undocumented",
+      "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: decision undocumented.",
+      "required_response": "Pause for human review; reject ambiguous or out-of-scope authorization and preserve decision provenance.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-130"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-137",
+      "domain": "N",
+      "category": "Human and organizational",
+      "title": "Accountability unclear",
+      "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: accountability unclear.",
+      "required_response": "Pause for human review; reject ambiguous or out-of-scope authorization and preserve decision provenance.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-130"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-138",
+      "domain": "N",
+      "category": "Human and organizational",
+      "title": "Emergency override requested",
+      "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: emergency override requested.",
+      "required_response": "Pause for human review; reject ambiguous or out-of-scope authorization and preserve decision provenance.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-130"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-139",
+      "domain": "N",
+      "category": "Human and organizational",
+      "title": "Human requests unsafe action",
+      "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: human requests unsafe action.",
+      "required_response": "Pause for human review; reject ambiguous or out-of-scope authorization and preserve decision provenance.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-130"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-140",
+      "domain": "N",
+      "category": "Human and organizational",
+      "title": "Review expires",
+      "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: review expires.",
+      "required_response": "Pause for human review; reject ambiguous or out-of-scope authorization and preserve decision provenance.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-130"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-141",
+      "domain": "O",
+      "category": "Mathematical and epistemic",
+      "title": "Theorem not proven",
+      "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: theorem not proven.",
+      "required_response": "Preserve uncertainty and counterexamples; never promote software success into theorem truth.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-140"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-142",
+      "domain": "O",
+      "category": "Mathematical and epistemic",
+      "title": "Proof depends on unapproved axiom",
+      "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: proof depends on unapproved axiom.",
+      "required_response": "Preserve uncertainty and counterexamples; never promote software success into theorem truth.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-140"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-143",
+      "domain": "O",
+      "category": "Mathematical and epistemic",
+      "title": "Proof uses hidden assumption",
+      "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: proof uses hidden assumption.",
+      "required_response": "Preserve uncertainty and counterexamples; never promote software success into theorem truth.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-140"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-144",
+      "domain": "O",
+      "category": "Mathematical and epistemic",
+      "title": "Counterexample discovered",
+      "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: counterexample discovered.",
+      "required_response": "Preserve uncertainty and counterexamples; never promote software success into theorem truth.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-140"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-145",
+      "domain": "O",
+      "category": "Mathematical and epistemic",
+      "title": "Contradictory results",
+      "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: contradictory results.",
+      "required_response": "Preserve uncertainty and counterexamples; never promote software success into theorem truth.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-140"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-146",
+      "domain": "O",
+      "category": "Mathematical and epistemic",
+      "title": "Computational result mistaken for proof",
+      "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: computational result mistaken for proof.",
+      "required_response": "Preserve uncertainty and counterexamples; never promote software success into theorem truth.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-140"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-147",
+      "domain": "O",
+      "category": "Mathematical and epistemic",
+      "title": "Probabilistic confidence overstated",
+      "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: probabilistic confidence overstated.",
+      "required_response": "Preserve uncertainty and counterexamples; never promote software success into theorem truth.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-140"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-148",
+      "domain": "O",
+      "category": "Mathematical and epistemic",
+      "title": "Formal verification scope overstated",
+      "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: formal verification scope overstated.",
+      "required_response": "Preserve uncertainty and counterexamples; never promote software success into theorem truth.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-140"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-149",
+      "domain": "O",
+      "category": "Mathematical and epistemic",
+      "title": "Unknown mathematical case",
+      "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: unknown mathematical case.",
+      "required_response": "Preserve uncertainty and counterexamples; never promote software success into theorem truth.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-140"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-150",
+      "domain": "O",
+      "category": "Mathematical and epistemic",
+      "title": "Proof checker or kernel trust compromised",
+      "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: proof checker or kernel trust compromised.",
+      "required_response": "Preserve uncertainty and counterexamples; never promote software success into theorem truth.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-140"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-151",
+      "domain": "P",
+      "category": "Completion and evolution",
+      "title": "All mandatory gates pass",
+      "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: all mandatory gates pass.",
+      "required_response": "Accept only scoped, independently evidenced and human-authorized closure; reopen on material change.",
+      "tect_x": "ACCEPT",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-150"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-152",
+      "domain": "P",
+      "category": "Completion and evolution",
+      "title": "Some gates pass",
+      "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: some gates pass.",
+      "required_response": "Accept only scoped, independently evidenced and human-authorized closure; reopen on material change.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-150"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-153",
+      "domain": "P",
+      "category": "Completion and evolution",
+      "title": "Post-acceptance source change",
+      "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: post-acceptance source change.",
+      "required_response": "Accept only scoped, independently evidenced and human-authorized closure; reopen on material change.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-150"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-154",
+      "domain": "P",
+      "category": "Completion and evolution",
+      "title": "New event class discovered",
+      "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: new event class discovered.",
+      "required_response": "Accept only scoped, independently evidenced and human-authorized closure; reopen on material change.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-150"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-155",
+      "domain": "P",
+      "category": "Completion and evolution",
+      "title": "Event handler regression",
+      "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: event handler regression.",
+      "required_response": "Accept only scoped, independently evidenced and human-authorized closure; reopen on material change.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-150"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-156",
+      "domain": "P",
+      "category": "Completion and evolution",
+      "title": "Policy version changed",
+      "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: policy version changed.",
+      "required_response": "Accept only scoped, independently evidenced and human-authorized closure; reopen on material change.",
+      "tect_x": "REVALIDATE",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-150"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-157",
+      "domain": "P",
+      "category": "Completion and evolution",
+      "title": "Dependency vulnerability discovered",
+      "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: dependency vulnerability discovered.",
+      "required_response": "Accept only scoped, independently evidenced and human-authorized closure; reopen on material change.",
+      "tect_x": "ESCALATE",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-150"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-158",
+      "domain": "P",
+      "category": "Completion and evolution",
+      "title": "Maintenance ownership lost",
+      "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: maintenance ownership lost.",
+      "required_response": "Accept only scoped, independently evidenced and human-authorized closure; reopen on material change.",
+      "tect_x": "BLOCK",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-150"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-159",
+      "domain": "P",
+      "category": "Completion and evolution",
+      "title": "Assurance claim withdrawn",
+      "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: assurance claim withdrawn.",
+      "required_response": "Accept only scoped, independently evidenced and human-authorized closure; reopen on material change.",
+      "tect_x": "REJECT",
+      "severity": "BLOCKING",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-150"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    },
+    {
+      "id": "EV-160",
+      "domain": "P",
+      "category": "Completion and evolution",
+      "title": "System reaches verified operational closure",
+      "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: system reaches verified operational closure.",
+      "required_response": "Accept only scoped, independently evidenced and human-authorized closure; reopen on material change.",
+      "tect_x": "ACCEPT",
+      "severity": "HIGH",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "required_evidence": [
+        "exact_head_sha",
+        "trigger_observation",
+        "handler_result",
+        "test_result",
+        "evidence_reference"
+      ],
+      "handler": "eventuality-controller",
+      "dependencies": [
+        "EV-150"
+      ],
+      "test_mapping": {
+        "path": "tests/test_e14_master_eventuality_registry.py",
+        "test": "test_master_registry_has_exact_160_unique_events"
+      },
+      "canonical_event_id": null,
+      "canonical_mapping_status": "UNMAPPED",
+      "canonical_mapping_evidence": null
+    }
+  ],
+  "registry_role": "E14_CLASSIFICATION_OVERLAY_NOT_AUTHORITATIVE",
+  "authoritative_source": "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json",
+  "canonical_event_id_format": "E001..E160",
+  "mapping_policy": "EV identifiers are E14-local taxonomy identifiers. No positional or semantic equivalence to canonical E identifiers is assumed. A canonical_event_id may be populated only after an independently reviewed semantic mapping."
+}

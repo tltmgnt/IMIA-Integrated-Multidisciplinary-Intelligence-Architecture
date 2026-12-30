@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from .uee_imia_runtime import validate_uee_snapshots
 from .ueee_receipts import persist_execution_receipt
 
 SOURCE_COMPONENT = "rust/imia-cnf/src/eventuality.rs"
@@ -149,8 +150,11 @@ def dispatch_cnf_event(
     if not isinstance(artifact_refs, (list, tuple)) or not artifact_refs:
         raise CNFEventHandlerError("content-addressed classifier/input artifacts are required")
     if any(not isinstance(ref, str) or not _SHA256_REF.fullmatch(ref) for ref in artifact_refs):
-        raise CNFEventHandlerError("artifact references must be content-addressed: artifact:sha256:<64-hex> or sha256:<64-hex>")
+        raise CNFEventHandlerError("artifact references must be valid content-addressed artifact:sha256:<64-hex> or sha256:<64-hex> values")
 
+    occurrence_id = _field(occurrence, "occurrence_id")
+    if not isinstance(occurrence_id, str) or not occurrence_id.strip():
+        raise CNFEventHandlerError("caller-assigned unique occurrence_id is required")
     handler_ref = f"{SOURCE_COMPONENT}#{event_id}:v1"
     summary = (
         f"{contract.summary} Canonical policy: {contract.required_response}; "
@@ -159,7 +163,7 @@ def dispatch_cnf_event(
     )
     receipt = {
         "scenario_id": event_id,
-        "occurrence_id": _field(occurrence, "occurrence_id") or f"{event_id}:{observed.get('input_sha256', 'no-input-digest')}",
+        "occurrence_id": occurrence_id.strip(),
         "source_commit": source_commit,
         "handler_ref": handler_ref,
         "executor_id": executor_id,
@@ -184,3 +188,41 @@ def dispatch_cnf_event(
         "coverage_status": "NOT_VERIFIED",
         "promotion": "NOT_AUTHORIZED",
     }
+
+
+
+def dispatch_cnf_event_from_snapshots(
+    store: Any,
+    session_id: str,
+    occurrence: Any,
+    *,
+    catalog_bytes: bytes,
+    registry_bytes: bytes,
+    catalog_sha256: str,
+    registry_sha256: str,
+    source_commit: str,
+    executor_id: str,
+    environment_id: str,
+    attempt: int,
+    artifact_refs: Sequence[str],
+) -> dict[str, Any]:
+    """Validate byte-pinned catalog/registry snapshots before event dispatch."""
+    _, _, definitions = validate_uee_snapshots(
+        catalog_bytes, registry_bytes,
+        catalog_sha256=catalog_sha256,
+        registry_sha256=registry_sha256,
+    )
+    event_id = _field(occurrence, "event_id")
+    if not isinstance(event_id, str) or event_id not in definitions:
+        raise CNFEventHandlerError("event is absent from the validated canonical registry")
+    registry_event = definitions[event_id]
+    return dispatch_cnf_event(
+        store, session_id, occurrence,
+        catalog_event=registry_event,
+        source_commit=source_commit,
+        executor_id=executor_id,
+        environment_id=environment_id,
+        attempt=attempt,
+        artifact_refs=artifact_refs,
+        inventory_digest=registry_sha256,
+    )

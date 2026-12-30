@@ -12,8 +12,14 @@ permissions:
 jobs:
   e14-exporter-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Install pinned Lean toolchain
         shell: bash
         run: |
@@ -25,63 +31,123 @@ jobs:
             --output "$installer"
           sh "$installer" -y --default-toolchain leanprover/lean4:v4.37.1
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build imported IMIA modules
-        working-directory: formal/lean
+
+      - name: Execute deterministic E14/E15 assurance controller
         shell: bash
         run: |
           set -euo pipefail
-          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.1"
-          lake build IMIA.DependencyExport IMIA.Assurance.E14DependencyAuditFixture
-      - name: Run exporter closure regression test
-        working-directory: formal/lean
-        shell: bash
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/e14-dependency-export-smoke.log"
-          lake env lean IMIA/Assurance/E14DependencyExportSmoke.lean 2>&1 | tee "$log"
-          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureAxiom"' "$log"
-          grep -F '"declaration_is_axiom":true' "$log"
-          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureTheorem"' "$log"
-          grep -F '"type":"True"' "$log"
-          grep -F '"module":"IMIA.Assurance.E14DependencyAuditFixture"' "$log"
-          grep -F '"source_range"' "$log"
-          grep -F '"selection_start"' "$log"
-          grep -F '"transitive_dependencies"' "$log"
-          grep -F '"axioms":["IMIA.Assurance.E14Fixture.fixtureAxiom"]' "$log"
-          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureQuantified"' "$log"
-          grep -F '"type":' "$log" | grep -F 'Nat'
-          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureNoncomputable"' "$log"
-          grep -F '"type":"Nat"' "$log"
-          grep -F '"declaration_is_axiom":false' "$log"
-          grep -F '"unresolved_dependencies":[]' "$log"
-      - name: Generate and verify commit-bound Lean source inventory
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo run --manifest-path rust/independent_review/Cargo.toml --bin e14-source-inventory -- formal/lean "$RUNNER_TEMP/e14-source-inventory.json"
-      - name: Independently verify E14 source inventory (E15)
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e15-inventory -- "$RUNNER_TEMP/e14-source-inventory.json" formal/lean
-      - name: Validate declaration provenance against source inventory
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e14-dependency-export -- "$RUNNER_TEMP/e14-dependency-export-smoke.log" "$RUNNER_TEMP/e14-source-inventory.json" formal/lean
-      - name: Upload source inventory
+          python3 tools/e14_agentic_controller.py \
+            --run \
+            --expected-head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --artifact-dir "$RUNNER_TEMP/e14-agentic-assurance" \
+            --receipt "$RUNNER_TEMP/e14-agentic-assurance/e14-agentic-assurance.json"
+
+      - name: Upload commit-bound assurance dossier and gate logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e14-lean-source-inventory
-          path: ${{ runner.temp }}/e14-source-inventory.json
-          if-no-files-found: warn
+          name: e14-agentic-assurance-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/e14-agentic-assurance/
+          if-no-files-found: error
           retention-days: 30
-      - name: Upload exporter output
+
+  e14-clean-runner-repeatability:
+    needs: e14-exporter-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pinned Lean toolchain independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          installer="$RUNNER_TEMP/elan-init.sh"
+          curl --fail --show-error --location --retry 6 --retry-all-errors \
+            --retry-delay 2 --retry-max-time 120 \
+            https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            --output "$installer"
+          sh "$installer" -y --default-toolchain leanprover/lean4:v4.37.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Retrieve primary-run evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: e14-agentic-assurance-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/primary-assurance
+
+      - name: Re-run assurance gates on a fresh runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/e14_agentic_controller.py \
+            --run \
+            --expected-head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --artifact-dir "$RUNNER_TEMP/clean-room-assurance" \
+            --receipt "$RUNNER_TEMP/clean-room-assurance/e14-agentic-assurance.json"
+
+      - name: Compare clean-runner generated deterministic artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/primary-assurance" "$RUNNER_TEMP/clean-room-assurance" "$RUNNER_TEMP/clean-room-assurance/clean-runner-repeatability.json" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          primary, reproduction, output = map(Path, sys.argv[1:])
+          names = [
+              "e14-source-inventory.json",
+              "e14-declaration-scope.json",
+              "e14-dependency-export-smoke.log",
+              "e14-repository-declarations.log",
+          ]
+          comparisons = []
+          for name in names:
+              left, right = primary / name, reproduction / name
+              if not left.is_file() or not right.is_file():
+                  comparisons.append({"artifact": name, "status": "BLOCK", "reason": "artifact missing"})
+                  continue
+              left_hash = hashlib.sha256(left.read_bytes()).hexdigest()
+              right_hash = hashlib.sha256(right.read_bytes()).hexdigest()
+              comparisons.append({
+                  "artifact": name,
+                  "primary_sha256": left_hash,
+                  "reproduction_sha256": right_hash,
+                  "status": "PASS" if left_hash == right_hash else "FAIL",
+              })
+          for name in ("e14-agentic-assurance.json",):
+              left, right = primary / name, reproduction / name
+              if not left.is_file() or not right.is_file():
+                  comparisons.append({"artifact": name, "status": "BLOCK", "reason": "assurance dossier missing"})
+                  continue
+              left_doc, right_doc = json.loads(left.read_text()), json.loads(right.read_text())
+              same_head = left_doc.get("head_sha") == right_doc.get("head_sha") == "${{ github.event.pull_request.head.sha || github.sha }}"
+              both_revalidate = left_doc.get("disposition") == right_doc.get("disposition") == "REVALIDATE"
+              comparisons.append({"artifact": name, "status": "PASS" if same_head and both_revalidate else "FAIL", "same_exact_head": same_head, "both_gate_sets_revalidate": both_revalidate})
+          passed = all(item["status"] == "PASS" for item in comparisons)
+          dossier = {
+              "schema": "imia.e14.clean_runner_repeatability.v1",
+              "source_head_sha": "${{ github.event.pull_request.head.sha || github.sha }}",
+              "fresh_runner": True,
+              "independent_implementation": False,
+              "comparisons": comparisons,
+              "disposition": "REPEATABLE_SAME_IMPLEMENTATION" if passed else "BLOCK",
+              "limitation": "This verifies repeatability on a separate clean runner using the same repository implementation and pinned toolchain. It is not independent implementation reproduction or human acceptance.",
+          }
+          output.write_text(json.dumps(dossier, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(dossier, sort_keys=True))
+          if not passed:
+              raise SystemExit(1)
+          PY
+
+      - name: Upload clean-runner reproduction dossier
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e14-dependency-export-smoke
-          path: ${{ runner.temp }}/e14-dependency-export-smoke.log
-          if-no-files-found: warn
+          name: e14-clean-runner-repeatability-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/clean-room-assurance/
+          if-no-files-found: error
           retention-days: 30

@@ -1,0 +1,1101 @@
+{
+  "schema": "imia.alr-durable-scheduler-eventualities/1.0",
+  "component": "alr-durable-scheduler",
+  "scope": "Evolving local inventory for durable laboratory reservation scheduling over ResearchEventStore. It is not an exhaustive inventory, canonical taxonomy, physical-laboratory safety case, or scientific evidence registry.",
+  "source_of_truth": "ResearchEventStore is the durable event journal; CampaignEvidenceRegistry remains the independent-reproduction authority; TECT-X remains the evidence-governance authority.",
+  "dimensions": [
+    "detection",
+    "classification",
+    "handling",
+    "evidence",
+    "recovery",
+    "governance"
+  ],
+  "coverage": {
+    "detection": {
+      "implemented": 0,
+      "tested": 0,
+      "total": 19,
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
+    },
+    "classification": {
+      "implemented": 0,
+      "tested": 0,
+      "total": 19,
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
+    },
+    "handling": {
+      "implemented": 0,
+      "tested": 0,
+      "total": 19,
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
+    },
+    "evidence": {
+      "implemented": 0,
+      "tested": 0,
+      "total": 19,
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
+    },
+    "recovery": {
+      "implemented": 0,
+      "tested": 0,
+      "total": 19,
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
+    },
+    "governance": {
+      "implemented": 0,
+      "tested": 0,
+      "total": 19,
+      "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
+    }
+  },
+  "events": [
+    {
+      "id": "ALR-SCHED-001",
+      "trigger": "Malformed or invalid scheduling request",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_new_reservation_must_start_in_the_future",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "high",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-002",
+      "trigger": "Unknown or unrecognized scheduler event",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_unknown_event_type_in_verified_scheduler_stream_is_quarantined",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-003",
+      "trigger": "Broken event-store chain or inconsistent persisted history",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_actual_persisted_event_tampering_is_quarantined_read_only",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-004",
+      "trigger": "Duplicate experiment identifier",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_experiment_id_cannot_be_reserved_twice_with_new_key",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "high",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-005",
+      "trigger": "Retry with same idempotency key and same request",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_idempotent_replay_returns_same_reservation_after_restart",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "high",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-006",
+      "trigger": "Idempotency key reused for different request",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_idempotency_key_cannot_be_reused_for_different_request",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-007",
+      "trigger": "Overlapping instrument reservation",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_durable_scheduler_rejects_overlapping_instrument_reservation",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-008",
+      "trigger": "Concurrent stale-head append or duplicate operation",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_two_concurrent_schedulers_cannot_reserve_same_resource_slot",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-009",
+      "trigger": "Cancellation before reservation start",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_cancellation_is_durable_and_only_before_start",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "high",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-010",
+      "trigger": "Cancellation at or after reservation start",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_cannot_cancel_at_or_after_reservation_start",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-011",
+      "trigger": "Cancellation event missing actor, reason, or timestamp",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_replay_quarantines_cancellation_missing_required_provenance",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-012",
+      "trigger": "Process restart and reservation replay",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_reservations_survive_scheduler_and_store_reopen",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "high",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-013",
+      "trigger": "Cross-laboratory session isolation",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_lab_sessions_are_isolated_by_lab_id",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-014",
+      "trigger": "Storage unavailable, disk full, lock timeout, or resource exhaustion",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "BLOCKED_PENDING_IMPLEMENTATION",
+      "test_ref": null,
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_IMPLEMENTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-015",
+      "trigger": "Schema migration or unsupported persisted schema version",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
+      "test_ref": "tests/test_research_event_store.py",
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "high",
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-016",
+      "trigger": "Authorization receipt replay, trust-root rotation, or revocation",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "BLOCKED_PENDING_IMPLEMENTATION",
+      "test_ref": null,
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_IMPLEMENTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-017",
+      "trigger": "Operator-directed recovery, replay, supersession, and archival",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "BLOCKED_PENDING_IMPLEMENTATION",
+      "test_ref": null,
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "high",
+      "status": "NOT_IMPLEMENTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-018",
+      "trigger": "Attempted physical dispatch or unsafe actuator transition",
+      "preconditions": [
+        "Scheduler receives a request, persisted event, or recovery operation."
+      ],
+      "expected_behavior": "Detect the event and preserve the distinction between reservation planning, verified event history, authorization, and physical execution.",
+      "required_response": "Fail closed where integrity, authorization, or resource safety is uncertain; preserve the original record and emit a classified disposition.",
+      "state_transition": "RESERVED or current state -> explicit terminal disposition; invalid history -> QUARANTINED_READ_ONLY.",
+      "evidence_requirements": [
+        "Exact input/request digest",
+        "Event sequence and previous/head digest",
+        "Exact repository commit",
+        "Structured diagnostic and test result"
+      ],
+      "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
+      "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
+      "terminal_disposition": "BLOCKED_PENDING_IMPLEMENTATION",
+      "test_ref": null,
+      "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
+      "severity": "critical",
+      "status": "NOT_IMPLEMENTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-019",
+      "trigger": "CI workflow reports failure but exposes no jobs, checks, or actionable logs for the exact commit",
+      "preconditions": [
+        "A workflow run exists for the scheduler PR head and reports a terminal conclusion."
+      ],
+      "expected_behavior": "Collect the exact workflow run, attempt, head SHA, job listing, check runs, and logs; distinguish missing observability from a test assertion failure.",
+      "required_response": "Preserve the workflow failure and run identifiers; classify the missing job/check/log evidence as an observability failure with unknown root cause.",
+      "state_transition": "VALIDATION_PENDING -> BLOCKED_NO_ACTIONABLE_JOB_EVIDENCE; never transition to PASS.",
+      "evidence_requirements": [
+        "Exact 40-character head SHA",
+        "Workflow run ID and attempt",
+        "Workflow conclusion and run URL",
+        "Job-listing response and count",
+        "Check-run response and count",
+        "Log retrieval result or explicit retrieval error"
+      ],
+      "failure_response": "Do not infer tests passed, failed at assertion level, or were not run. Do not discard the negative workflow conclusion.",
+      "recovery_path": "Restore workflow execution/observability or obtain an inspectable rerun for the same source revision; retain the original failed run and link any retry as a successor evidence record.",
+      "terminal_disposition": "BLOCKED_PENDING_ACTIONABLE_EXACT_HEAD_WORKFLOW_EVIDENCE",
+      "test_ref": null,
+      "governance": "TECT-X must not accept CI evidence or promote scheduler eventuality coverage while the workflow result is uninspectable; human review required before any exceptional override.",
+      "severity": "critical",
+      "status": "BLOCKED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "blocked",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "blocked",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "blocked",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "blocked",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "blocked",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "blocked",
+          "evidence": []
+        }
+      ]
+    }
+  ]
+}
