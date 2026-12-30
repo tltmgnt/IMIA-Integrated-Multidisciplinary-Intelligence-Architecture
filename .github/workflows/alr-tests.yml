@@ -12,6 +12,11 @@ on:
       - "src/imia/alr_closed_loop.py"
       - "src/imia/alr_evidence.py"
       - "rust/independent_review/**"
+      - "assurance/Cargo.toml"
+      - "assurance/Cargo.lock"
+      - "assurance/src/alr_eventuality.rs"
+      - "assurance/src/eventuality.rs"
+      - "assurance/src/lib.rs"
       - "tests/test_alr.py"
       - "tests/test_alr_assurance.py"
       - "tests/test_alr_closed_loop.py"
@@ -50,6 +55,8 @@ jobs:
         run: |
           cargo test --manifest-path rust/independent_review/Cargo.toml
           cargo build --manifest-path rust/independent_review/Cargo.toml --bin verify-alr-evidence
+      - name: Test ALR adapter against the existing durable event journal
+        run: cargo test --manifest-path assurance/Cargo.toml --locked alr_eventuality::
       - name: Lint Rust verifier crate
         run: cargo clippy --manifest-path rust/independent_review/Cargo.toml --all-targets -- -D warnings
       - name: Validate ALR eventuality catalog
