@@ -28,13 +28,17 @@ EVIDENCE_FIELDS = {
 
 def _valid_evidence_ref(ref: Any) -> bool:
     """Require a complete, revision-bound evidence locator, not a bare string."""
-    if not isinstance(ref, dict):
+    if not isinstance(ref, dict) or not EVIDENCE_FIELDS.issubset(ref):
         return False
-    if not EVIDENCE_FIELDS.issubset(ref):
+    if not all(
+        isinstance(ref.get(key), str) and ref[key].strip()
+        for key in ("source_sha", "artifact_digest", "uri")
+    ):
         return False
-    if not all(isinstance(ref.get(key), str) and ref[key].strip() for key in ("source_sha", "artifact_digest", "uri")):
-        return False
-    if not all(isinstance(ref.get(key), (str, int)) and str(ref[key]).strip() for key in ("workflow_run_id", "job_id")):
+    if not all(
+        isinstance(ref.get(key), (str, int)) and str(ref[key]).strip()
+        for key in ("workflow_run_id", "job_id")
+    ):
         return False
     return len(ref["source_sha"]) == 40 and len(ref["artifact_digest"]) >= 32
 
@@ -101,13 +105,18 @@ def validate(data: dict, root: Path = ROOT) -> list[str]:
                 errors.append(f"{sid}: candidate mapping requires path")
             else:
                 path = (resolved_root / rel).resolve()
-                if not path.is_relative_to(resolved_root) or not path.exists():
-                    errors.append(f"{sid}: candidate mapping path missing or escapes repository")
-        elif mapping.get("kind") in (None, "", "unmapped"):
+                try:
+                    path.relative_to(resolved_root)
+                except ValueError:
+                    errors.append(f"{sid}: candidate mapping path escapes repository")
+                else:
+                    if not path.exists():
+                        errors.append(f"{sid}: candidate mapping path missing")
+        else:
+            # Preserve descriptive mapping kinds (workflow, reproduction, etc.).
+            # They remain UNMAPPED until a real test-level mapping is established.
             if not isinstance(mapping.get("reason"), str) or not mapping["reason"].strip():
                 errors.append(f"{sid}: unmapped scenario requires a reason")
-        else:
-            errors.append(f"{sid}: unmapped scenario must declare kind=unmapped")
 
     return errors
 
@@ -124,7 +133,11 @@ def main() -> int:
         return 1
     mapped = sum(row["coverage_status"] == "CANDIDATE_FILE_MAPPING" for row in data["scenarios"])
     unmapped = len(data["scenarios"]) - mapped
-    print(f"PASS: {len(data['scenarios'])} unique scenario records; {mapped} candidate mappings; {unmapped} unmapped; no execution or coverage overclaim.")
+    print(
+        f"PASS: {len(data['scenarios'])} unique scenario records; "
+        f"{mapped} candidate mappings; {unmapped} unmapped; "
+        "no execution or coverage overclaim."
+    )
     return 0
 
 
