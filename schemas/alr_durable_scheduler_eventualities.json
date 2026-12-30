@@ -178,7 +178,7 @@
       "failure_response": "Do not silently accept, rewrite, or promote the event; preserve negative and contradictory evidence.",
       "recovery_path": "Retain original history; retry only idempotent operations; corrections create linked successor records under host governance.",
       "terminal_disposition": "UNVERIFIED_PENDING_EXACT_HEAD_CI",
-      "test_ref": "tests/test_research_event_store.py",
+      "test_ref": "tests/test_alr_durable_scheduler.py::test_actual_persisted_event_tampering_is_quarantined_read_only",
       "governance": "No physical execution authorization or scientific-claim promotion; TECT-X and host human authorization remain authoritative.",
       "severity": "critical",
       "status": "NOT_TESTED",
