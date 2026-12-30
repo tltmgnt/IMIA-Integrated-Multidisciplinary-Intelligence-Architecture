@@ -197,3 +197,17 @@ def test_all_twenty_handler_contracts_match_the_canonical_registry():
         assert actual["proposed_transition"] == contract.proposed_transition
         assert actual["terminal_disposition"] == contract.terminal_disposition
         assert actual["source_component"] == SOURCE_COMPONENT
+
+
+
+def test_handler_requires_caller_assigned_occurrence_identity(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
+    occurrence = {"event_id": "E001", "evidence": evidence_for("E001")}
+    with pytest.raises(CNFEventHandlerError, match="unique occurrence_id"):
+        dispatch_cnf_event(
+            store, "cnf-campaign", occurrence,
+            catalog_event=catalog_definition("E001"), source_commit=COMMIT,
+            executor_id="worker", environment_id="sandbox", attempt=1,
+            artifact_refs=[ARTIFACT], inventory_digest=INVENTORY,
+        )
+    assert store.read_events("cnf-campaign") == []
