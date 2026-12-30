@@ -270,7 +270,7 @@ class BubblewrapSandboxExecutor:
             raise RepairRuntimeError("no host-approved runtime roots are available")
         command = [
             executable, "--die-with-parent", "--new-session", "--unshare-all",
-            "--ro-bind", "/etc", "/etc", *binds,
+            *binds,
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
             "--dir", "/tmp/home", "--bind", str(root), "/workspace",
             "--chdir", "/workspace", "--setenv", "HOME", "/tmp/home",
