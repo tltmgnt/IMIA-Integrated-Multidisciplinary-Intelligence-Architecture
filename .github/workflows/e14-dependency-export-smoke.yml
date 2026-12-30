@@ -46,7 +46,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e14-agentic-assurance-${{ github.sha }}
+          name: e14-agentic-assurance-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/e14-agentic-assurance/
           if-no-files-found: error
           retention-days: 30
@@ -94,7 +94,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - "$RUNNER_TEMP/primary-assurance" "$RUNNER_TEMP/clean-room-assurance" "$RUNNER_TEMP/clean-room-reproduction.json" <<'PY'
+          python3 - "$RUNNER_TEMP/primary-assurance" "$RUNNER_TEMP/clean-room-assurance" "$RUNNER_TEMP/clean-room-assurance/clean-room-reproduction.json" <<'PY'
           import hashlib, json, sys
           from pathlib import Path
           primary, reproduction, output = map(Path, sys.argv[1:])
@@ -118,6 +118,15 @@ jobs:
                   "reproduction_sha256": right_hash,
                   "status": "PASS" if left_hash == right_hash else "FAIL",
               })
+          for name in ("e14-agentic-assurance.json",):
+              left, right = primary / name, reproduction / name
+              if not left.is_file() or not right.is_file():
+                  comparisons.append({"artifact": name, "status": "BLOCK", "reason": "assurance dossier missing"})
+                  continue
+              left_doc, right_doc = json.loads(left.read_text()), json.loads(right.read_text())
+              same_head = left_doc.get("head_sha") == right_doc.get("head_sha") == "${{ github.event.pull_request.head.sha || github.sha }}"
+              both_revalidate = left_doc.get("disposition") == right_doc.get("disposition") == "REVALIDATE"
+              comparisons.append({"artifact": name, "status": "PASS" if same_head and both_revalidate else "FAIL", "same_exact_head": same_head, "both_gate_sets_revalidate": both_revalidate})
           passed = all(item["status"] == "PASS" for item in comparisons)
           dossier = {
               "schema": "imia.e14.clean_runner_reproduction.v1",
