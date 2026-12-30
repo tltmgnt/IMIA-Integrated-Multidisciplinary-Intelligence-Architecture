@@ -7,7 +7,7 @@
 1. The controller's assess_repair(RepairEvidence) verifies PR/workflow head identity and classifies the observed failure.
 2. ModelBackedRepairPlanner sends the bounded diagnosis, exact-head evidence, allowlisted paths, and bounded source context to a model transport.
 3. The model returns a JSON patch proposal. The planner rejects malformed output, duplicate paths, missing rationales, and paths outside the intersection of controller and host allowlists.
-4. BubblewrapSandboxExecutor requires a trusted host authorization verifier, an exact-base clean disposable Git worktree, a host-selected test argv, and an available bubblewrap executable.
+4. BubblewrapSandboxExecutor requires a trusted host authorization verifier, a live PR-state/head verifier, an exact-base clean disposable Git worktree, a host-selected test argv, and an available bubblewrap executable.
 5. The executor validates file hashes and patch limits through validate_proposal, applies the proposed UTF-8 contents, and runs only the host-selected test command inside bubblewrap with all namespaces unshared, network unavailable, a temporary /tmp, explicit read-only runtime roots, and a minimal environment.
 6. The result records the base SHA, proposal and patch digests, test exit code, output digests, sandbox profile, and completion time.
 
@@ -17,8 +17,8 @@ OpenAICompatibleTransport accepts an API key, model name, and HTTPS-compatible c
 
 ## Host requirements and trust boundary
 
-- The host must issue and cryptographically verify HostAuthorization before execution. The verifier is injected; a caller-created authorization object alone is not trusted.
-- The host must prepare a disposable, clean worktree at the exact authorized PR head. The runtime refuses dirty or stale worktrees.
+- The host must issue and cryptographically verify HostAuthorization before execution. The verifier is injected; a caller-created authorization object alone is not trusted. A separate live-target verifier must re-read the PR and confirm it remains open at the exact authorized head immediately before applying the patch.
+- The host must prepare a disposable, clean worktree at the exact authorized PR head. The runtime refuses dirty or stale worktrees. Source context must be sanitized by the host before it is sent to the model.
 - Install bubblewrap and explicitly configure read-only runtime roots needed by the host-selected test executable. The default roots are /usr, /bin, /lib, and /lib64; missing roots are skipped. The executor never falls back to unsandboxed subprocess execution.
 - The workspace is writable to the test process. The host must provision it without secrets and discard it after execution. The executor does not provide a container image, kernel hardening, resource cgroups, durable storage, or remote attestation.
 - Authorization authenticity is only as strong as the injected host verifier. The local result is a host-generated execution record, not a cryptographically signed remote attestation.
