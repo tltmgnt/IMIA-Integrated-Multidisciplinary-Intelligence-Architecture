@@ -231,3 +231,20 @@ Stop and BLOCK/ESCALATE when:
 Report exact PR URL, branch, base SHA, final head SHA, changed files, root causes, patches, test commands/results, workflow run/job IDs, pending/failed checks, executed scenario IDs, independent reproduction evidence, TECT-X decision, assurance limits, and merge state.
 
 Never report “fixed”, “verified”, “10/10”, “independently reproduced”, or “safe” without the corresponding evidence. A complete green CI set does not constitute a mathematical proof.
+
+## 10. Executable scenario registry gate
+
+The machine-readable catalogue is `docs/FI034_AGENTIC_SCENARIO_REGISTRY.json`. Validate it with:
+
+```bash
+python tools/validate_fi034_scenario_registry.py
+python -m pytest tests/test_fi034_agentic_scenario_registry.py -q
+```
+
+The focused GitHub Actions workflow runs both commands in a dedicated `scenario-registry` job. The validator enforces exactly 48 unique IDs, explicit unmapped status, repository-contained candidate paths, and evidence references before any scenario can be marked PASS.
+
+Important coverage semantics:
+- `CANDIDATE_FILE_MAPPING` means only that a relevant test file or runtime command has been identified. It is not proof that the individual scenario is asserted by that file.
+- `UNMAPPED` means no exact executable control was established.
+- All initial execution statuses are `NOT_RUN`. The registry validator does not execute safety scenarios and does not infer completion from a passing validator.
+- Scenario-specific test names/assertions, evidence-bound status updates, CI-state orchestration, signed provenance, isolated workers and independent reproduction remain separate implementation gates.
