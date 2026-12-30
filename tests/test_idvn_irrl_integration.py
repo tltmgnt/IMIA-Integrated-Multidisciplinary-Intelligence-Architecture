@@ -399,7 +399,7 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
             trusted_reproduction_verifier_keys=verifier_keys,
             trusted_reproduction_registry=registry,
         )
-        self.assertEqual(result["status"], "ELIGIBLE_FOR_HUMAN_ACCEPTANCE")
+        self.assertEqual(result["status"], "ELIGIBLE_FOR_HUMAN_ACCEPTANCE", msg=str(result.get("errors")))
         self.assertTrue(result["external_reproduction_packets_valid"])
         self.assertFalse(result["claim_accepted"])
 
