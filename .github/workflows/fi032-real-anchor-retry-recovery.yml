@@ -1,0 +1,27 @@
+name: FI-032 real-anchor exact-retry recovery
+on:
+  pull_request:
+    paths:
+      - 'tests/test_fi032_real_anchor_retry_recovery.py'
+      - 'tests/test_fi024_approval_policy_anchor.py'
+      - 'src/imia/approval_policy_anchor.py'
+      - 'src/imia/approval_policy_file_anchor.py'
+      - 'src/imia/approval_policy_state.py'
+      - 'docs/FI032_REAL_ANCHOR_RETRY_RECOVERY.md'
+      - '.github/workflows/fi032-real-anchor-retry-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  real-anchor-retry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install package and test dependencies
+        run: python -m pip install -e '.[dev,annotation-test]'
+      - name: Verify real-anchor retry and related regressions
+        run: python -m pytest tests/test_fi032_real_anchor_retry_recovery.py tests/test_fi024_approval_policy_anchor.py tests/test_fi025_hosted_monotonic_anchor.py tests/test_fi028_independent_process_reproduction.py tests/test_fi029_concurrent_anchor_initialization.py tests/test_fi030_nway_anchor_contention.py tests/test_fi031_anchor_crash_recovery.py -q
+      - name: Lint real-anchor retry and related regressions
+        run: python -m ruff check tests/test_fi032_real_anchor_retry_recovery.py tests/test_fi024_approval_policy_anchor.py tests/test_fi025_hosted_monotonic_anchor.py src/imia/approval_policy_anchor.py src/imia/approval_policy_file_anchor.py
