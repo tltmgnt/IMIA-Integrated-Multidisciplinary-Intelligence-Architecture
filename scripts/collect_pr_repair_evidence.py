@@ -156,7 +156,7 @@ def collect(repo: str, number: int, reader: GitHubReader) -> dict[str, Any]:
                 } for step in job.get("steps", []) if isinstance(step, dict)],
             } for job in jobs],
             "jobs_error": jobs_error,
-            "classification": classify_run(run, jobs, jobs_error),
+            "workflow_head_matches_target": run.get("head_sha") == sha,\n            "classification": classify_run(run, jobs, jobs_error, sha),
             "linked_checks": linked_checks,
         })
 
