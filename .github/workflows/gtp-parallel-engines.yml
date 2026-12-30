@@ -16,6 +16,9 @@ on:
       - "src/imia/gtp_*.py"
       - "tests/test_gtp_parallel_engines.py"
       - "docs/GENERAL_PURPOSE_THEOREM_PROVING.md"
+      - "docs/GTP_PARALLEL_ENGINE_EVENTUALITY_MATRIX.md"
+      - "docs/GTP_PARALLEL_ENGINE_EVENTUALITY_CATALOG.json"
+      - "schemas/gtp_parallel_eventuality_catalog.schema.json"
       - ".github/workflows/gtp-parallel-engines.yml"
   workflow_dispatch:
 permissions:
@@ -35,5 +38,9 @@ jobs:
         run: ruff check src/imia/gtp_proof_search.py src/imia/gtp_counterexample.py src/imia/gtp_lemma_library.py src/imia/gtp_independent_verifier.py src/imia/gtp_benchmark.py tests/test_gtp_parallel_engines.py
       - name: Run GTP parallel engine regression tests
         run: python -m pytest -q tests/test_gtp_parallel_engines.py
+      - name: Validate eventuality JSON documents
+        run: |
+          python -m json.tool docs/GTP_PARALLEL_ENGINE_EVENTUALITY_CATALOG.json >/dev/null
+          python -m json.tool schemas/gtp_parallel_eventuality_catalog.schema.json >/dev/null
       - name: Compile all GTP Python modules
         run: python -m compileall -q src/imia/gtp_*.py
