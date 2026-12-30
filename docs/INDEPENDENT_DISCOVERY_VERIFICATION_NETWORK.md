@@ -98,3 +98,6 @@ The IRRL adapter also exposes `validate_signed_implementation_receipt`. It reuse
 - The discovery origin's actor, implementation, and environment, which must differ from the verifier declarations.
 
 The caller must supply the trusted public-key map from an external trust authority. A successful result means the receipt signature and declared bindings validate; it does not mean the validator observed execution, authenticated the real-world key holder, proved organizational independence, or verified a theorem. The result explicitly keeps `theorem_verified=false` and `claim_promotion=false`.
+
+
+For integrated assessment, use `assess_discovery_network_with_trusted_authorities`. This composes the IRRL binding with a mandatory Ed25519 signed verifier receipt for every independent-implementation evidence record. The caller supplies the externally governed public-key map. Unsigned or digest-mismatched implementation records are blocked. This signed-receipt requirement applies to the implementation lane only; it does not substitute for external reproduction, formal proof review, or scientific falsification receipts.
