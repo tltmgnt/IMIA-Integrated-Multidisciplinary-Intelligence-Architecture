@@ -1,4 +1,5 @@
 name: DRAT Rust Serde to Lean JSON-byte bridge
+# R25-24 repair gate: test production Serde records and duplicate-key rejection.
 
 on:
   pull_request:
