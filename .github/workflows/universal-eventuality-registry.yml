@@ -105,7 +105,7 @@ jobs:
         with:
           components: rustfmt, clippy
       - name: Normalize registry module formatting
-        run: rustfmt --edition 2021 assurance/src/registry.rs rust/imia-cnf/src/eventuality.rs
+        run: rustfmt --edition 2021 assurance/src/registry.rs assurance/src/ueee.rs rust/imia-cnf/src/eventuality.rs
       - name: Check patch whitespace
         run: git diff --check
       - name: Compile
