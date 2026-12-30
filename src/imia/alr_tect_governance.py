@@ -35,23 +35,28 @@ def _receipt_for_transition(
     approval_digest: str,
     reviewer_id: str,
 ) -> dict[str, Any] | None:
-    for prior in history:
-        payload = prior.get("payload", {})
-        if payload.get("transition_id") != transition_id:
-            continue
-        if (
-            payload.get("transition_digest") == transition_digest
-            and payload.get("approval_digest") == approval_digest
-            and payload.get("reviewer_id") == reviewer_id
-        ):
-            return {
-                "status": "ALREADY_RECORDED",
-                "event_digest": prior["event_digest"],
-                "transition_digest": transition_digest,
-                "evidence_promotion": "NOT_PERFORMED_BY_ALR",
-            }
+    matches = [
+        prior for prior in history
+        if prior.get("payload", {}).get("transition_id") == transition_id
+    ]
+    if not matches:
+        return None
+    if len(matches) != 1:
+        raise ALRTECTGovernanceError("duplicate receipts exist for one transition ID")
+    prior = matches[0]
+    payload = prior["payload"]
+    if (
+        payload.get("transition_digest") != transition_digest
+        or payload.get("approval_digest") != approval_digest
+        or payload.get("reviewer_id") != reviewer_id
+    ):
         raise ALRTECTGovernanceError("transition ID collision or receipt binding changed")
-    return None
+    return {
+        "status": "ALREADY_RECORDED",
+        "event_digest": prior["event_digest"],
+        "transition_digest": transition_digest,
+        "evidence_promotion": "NOT_PERFORMED_BY_ALR",
+    }
 
 
 def record_tect_transition_receipt(
