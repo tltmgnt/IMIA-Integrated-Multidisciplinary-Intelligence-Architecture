@@ -4,6 +4,7 @@ from imia.alr_assurance_contract import canonical_digest
 from imia.alr_tect_governance import ALRTECTGovernanceError, record_tect_transition_receipt
 from imia.research_event_store import ResearchEventStore
 
+
 def _inputs():
     transition = {
         "transition_id": "tr-1",
@@ -23,11 +24,16 @@ def _inputs():
     }
     return transition, approval
 
+
 def _record(store, transition, approval, reviewer="reviewer-2"):
     return record_tect_transition_receipt(
-        store=store, session_id="s1", transition=transition,
-        approval=approval, reviewer_id=reviewer,
+        store=store,
+        session_id="s1",
+        transition=transition,
+        approval=approval,
+        reviewer_id=reviewer,
     )
+
 
 def test_records_approved_transition_receipt_and_preserves_authority(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite")
@@ -40,12 +46,16 @@ def test_records_approved_transition_receipt_and_preserves_authority(tmp_path):
     assert event["payload"]["scientific_truth_established"] is False
     assert store.verify("s1")["event_count"] == 1
 
-@pytest.mark.parametrize("field,value", [
-    ("from_state", []),
-    ("to_state", {"invalid": "state"}),
-    ("commit_sha", "not-a-commit"),
-    ("tect_event_digest", "A" * 64),
-])
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("from_state", []),
+        ("to_state", {"invalid": "state"}),
+        ("commit_sha", "not-a-commit"),
+        ("tect_event_digest", "A" * 64),
+    ],
+)
 def test_rejects_malformed_transition_fields(tmp_path, field, value):
     store = ResearchEventStore(tmp_path / "events.sqlite")
     transition, approval = _inputs()
@@ -53,6 +63,7 @@ def test_rejects_malformed_transition_fields(tmp_path, field, value):
     approval["transition_digest"] = canonical_digest(transition)
     with pytest.raises((ALRTECTGovernanceError, ValueError, TypeError)):
         _record(store, transition, approval)
+
 
 def test_denies_unapproved_and_self_approved(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite")
@@ -69,6 +80,7 @@ def test_denies_unapproved_and_self_approved(tmp_path):
         _record(store, transition, approval, reviewer="principal-1")
     assert store.read_events("s1") == []
 
+
 def test_approval_must_bind_exact_transition_and_rationale_digest(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite")
     transition, approval = _inputs()
@@ -79,6 +91,7 @@ def test_approval_must_bind_exact_transition_and_rationale_digest(tmp_path):
     approval["rationale_digest"] = "invalid"
     with pytest.raises(ValueError):
         _record(store, transition, approval)
+
 
 def test_exact_retry_is_idempotent_but_changed_approval_is_collision(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite")
@@ -94,16 +107,20 @@ def test_exact_retry_is_idempotent_but_changed_approval_is_collision(tmp_path):
         _record(store, changed, approval2)
     assert store.verify("s1")["event_count"] == 1
 
+
 def test_different_transition_id_is_a_distinct_receipt(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite")
     transition, approval = _inputs()
     _record(store, transition, approval)
-    second = dict(transition, transition_id="tr-2", from_state="SUPPORTED",
-                  to_state="REPRODUCED")
-    approval2 = dict(approval, approval_id="ap-2",
-                     transition_digest=canonical_digest(second))
+    second = dict(
+        transition, transition_id="tr-2", from_state="SUPPORTED", to_state="REPRODUCED"
+    )
+    approval2 = dict(
+        approval, approval_id="ap-2", transition_digest=canonical_digest(second)
+    )
     assert _record(store, second, approval2)["status"] == "RECORDED"
     assert store.verify("s1")["event_count"] == 2
+
 
 def test_concurrent_identical_append_is_idempotent(tmp_path):
     from imia.research_event_store import ResearchEventIntegrityError
@@ -119,6 +136,7 @@ def test_concurrent_identical_append_is_idempotent(tmp_path):
     assert result["status"] == "ALREADY_RECORDED"
     assert store.verify("s1")["event_count"] == 1
 
+
 def test_append_failure_does_not_report_receipt_success(tmp_path):
     class FailingAppendStore(ResearchEventStore):
         def append_event(self, _session_id, _event):
@@ -129,6 +147,7 @@ def test_append_failure_does_not_report_receipt_success(tmp_path):
     with pytest.raises(OSError, match="durable-store failure"):
         _record(store, transition, approval)
     assert store.read_events("s1") == []
+
 
 def test_post_append_verification_failure_preserves_receipt_for_retry(tmp_path):
     class VerifyOnceFailingStore(ResearchEventStore):
@@ -148,20 +167,28 @@ def test_post_append_verification_failure_preserves_receipt_for_retry(tmp_path):
     assert _record(store, transition, approval)["status"] == "ALREADY_RECORDED"
     assert store.verify("s1")["event_count"] == 1
 
+
 def test_invalid_session_and_reviewer_are_rejected_before_append(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite")
     transition, approval = _inputs()
     with pytest.raises(ValueError, match="session_id"):
         record_tect_transition_receipt(
-            store=store, session_id=" ", transition=transition,
-            approval=approval, reviewer_id="reviewer-2",
+            store=store,
+            session_id=" ",
+            transition=transition,
+            approval=approval,
+            reviewer_id="reviewer-2",
         )
     with pytest.raises(ValueError, match="reviewer_id"):
         record_tect_transition_receipt(
-            store=store, session_id="s1", transition=transition,
-            approval=approval, reviewer_id=" ",
+            store=store,
+            session_id="s1",
+            transition=transition,
+            approval=approval,
+            reviewer_id=" ",
         )
     assert store.read_events("s1") == []
+
 
 def test_duplicate_transition_receipts_are_rejected():
     from imia.alr_tect_governance import _receipt_for_transition
