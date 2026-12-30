@@ -60,7 +60,6 @@ def test_revocation_waits_for_inflight_anchor_operation_and_blocks_next_call():
         root_fingerprint=ROOT,
         anchor=anchor,
     )
-    operation_errors: list[BaseException] = []
     operation = threading.Thread(
         target=lambda: capability.read_head(root_fingerprint=ROOT)
     )
