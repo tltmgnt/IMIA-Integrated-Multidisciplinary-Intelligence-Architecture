@@ -64,6 +64,7 @@ class TestE14AgenticController(unittest.TestCase):
         return {
             "schema": "imia.e14.agentic_assurance_dossier.v1",
             "head_sha": "a" * 40,
+            "expected_head_sha": "a" * 40,
             "head_unchanged": True,
             "mathematical_validity": "NOT_ASSESSED",
             "independent_reproduction": "NOT_PERFORMED_BY_THIS_RUNNER",
@@ -86,6 +87,12 @@ class TestE14AgenticController(unittest.TestCase):
         dossier = self.valid_dossier()
         dossier["disposition"] = "ACCEPT"
         with self.assertRaisesRegex(ValueError, "must be REVALIDATE"):
+            MODULE.validate_dossier(dossier)
+
+    def test_dossier_rejects_stale_expected_head(self):
+        dossier = self.valid_dossier()
+        dossier["expected_head_sha"] = "b" * 40
+        with self.assertRaisesRegex(ValueError, "expected exact PR head"):
             MODULE.validate_dossier(dossier)
 
     def test_dossier_rejects_dependency_cycles(self):
