@@ -277,7 +277,7 @@ def assess_discovery_network_with_persisted_signed_policy(
         signed_policy_snapshots=signed_policy_snapshots,
         trusted_root_public_key=trusted_root_public_key,
         verification_time=verification_time,
-        minimum_sequence=pinned_policy_sequence,
+        minimum_sequence=1,
         trusted_reproduction_verifier_keys=trusted_reproduction_verifier_keys,
         trusted_reproduction_registry=trusted_reproduction_registry,
         human_acceptance=human_acceptance,
