@@ -1122,3 +1122,10 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Coverage:** 18 identified scheduler eventualities; six dimensions each have 0 accepted exact-head evidence / 18. Event statuses remain NOT_TESTED or NOT_IMPLEMENTED. No coverage product or numerical confidence score is asserted.
 - **New eventuality:** a workflow can conclude failure while exposing no jobs, checks, or logs to the verifier. This is classified as an observability failure; its cause must not be guessed and its absence of logs must never be treated as success.
 - **Next action:** restore actionable workflow observability and obtain exact-head results for the ALR focused suite, full Python suite, Rust verifier, CNF contract tests, and applicable assurance workflows. Then attach immutable test artifacts and digests to the local event catalog.
+
+### PR #1183 — Newly discovered jobless-CI eventuality (BLOCKED; inventory expanded)
+
+- **New event:** `ALR-SCHED-019` records a workflow that concludes `failure` while its job listing and check-run endpoint expose zero records. This is a critical observability failure with unknown root cause, not a proven source-test failure and never a pass.
+- **Inventory update:** the scheduler-local eventuality catalog now contains 19 events. The catalog, schema validation test, matrix, coverage requirements, and acceptance-test mapping were updated. Six dimension denominators are 19; accepted exact-head evidence numerators remain 0.
+- **Evidence preserved:** run `52845914012` at head `e79315da4d4afdf8995d35a852269245906c8fc1` reported failure and zero jobs; later commit checks at the next documentation-only head also exposed zero checks and no new run record. These observations remain historical and do not describe a verified test outcome for the current head.
+- **Governance:** ALR-SCHED-019 is `BLOCKED`, not `PASS`; no test reference is claimed because the workflow observability path has not been repaired. Exact-head CI acceptance remains blocked.
