@@ -158,7 +158,7 @@ def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, mo
     patch = (
         "diff --git a/src/module.py b/src/module.py\n"
         "--- a/src/module.py\n+++ b/src/module.py\n"
-        "@@ -1 +1 @@\n-return 1\n+return 2\n"
+        "@@ -1,2 +1,2 @@\n def answer():\n-    return 1\n+    return 2\n"
         "diff --git a/src/extra.py b/src/extra.py\n"
         "new file mode 100644\n"
         "--- /dev/null\n+++ b/src/extra.py\n"
