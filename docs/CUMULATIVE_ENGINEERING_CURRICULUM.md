@@ -995,6 +995,16 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Residual risks:** the GTP-03..07 primitives remain stateless and do not provide durable event persistence, process restart/replay, timeout/cancellation/resource supervision, concurrency controls, authenticated lemma provenance, independent Lean-kernel replay, or TECT-X/CampaignEvidenceRegistry integration. GTP-06 remains a read-only consistency audit. GTP-04 remains finite. GTP-07 has no independent benchmark corpus. Canonical event taxonomy mapping remains pending.
 - **Disposition:** IN PROGRESS / VERIFICATION PENDING. PR remains draft and unmerged. Do not promote GTP-03..07 acceptance until final-head focused tests, lint, compilation, aggregate CI, event-catalog schema validation, and branch-stack review are evidenced.
 
+### GTP-02 repair cycle — binding revalidation hardening (IN PROGRESS)
+
+- **Work item:** PR #1124, follow-up repair commits b6b405dfd59fddaa0e7377507b271df484c3a33f and 177281b1e76bb76ceec00756d088b9d0d05827be.
+- **Observed baseline:** exact inspected head 7b998bc122df682f46d714fbae87a3a3dfd2534d; Eventuality Catalog Validation run 52645854542 failed at the GTP theorem-contract/component-eventuality step. The preceding JSON/catalog validation passed; whitespace check was skipped after the failure. Other workflows on that SHA reported success but do not supersede the failed workflow.
+- **Root-cause candidates confirmed by source inspection:** reviewed metadata and theorem review state were not comprehensively revalidated by the public validator; source path correspondence was delegated to the lower runner rather than rejected at the GTP adapter boundary; the import-free fixture needed a literal multiline Lean source string.
+- **Correction implemented:** validator now rechecks reviewer/specification/attestation/timestamp/theorem identifier/import metadata and REVIEWED/FORMALIZED status; verification checks the exact project-relative source path before runner delegation; tests add metadata tampering, downgraded review state, invalid timestamps, source-path mismatch, and a valid import-free source fixture.
+- **Preserved boundaries:** no ProofRegistry mutation, claim promotion, semantic-equivalence proof, or theorem-proving capability is introduced.
+- **Verification status:** implementation committed; exact-head CI for repaired head 177281b1e76bb76ceec00756d088b9d0d05827be not yet observed. Local execution and independent reproduction NOT PERFORMED. The original failed run remains a historical failure.
+- **Residual risks:** import extraction is a deliberately narrow source-text check, not a Lean parser; reviewer metadata is not a cryptographic identity; trusted Lean source execution is not sandboxed; theorem statement fidelity remains human-attested only.
+- **Next gate:** inspect the repaired exact-head workflow and job logs, resolve every failure, then independently reproduce positive and adversarial binding checks.
 
 ### M14.22 verification addendum — workflow queue and finalization boundary
 
