@@ -54,6 +54,7 @@ def reconcile_authoritative_approval(
         raise ValueError("approval_id is required")
 
     consumption_verification = guard.verify_lookup(approval_id)
+    history = event_store.read_events(session_id)
     if consumption_verification.status == "UNAUTHENTICATED":
         return _quarantine(
             approval_id, "UNAUTHENTICATED_CONSUMPTION_RECEIPT",
@@ -70,7 +71,6 @@ def reconcile_authoritative_approval(
         dict(consumption_verification.receipt)
         if consumption_verification.receipt is not None else None
     )
-    history = event_store.read_events(session_id)
     intents = [
         event for event in history
         if event.get("event_type") == INTENT_EVENT
