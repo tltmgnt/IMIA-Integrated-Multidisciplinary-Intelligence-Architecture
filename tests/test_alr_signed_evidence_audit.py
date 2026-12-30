@@ -4,13 +4,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
+import time
+import pytest
 
 from imia.alr_signed_evidence_audit import (
     ACCEPTED_EVENT,
     REJECTED_EVENT,
     verify_and_record_alr_signed_evidence,
 )
-from imia.research_event_store import ResearchEventStore
+from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore
 
 
 def _fake_verifier(tmp_path: Path, output: dict, exit_code: int = 0) -> list[str]:
@@ -148,7 +150,27 @@ def test_preexisting_corrupt_event_chain_blocks_acceptance(tmp_path):
             ("alr-session-1", 0, json.dumps(event), "f" * 64),
         )
 
-    result = _call(tmp_path, store, _fake_verifier(tmp_path, _valid_verdict()))
-    # Existing chain validation fails closed before a success event can be recorded.
-    assert result["accepted"] is True  # verifier outcome itself is valid
-    # The durable append cannot be trusted; the adapter must raise instead.
+    with pytest.raises(ResearchEventIntegrityError, match="existing research event chain"):
+        _call(tmp_path, store, _fake_verifier(tmp_path, _valid_verdict()))
+
+
+def test_timeout_is_durably_recorded(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    script = tmp_path / "slow_verifier.py"
+    script.write_text("import time; time.sleep(2)\\n", encoding="utf-8")
+    result = _call(
+        tmp_path, store, [sys.executable, str(script)], timeout_seconds=0.05
+    )
+    assert result["accepted"] is False
+    assert result["failure_class"] == "VERIFIER_TIMEOUT"
+    assert store.read_events("alr-session-1")[0]["event_type"] == REJECTED_EVENT
+
+
+def test_event_store_append_failure_never_returns_success(tmp_path):
+    class FailingStore(ResearchEventStore):
+        def append_event(self, session_id, event):
+            raise OSError("injected persistence failure")
+
+    store = FailingStore(tmp_path / "events.sqlite3")
+    with pytest.raises(OSError, match="injected persistence failure"):
+        _call(tmp_path, store, _fake_verifier(tmp_path, _valid_verdict()))
