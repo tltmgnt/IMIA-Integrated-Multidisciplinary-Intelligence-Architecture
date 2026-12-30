@@ -36,7 +36,7 @@ _INPUT_EVIDENCE_KEYS: dict[str, frozenset[str]] = {
     "E017": frozenset({"captured_sha256", "current_sha256"}),
     "E018": frozenset({"input_sha256", "equivalent_encoding_sha256"}),
     "E019": frozenset({"input_sha256", "canonical_sha256"}),
-    "E020": frozenset({"profile", "input_sha256"}),
+    "E020": frozenset({"profile_message", "input_sha256"}),
 }
 
 
@@ -90,9 +90,12 @@ def _field(value: Any, name: str) -> Any:
 def _evidence_map(values: Sequence[str]) -> dict[str, str]:
     parsed: dict[str, str] = {}
     for item in values:
-        if not isinstance(item, str) or "=" not in item:
-            raise CNFEventHandlerError("classifier evidence must use key=value records")
-        key, value = item.split("=", 1)
+        if item == "DIMACS profile requires ASCII input bytes":
+            key, value = "profile_message", item
+        elif isinstance(item, str) and "=" in item:
+            key, value = item.split("=", 1)
+        else:
+            raise CNFEventHandlerError("classifier evidence must use recognized records")
         if not key or not value or key in parsed:
             raise CNFEventHandlerError("classifier evidence has an empty or duplicate key/value")
         parsed[key] = value
