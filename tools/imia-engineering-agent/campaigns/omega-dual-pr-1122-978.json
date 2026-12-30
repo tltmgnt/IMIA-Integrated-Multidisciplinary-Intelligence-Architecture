@@ -12,58 +12,77 @@
     {
       "workstream_id": "r25-24-rust-lean-wire-corpus",
       "pull_request": 1122,
-      "role": "active_repair",
-      "scope": "Repair and verify the shared Rust/Lean adversarial JSON differential corpus. Do not broaden this workstream into the full DRAT soundness task.",
-      "head_sha": "2cecd529be5c8ec40e9237458b3a9994a176304a",
-      "status": "DRAFT",
+      "role": "historical_baseline",
+      "scope": "Completed R25-24 Rust/Lean JSON differential-corpus repair. Preserve the exact merged head and merge commit as an immutable historical baseline; any new defect becomes follow-on work.",
+      "head_sha": "97c761f321c940a6aa4a6c5eead7951120bb5fa1",
+      "status": "MERGED",
       "gates": [
         {
           "gate_id": "rust-production-wire-contract",
           "evidence_type": "exact_head_ci",
           "status": "PASS",
           "acceptance_rule": "Production Rust record deserialization and differential corpus tests pass at the recorded exact head.",
-          "evidence_ref": "workflow run 52677172416; Rust job 163022218687"
+          "evidence_ref": "Exact merged head 97c761f321c940a6aa4a6c5eead7951120bb5fa1; run 52736261401, Rust job 163218033902."
         },
         {
           "gate_id": "rust-broad-assurance",
           "evidence_type": "exact_head_ci",
           "status": "PASS",
           "acceptance_rule": "Rust formatting, all-target tests, and Clippy pass at the recorded exact head.",
-          "evidence_ref": "workflow run 52677172488; Rust job 163022217113"
+          "evidence_ref": "Exact merged head 97c761f321c940a6aa4a6c5eead7951120bb5fa1; run 52736261480, rust-contract job 163218035038."
         },
         {
           "gate_id": "python-broad-assurance",
           "evidence_type": "exact_head_ci",
           "status": "PASS",
           "acceptance_rule": "Python lint and test checks pass at the recorded exact head.",
-          "evidence_ref": "workflow run 52677172488; Python job 163022217397"
+          "evidence_ref": "Exact merged head 97c761f321c940a6aa4a6c5eead7951120bb5fa1; run 52736261480, python-adapter job 163218035052."
         },
         {
           "gate_id": "lean-shared-corpus-execution",
           "evidence_type": "exact_head_ci",
-          "status": "FAIL",
+          "status": "PASS",
           "acceptance_rule": "Lean project build and shared corpus execution both complete successfully; build success alone is insufficient.",
-          "evidence_ref": "workflow runs 52677172416 and 52677172488; Lean jobs 163022217519 and 163022217416"
+          "evidence_ref": "Exact merged head 97c761f321c940a6aa4a6c5eead7951120bb5fa1; run 52736261401, Lean job 163218034332; R25-23 baseline and all 20 R25-24 cases passed."
         },
         {
           "gate_id": "independent_corpus_reproduction",
           "evidence_type": "independent_reproduction",
-          "status": "NOT_ESTABLISHED",
-          "acceptance_rule": "A separately operated clean-checkout reproduction of this exact R25-24 corpus is retained and bound to this exact head."
+          "status": "PASS",
+          "acceptance_rule": "A separately operated clean-checkout reproduction of this exact R25-24 corpus is retained and bound to this exact head.",
+          "evidence_ref": "Clean checkout run 52736261553, job 163218034541; artifact 18235670028; archive sha256 64c22f6977c8196666ed645e079fee9ad92003ed91af20d8bb4516c044b3a78a; internal SHA256SUMS verified."
         },
         {
           "gate_id": "rust_lean_refinement",
           "evidence_type": "formal_proof",
           "status": "NOT_ESTABLISHED",
-          "acceptance_rule": "Do not claim full parser refinement without an explicit formal theorem and audited assumptions."
+          "acceptance_rule": "Do not claim full parser refinement without an explicit formal theorem and audited assumptions.",
+          "required": false,
+          "evidence_ref": "NOT_ESTABLISHED: finite 20-case differential agreement is not an all-input Rust/Lean refinement theorem."
         },
         {
           "gate_id": "branch_reconciliation",
           "evidence_type": "integration",
-          "status": "PENDING",
-          "acceptance_rule": "Resolve branch divergence through reviewed, non-destructive integration; do not rebase or rewrite history without authorization."
+          "status": "PASS",
+          "acceptance_rule": "Resolve branch divergence through reviewed, non-destructive integration; do not rebase or rewrite history without authorization.",
+          "evidence_ref": "GitHub merge commit 44644dcab38e6d1ea16cfb5096bbdc0a6250bc53; parents main efbd910970ec2b86a83b09d566a44c00ff2a1b26 and PR head 97c761f321c940a6aa4a6c5eead7951120bb5fa1."
+        },
+        {
+          "gate_id": "lean_failure_root_cause",
+          "evidence_type": "failure_diagnostic",
+          "status": "PASS",
+          "acceptance_rule": "The failing Lean executable diagnostic is captured and its source-level root cause is identified.",
+          "evidence_ref": "Pre-repair run 52734649563, job 163212555902: Lean 4.37.1 reported unexpected token 'variables' at DRATWireJsonDecoder.lean:172:5; repair renamed it to variableCount."
+        },
+        {
+          "gate_id": "historical_merge_identity",
+          "evidence_type": "github_pr_metadata",
+          "status": "PASS",
+          "acceptance_rule": "PR #1122 is merged; preserve the exact final PR head and GitHub merge commit.",
+          "evidence_ref": "PR #1122 merged by tltmgnt at 2026-12-30T11:06:45Z; final head 97c761f321c940a6aa4a6c5eead7951120bb5fa1; merge commit 44644dcab38e6d1ea16cfb5096bbdc0a6250bc53."
         }
-      ]
+      ],
+      "merge_commit_sha": "44644dcab38e6d1ea16cfb5096bbdc0a6250bc53"
     },
     {
       "workstream_id": "drat-checker-historical-baseline",
@@ -84,15 +103,20 @@
           "gate_id": "drat_semantics_independent_audit",
           "evidence_type": "independent_reproduction",
           "status": "NOT_ESTABLISHED",
-          "acceptance_rule": "Independently audit RUP/RAT additions, deletion semantics, DIMACS bounds, and checker behavior against a distinct implementation or formal specification."
+          "acceptance_rule": "Independently audit RUP/RAT additions, deletion semantics, DIMACS bounds, and checker behavior against a distinct implementation or formal specification.",
+          "required": false,
+          "evidence_ref": "NOT_ESTABLISHED: this is a separately tracked historical research obligation, not evidence that PR #978's DRAT semantics have been independently audited."
         },
         {
           "gate_id": "formal_soundness",
           "evidence_type": "formal_proof",
           "status": "NOT_ESTABLISHED",
-          "acceptance_rule": "No general DRAT soundness claim without a completed formal proof and explicit assumption audit."
+          "acceptance_rule": "No general DRAT soundness claim without a completed formal proof and explicit assumption audit.",
+          "required": false,
+          "evidence_ref": "NOT_ESTABLISHED: no general DRAT soundness theorem is claimed."
         }
-      ]
+      ],
+      "merge_commit_sha": "c2b97f73db20e300e04af3cb2b33ba82c271edea"
     }
   ],
   "global_gates": [
@@ -103,13 +127,18 @@
     },
     {
       "gate_id": "lean_root_cause",
-      "rule": "The PR #1122 Lean fixture failure must be diagnosed from complete failing output before proposing a source-level repair.",
-      "status": "BLOCKED"
+      "rule": "PR #1122's Lean fixture failure was diagnosed from exact output: Lean 4.37.1 rejected the reserved identifier 'variables' at DRATWireJsonDecoder.lean:172:5; the minimal repair renamed it to variableCount. Evidence: run 52734649563, job 163212555902.",
+      "status": "PASS"
     },
     {
       "gate_id": "dual_workstream_acceptance",
       "rule": "No campaign-wide acceptance until every required active-workstream gate passes and historical baseline limitations are explicit.",
       "status": "PENDING"
+    },
+    {
+      "gate_id": "pr_1122_merge_prerequisite",
+      "rule": "PR #1122 must be merged before PR #1135 acceptance; actual merged head 97c761f321c940a6aa4a6c5eead7951120bb5fa1 and merge commit 44644dcab38e6d1ea16cfb5096bbdc0a6250bc53 are recorded.",
+      "status": "PASS"
     }
   ]
 }
