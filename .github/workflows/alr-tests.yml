@@ -16,6 +16,10 @@ on:
       - "src/imia/alr_evidence.py"
       - "src/imia/alr_signed_evidence_audit.py"
       - "src/imia/alr_trusted_key_policy.py"
+      - "src/imia/alr_assurance_contract.py"
+      - "src/imia/alr_recovery_anchor.py"
+      - "src/imia/alr_tect_governance.py"
+      - "src/imia/alr_independent_reproduction.py"
       - "rust/independent_review/**"
       - "tests/test_alr.py"
       - "tests/test_alr_assurance.py"
@@ -24,6 +28,9 @@ on:
       - "tests/test_alr_rust_interop.py"
       - "tests/test_alr_signed_evidence_audit.py"
       - "tests/test_alr_trusted_key_policy.py"
+      - "tests/test_alr_recovery_anchor.py"
+      - "tests/test_alr_tect_governance.py"
+      - "tests/test_alr_independent_reproduction.py"
       - "pyproject.toml"
       - ".github/workflows/alr-tests.yml"
 
@@ -44,9 +51,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
       - name: Compile ALR modules
-        run: python -m compileall -q src/imia/alr.py src/imia/alr_assurance.py src/imia/alr_closed_loop.py src/imia/alr_evidence.py src/imia/alr_signed_evidence_audit.py src/imia/alr_trusted_key_policy.py
+        run: python -m compileall -q src/imia/alr.py src/imia/alr_assurance.py src/imia/alr_closed_loop.py src/imia/alr_evidence.py src/imia/alr_signed_evidence_audit.py src/imia/alr_trusted_key_policy.py src/imia/alr_assurance_contract.py src/imia/alr_recovery_anchor.py src/imia/alr_tect_governance.py src/imia/alr_independent_reproduction.py
       - name: Run ALR regression suite
-        run: python -m pytest -q tests/test_alr.py tests/test_alr_assurance.py tests/test_alr_closed_loop.py tests/test_alr_evidence.py tests/test_alr_signed_evidence_audit.py tests/test_alr_trusted_key_policy.py
+        run: python -m pytest -q tests/test_alr.py tests/test_alr_assurance.py tests/test_alr_closed_loop.py tests/test_alr_evidence.py tests/test_alr_signed_evidence_audit.py tests/test_alr_trusted_key_policy.py tests/test_alr_recovery_anchor.py tests/test_alr_tect_governance.py tests/test_alr_independent_reproduction.py
       - name: Run separately implemented Rust verifier tests
         run: |
           cargo test --manifest-path rust/independent_review/Cargo.toml
