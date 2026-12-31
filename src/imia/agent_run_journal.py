@@ -1,3 +1,4 @@
+# ruff: noqa: I001
 """Append-only, hash-chained persistence for autonomous agent run records.
 
 The journal detects accidental or unauthorized edits to an existing chain.
