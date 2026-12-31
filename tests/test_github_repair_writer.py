@@ -48,7 +48,8 @@ class FakeTransport:
             self.pr_reads += 1
             sha = ("e" * 40) if self.drift and self.pr_reads > 1 else HEAD
             return 200, {}, json.dumps({
-                "state": "open", "head": {"ref": "feature-fix", "sha": sha},
+                "state": "open", "head": {"ref": "feature-fix", "sha": sha,
+                               "repo": {"full_name": "org/repo"}},
                 "base": {"ref": "main"},
             }).encode()
         if url == f"{root}/repos/org/repo/git/ref/heads/feature-fix":
@@ -144,7 +145,8 @@ def test_writer_refuses_closed_pr_and_default_branch():
     def closed(*, method, url, headers, body, timeout):
         if url.endswith("/pulls/7"):
             return 200, {}, json.dumps({
-                "state": "closed", "head": {"ref": "feature-fix", "sha": HEAD},
+                "state": "closed", "head": {"ref": "feature-fix", "sha": HEAD,
+                                       "repo": {"full_name": "org/repo"}},
                 "base": {"ref": "main"},
             }).encode()
         return original(method=method, url=url, headers=headers, body=body, timeout=timeout)
