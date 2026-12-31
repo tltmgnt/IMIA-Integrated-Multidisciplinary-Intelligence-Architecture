@@ -125,6 +125,6 @@ adapter and exact-head fault-injection/replay tests remain open work.
 
 ## ResearchOS vertical workflow acceptance gate
 
-Validate `RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json` against its local schema and assert RVO-001–RVO-009 are unique, test references exist, and no dimension is marked PASS without an implementation reference and exact tested commit. Keep local identifiers UNCLASSIFIED until canonical taxonomy review.
+Validate `RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json` against its local schema and assert RVO-001–RVO-010 are unique, test references exist, and no dimension is marked PASS without an implementation reference and exact tested commit. Keep local identifiers UNCLASSIFIED until canonical taxonomy review.
 
-Focused tests must cover: repeated distinct adapter failures; stable idempotency key; completion attempt binding; hard interruption after intent; malformed adapter output; malformed/duplicate/gapped attempt ledger; orphan or mismatched outcome identity; corrupt ResearchEventStore; authorization revalidation; and no adapter call after a blocked recovery. Run Ruff, focused pytest, and the full suite. A passing catalog validator alone is not event implementation coverage.
+Focused tests must cover: repeated distinct adapter failures; stable idempotency key; completion attempt binding; hard interruption after intent; malformed adapter output; malformed/duplicate/gapped attempt ledger; orphan or mismatched outcome identity; corrupt ResearchEventStore; legacy attempt-record migration; idempotency-key drift; authorization revalidation; and no adapter call after a blocked recovery. Run Ruff, focused pytest, and the full suite. A passing catalog validator alone is not event implementation coverage.
