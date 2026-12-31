@@ -4,7 +4,7 @@
 
 ## Mission and current lineage
 
-Coordinate the lifecycle and evidence audit for PRs #1191 through #1201. The campaign agent observes each PR, binds check evidence to its exact head SHA, applies deterministic TECT gates, and emits a hash-bound decision report. Model output is advisory only. A non-author GitHub approval is not proof that the reviewer is independent of the patch worker; the trusted host must establish that identity separation before review status can be PASS.
+Coordinate the lifecycle and evidence audit for PRs #1191 through #1201. The campaign agent observes each PR, binds check evidence to its exact head SHA, applies deterministic TECT gates, and emits a hash-bound decision report. Model output is advisory only. A non-author GitHub approval is not proof that the reviewer is independent of the patch worker; the trusted host must establish that identity separation before review status can be PASS. If branch-protection required checks cannot be read, the campaign records a required-check-policy gap and refuses acceptance.
 
 | PR | Purpose | Campaign treatment |
 |---|---|---|
@@ -25,9 +25,9 @@ This catalog describes PR intent and lineage. It does not imply that each compon
 ## End-to-end algorithm
 
 1. **Scope lock:** accept exactly PR numbers 1191–1201 in ascending order. Reject partial, reordered, or expanded campaigns.
-2. **Observe:** a read-only GitHub adapter returns PR state, draft flag, base/head SHAs, merge metadata, check-runs, and independent-review status.
+2. **Observe:** a read-only GitHub adapter returns PR state, draft flag, base/head SHAs, merge metadata, check-runs, branch-protection required-check policy, and review metadata.
 3. **Validate identity:** require repository and PR number to match the requested target. Validate commit SHAs and merged/closed metadata. Reject malformed or inconsistent observations.
-4. **Freshness filter:** only check-runs whose head SHA equals the currently observed PR head can contribute to success. Stale evidence is ignored.
+4. **Freshness and completeness filter:** only check-runs whose head SHA equals the currently observed PR head can contribute to success. The required-check set must be retrieved from trusted branch-protection policy; if unavailable, acceptance is blocked. Stale evidence is ignored.
 5. **Lifecycle decision:**
    - Merged: verify exact-head checks and a distinct independent review. A non-author PR approval is only an approval signal, not proof of reviewer/worker separation. Missing evidence becomes a gap, not a success.
    - Closed, unmerged: preserve closure; audit disposition; never auto-reopen.
@@ -36,7 +36,7 @@ This catalog describes PR intent and lineage. It does not imply that each compon
    - Open, pending checks: poll; do not patch or merge.
    - Open, failed checks: retrieve each failed job's logs, diagnose, and prepare a constrained repair proposal.
    - Open, all checks green: require independent review before the human merge gate.
-6. **Root-cause diagnosis:** classify only signatures supported by job logs. Distinguish source/test, lint, dependency, infrastructure, timeout, permission, flaky, and unknown failure. Unknown or ambiguous causes escalate; never guess.
+6. **Root-cause diagnosis:** apply ordered deterministic log signatures for timeout, resource exhaustion, lint, dependency, syntax, assertion, permission, and external infrastructure failures. Unknown or ambiguous logs return ESCALATE with no invented root cause.
 7. **Patch planning:** model output is a hypothesis and diff proposal only. Compare hypotheses with tracebacks, changed lines, tests, and repository history. Reject unsupported causes and out-of-scope paths.
 8. **Host authorization:** require a separate approval bound to repository, PR, exact base SHA, allowed paths, diff budgets, expiry, and worker identity. Model output cannot authorize itself.
 9. **Sandbox execution:** use the existing host-governed isolated executor, fixed host-selected commands, network disabled, no secrets mounted, resource/time/output bounds, and no unsandboxed fallback.
@@ -68,7 +68,7 @@ This catalog describes PR intent and lineage. It does not imply that each compon
 
 - **SHA binding:** exact equality between current PR head and every accepted check head prevents stale green results from being reused after a commit.
 - **Evidence precedence:** identity validation → merge consistency → supersession/closure → exact-head checks → independent review → human merge. Earlier safety gates dominate later success signals.
-- **Check aggregation:** any pending check blocks completion. Any completed check with a conclusion other than success blocks all-green status. Skipped, cancelled, timed-out, neutral, and action-required are not success.
+- **Check aggregation:** require every branch-protection check name to be present on the exact head. Any pending check blocks completion. Any completed check with a conclusion other than success blocks all-green status. Skipped, cancelled, timed-out, neutral, and action-required are not success.
 - **Failure diagnosis:** deterministic log signatures first; model-generated hypotheses second. A cause is selected only when logs and reproducible tests support it.
 - **Patch minimization:** path allowlists and explicit diff budgets; protected credential, CI/deployment, and metadata paths remain blocked unless trusted policy separately authorizes them.
 - **Retry policy:** retry transient/infrastructure failures only after classifying the job. Do not retry deterministic test/lint failures without a repair. Every rerun receives a new run ID and must target current head.
@@ -77,7 +77,7 @@ This catalog describes PR intent and lineage. It does not imply that each compon
 
 ## Implementation and tests
 
-- src/imia/pr_repair_campaign.py: PR catalog, typed observations, identity validation, deterministic decision engine, read-only campaign runner, hash-bound report.
+- src/imia/pr_repair_campaign.py: PR catalog, typed observations, identity validation, deterministic decision engine and failure classifier, read-only campaign runner, hash-bound report.
 - tests/test_pr_repair_campaign.py: exact scope, stale evidence, pending/failing checks, merge evidence gaps, independent review, supersession, closure, malformed check results, duplicate check names across jobs, and deterministic report hashing.
 
 Run:
