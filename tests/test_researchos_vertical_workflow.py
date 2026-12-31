@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("cryptography")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from imia.research_event_store import ResearchEventStore
+from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore
 from imia.researchos_vertical_workflow import ResearchOSVerticalWorkflow, WorkflowBlocked
 
 
@@ -330,7 +330,7 @@ def test_corrupt_event_store_quarantines_restart_before_adapter_call(tmp_path):
     restarted, _, calls, *_ = _workflow(
         tmp_path, store=store, signing_key=signing_key,
     )
-    with pytest.raises(Exception, match="integrity|digest|sequence|history"):
+    with pytest.raises(ResearchEventIntegrityError):
         restarted.run(request)
     assert calls == []
 
