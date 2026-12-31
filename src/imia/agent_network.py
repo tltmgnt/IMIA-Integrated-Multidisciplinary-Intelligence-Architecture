@@ -169,7 +169,7 @@ def run_agent_network(
             claim_id = f"{run_id}:{specialist.role}"
             tect.propose(claim_id, proposal.statement, f"agent:{specialist.role}")
             claim_ids.append(claim_id)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - preserve partial proposals on provider/controller failure
             result = AgentNetworkResult(
                 run_id, tuple(proposals), tuple(claim_ids), False,
                 "PROPOSED_ONLY", f"{specialist.role}: {type(exc).__name__}", tect,
