@@ -188,3 +188,7 @@ M1-M12 is complete only when each milestone has:
 - TECT-X disposition and required human authorization.
 
 A roadmap entry or artifact inventory alone never marks a milestone complete.
+
+## PR #1227 — M9/M12 curriculum linkage (pending validation)
+
+M9 durable research execution now includes append-only action attempt identity, stable idempotency-key reuse, uncertain-result capture, restart after interrupted intent, and fail-closed semantic ledger validation. M12 acceptance adds adversarial failure-injection cases and a local eventuality overlay, but this increment is not complete until exact-head CI passes and the residual adapter-capability/unknown-event gaps are dispositioned. This work does not establish independent reproduction or formal proof.
