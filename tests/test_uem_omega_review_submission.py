@@ -45,6 +45,7 @@ class ReviewAuthorizationReceiptTests(unittest.TestCase):
             "keys": [{
                 "key_id": self.key_id, "reviewer_full_name": self.review.reviewer_id,
                 "public_key_hex": self.public.hex(), "status": "ACTIVE",
+                "valid_from": "2026-01-01T00:00:00Z", "valid_until": "2027-01-01T00:00:00Z",
             }],
         }), encoding="utf-8")
 
@@ -53,7 +54,8 @@ class ReviewAuthorizationReceiptTests(unittest.TestCase):
 
     def authorize(self, **kwargs):
         args = dict(review=self.review, key_id=self.key_id,
-                    signature_hex=self.signature, registry_path=self.registry)
+                    signature_hex=self.signature, registry_path=self.registry,
+                    verification_time="2026-12-31T13:00:00Z")
         args.update(kwargs)
         return authorize_signed_review(**args)
 
@@ -62,6 +64,7 @@ class ReviewAuthorizationReceiptTests(unittest.TestCase):
         self.assertTrue(verify_authorization_receipt(receipt))
         self.assertEqual(receipt.review_digest, self.review.record_sha256)
         self.assertEqual(receipt.tested_commit_sha, self.review.tested_commit_sha)
+        self.assertEqual(receipt.verification_time, "2026-12-31T13:00:00Z")
         self.assertFalse(receipt.canonical_catalog_mutated)
         self.assertEqual(receipt.tect_x_decision, "NOT_ISSUED")
 

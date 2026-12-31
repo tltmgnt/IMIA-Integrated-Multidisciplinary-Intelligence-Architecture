@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime, timezone
 import re
 from pathlib import Path
 from typing import Any
@@ -39,10 +40,21 @@ def verify_signed_review(
     key_id: str,
     signature_hex: str,
     registry_path: str | Path,
+    verification_time: str,
 ) -> bool:
-    """Verify an Ed25519 signature against the fail-closed trusted reviewer registry."""
+    """Verify a signature and key validity at an explicitly supplied UTC instant.
+
+    verification_time is caller-supplied context, not a trusted timestamp.
+    """
     if not isinstance(review, SemanticReview) or not verify_review_digest(review):
         raise ReviewerAuthorizationError("review must be a valid, untampered semantic review")
+
+    try:
+        instant = datetime.fromisoformat(verification_time.replace("Z", "+00:00"))
+        if instant.tzinfo is None or instant.utcoffset() != timezone.utc.utcoffset(instant):
+            raise ValueError
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ReviewerAuthorizationError("verification_time must be an explicit UTC ISO-8601 timestamp") from exc
 
     try:
         from cryptography.exceptions import InvalidSignature
@@ -74,6 +86,27 @@ def verify_signed_review(
     entry: dict[str, Any] = matches[0]
     if entry.get("status") != "ACTIVE":
         raise ReviewerAuthorizationError("reviewer key is not ACTIVE")
+    try:
+        valid_from = datetime.fromisoformat(entry["valid_from"].replace("Z", "+00:00"))
+        valid_until = datetime.fromisoformat(entry["valid_until"].replace("Z", "+00:00"))
+        if (valid_from.tzinfo is None or valid_until.tzinfo is None
+                or valid_from.utcoffset() != timezone.utc.utcoffset(valid_from)
+                or valid_until.utcoffset() != timezone.utc.utcoffset(valid_until)
+                or valid_from >= valid_until):
+            raise ValueError
+        if not valid_from <= instant < valid_until:
+            raise ReviewerAuthorizationError("reviewer key is outside its validity interval")
+        revoked_at = entry.get("revoked_at")
+        if revoked_at is not None:
+            revoked = datetime.fromisoformat(revoked_at.replace("Z", "+00:00"))
+            if revoked.tzinfo is None or revoked.utcoffset() != timezone.utc.utcoffset(revoked):
+                raise ValueError
+            if instant >= revoked:
+                raise ReviewerAuthorizationError("reviewer key was revoked at verification time")
+    except ReviewerAuthorizationError:
+        raise
+    except (KeyError, AttributeError, TypeError, ValueError) as exc:
+        raise ReviewerAuthorizationError("reviewer key validity or revocation metadata is malformed") from exc
     name = entry.get("reviewer_full_name")
     if not isinstance(name, str) or not name.strip() or review.reviewer_id != name:
         raise ReviewerAuthorizationError("reviewer identity does not match the enrolled key")

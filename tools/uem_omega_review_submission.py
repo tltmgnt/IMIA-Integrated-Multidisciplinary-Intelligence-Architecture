@@ -19,6 +19,7 @@ class ReviewAuthorizationReceipt:
     reviewer_key_id: str
     decision: str
     tested_commit_sha: str
+    verification_time: str
     authorization_status: str
     canonical_catalog_mutated: bool
     tect_x_decision: str
@@ -34,13 +35,14 @@ def authorize_signed_review(
     key_id: str,
     signature_hex: str,
     registry_path: str | Path,
+    verification_time: str,
 ) -> ReviewAuthorizationReceipt:
     """Verify an enrolled-key signature and emit a digest-bound authorization receipt."""
     if not verify_review_digest(review):
         raise ValueError("review must be an untampered semantic review")
     verify_signed_review(
         review, key_id=key_id, signature_hex=signature_hex,
-        registry_path=registry_path,
+        registry_path=registry_path, verification_time=verification_time,
     )
     receipt = ReviewAuthorizationReceipt(
         schema="imia.uem_omega.review_authorization_receipt.v1",
@@ -50,6 +52,7 @@ def authorize_signed_review(
         reviewer_key_id=key_id,
         decision=review.decision,
         tested_commit_sha=review.tested_commit_sha,
+        verification_time=verification_time,
         authorization_status="AUTHENTICATED_ENROLLED_KEY",
         canonical_catalog_mutated=False,
         tect_x_decision="NOT_ISSUED",
