@@ -67,6 +67,24 @@ def test_e145_same_key_and_input_is_idempotent(tmp_path):
     assert len(store.read_events("ops")) == 1
 
 
+def test_e146_requires_prior_e145_and_persists_collision(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
+    record_operations_lifecycle_event(
+        event_id="E145", context=CTX, observation={**BASE, **dict(CASES[0][1])},
+        event_store=store, session_id="ops",
+    )
+    result = record_operations_lifecycle_event(
+        event_id="E146", context=CTX,
+        observation={**BASE, "observation_id": "collision-1", **dict(CASES[1][1])},
+        event_store=store, session_id="ops",
+    )
+    assert result["event"]["disposition"] == "REJECT"
+    assert result["event"]["dependent_promotion"] == "BLOCKED"
+    assert [event["event_type"] for event in store.read_events("ops")] == [
+        "UEEE_E145", "UEEE_E146"
+    ]
+
+
 def test_e145_reused_key_with_different_input_requires_e146(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite")
     record_operations_lifecycle_event(
@@ -88,6 +106,7 @@ def test_e145_reused_key_with_different_input_requires_e146(tmp_path):
         ("E147", {"record_id": "r", "expected_version": 2, "observed_version": 2}, "version mismatch"),
         ("E151", {"storage_target": "s", "quota_limit_bytes": 10, "usage_bytes": 10}, "above the declared quota"),
         ("E152", {"evidence_record_id": "e", "expected_sha256": "a" * 64, "observed_sha256": "a" * 64}, "requires a digest mismatch"),
+        ("E156", {"verifier_id": "v", "prior_verifier_version": "1", "new_verifier_version": "1", "revalidation_scope": "all"}, "distinct versions"),
         ("E157", {"schema_id": "s", "source_schema_version": "1", "target_schema_version": "1", "compatibility_result": "PASS"}, "distinct versions"),
     ],
 )
