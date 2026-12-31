@@ -1,0 +1,35 @@
+name: TECT PR Repair Runtime
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/imia/tect_pr_repair.py"
+      - "src/imia/agent_run_journal.py"
+      - "src/imia/agent_network.py"
+      - "tests/test_tect_pr_repair.py"
+      - "tests/test_agent_run_journal.py"
+      - "tests/test_agent_network.py"
+      - ".github/workflows/tect-pr-repair-runtime.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and development tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint TECT runtime and journal
+        run: ruff check src/imia/tect_pr_repair.py src/imia/agent_run_journal.py src/imia/agent_network.py tests/test_tect_pr_repair.py tests/test_agent_run_journal.py tests/test_agent_network.py
+      - name: Test TECT orchestration and journal integrity
+        run: python -m pytest tests/test_tect_pr_repair.py tests/test_agent_run_journal.py tests/test_agent_network.py
