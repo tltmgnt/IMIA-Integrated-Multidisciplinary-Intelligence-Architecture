@@ -16,8 +16,8 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Mapping
-from typing import Any, Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from .pr_repair_orchestrator import HostAuthorization, PatchProposal, validate_proposal
 
