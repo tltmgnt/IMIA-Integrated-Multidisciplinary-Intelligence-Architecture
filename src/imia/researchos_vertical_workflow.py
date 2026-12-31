@@ -87,7 +87,7 @@ class ResearchOSVerticalWorkflow:
         if any(
             key not in capability_snapshot
             or (expected is not str and type(capability_snapshot[key]) is not expected)
-            or (expected is str and not capability_snapshot[key].strip())
+            or (expected is str and (not isinstance(capability_snapshot[key], str) or not capability_snapshot[key].strip()))
             for key, expected in required_capabilities.items()
         ):
             raise ValueError("adapter capability descriptor is incomplete or malformed")
@@ -194,10 +194,23 @@ class ResearchOSVerticalWorkflow:
 
     def _enforce_adapter_capability_contract(self) -> None:
         """Require host policy to attest atomic deduplication and original-result replay."""
+        current_digest = _digest(self.adapter_capabilities)
+        if current_digest != self.adapter_capability_digest:
+            raise WorkflowBlocked(
+                "adapter capability descriptor changed after initialization; execution blocked"
+            )
         prior = self._event("ACTION_ADAPTER_CAPABILITY_VERIFIED")
         if prior is not None and prior["payload"].get(
             "adapter_capability_digest"
-        ) != self.adapter_capability_digest:
+        ) != current_digest:
+            self._record(
+                "ACTION_ADAPTER_CAPABILITY_REJECTED",
+                {
+                    "adapter_capability_digest": current_digest,
+                    "reason": "descriptor_changed_across_recovery",
+                },
+                identity_suffix=current_digest[:16],
+            )
             raise WorkflowBlocked(
                 "adapter capability descriptor changed across recovery; manual reconciliation required"
             )
