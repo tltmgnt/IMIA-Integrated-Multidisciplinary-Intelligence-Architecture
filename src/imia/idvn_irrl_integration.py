@@ -6,8 +6,8 @@ evidence ID. It does not authenticate real-world identities or accept claims.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 import sqlite3
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from .independent_discovery_network import assess_discovery_network
