@@ -1,3 +1,4 @@
+# ruff: noqa: I001
 """Evidence-gated orchestration for independent TECT PR-repair agents.
 
 This runtime coordinates supplied agent adapters; it does not provide an LLM,
