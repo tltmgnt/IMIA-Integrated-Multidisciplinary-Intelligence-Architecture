@@ -63,12 +63,11 @@ def test_empty_decomposition_with_no_obligations_is_irreducible():
     assert result["closure"] == "NOT_AUTHORIZED"
 
 
-def test_children_without_parent_obligations_are_not_accepted():
-    result = assess_decomposition(
-        "parent", (), (ChildGapCoverage("child", "parent", ("unknown",)),)
-    )
-    # Unknown obligation references are invalid rather than silently ignored.
-    assert result is not None
+def test_children_without_parent_obligations_are_rejected():
+    with pytest.raises(ValueError, match="unknown obligation"):
+        assess_decomposition(
+            "parent", (), (ChildGapCoverage("child", "parent", ("unknown",)),)
+        )
 
 
 def test_rejects_duplicate_obligations_and_child_ids():
