@@ -1,0 +1,523 @@
+{
+  "schema_version": "imia.omega.uem_crosswalk.v1",
+  "crosswalk_id": "imia.omega.uem_100_domain_crosswalk",
+  "version": "1.0.0",
+  "authority": "REVIEW_GATED_CROSSWALK",
+  "purpose": "Evidence-backed, human-reviewed crosswalk from UEM taxonomy domains to existing UEE operational scenarios and canonical eventuality events.",
+  "source_inventories": {
+    "taxonomy": "docs/assurance/UEM_100_DOMAIN_TAXONOMY.json",
+    "operational_scenarios": "docs/UEE_EVENTUALITY_MATRIX_V1.json",
+    "canonical_events": "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json"
+  },
+  "mapping_policy": {
+    "no_inference": true,
+    "label_similarity_is_not_equivalence": true,
+    "approval_requires_human_reviewer": true,
+    "approval_requires_evidence_refs": true,
+    "mapping_does_not_imply_implementation_or_coverage": true
+  },
+  "domain_count": 100,
+  "mapped_domain_count": 0,
+  "domains": [
+    {
+      "taxonomy_domain_id": "UEM-D001",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D002",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D003",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D004",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D005",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D006",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D007",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D008",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D009",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D010",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D011",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D012",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D013",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D014",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D015",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D016",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D017",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D018",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D019",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D020",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D021",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D022",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D023",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D024",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D025",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D026",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D027",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D028",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D029",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D030",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D031",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D032",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D033",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D034",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D035",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D036",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D037",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D038",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D039",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D040",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D041",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D042",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D043",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D044",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D045",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D046",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D047",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D048",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D049",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D050",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D051",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D052",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D053",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D054",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D055",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D056",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D057",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D058",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D059",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D060",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D061",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D062",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D063",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D064",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D065",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D066",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D067",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D068",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D069",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D070",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D071",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D072",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D073",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D074",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D075",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D076",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D077",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D078",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D079",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D080",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D081",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D082",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D083",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D084",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D085",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D086",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D087",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D088",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D089",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D090",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D091",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D092",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D093",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D094",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D095",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D096",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D097",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D098",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D099",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    },
+    {
+      "taxonomy_domain_id": "UEM-D100",
+      "mapping_status": "UNMAPPED",
+      "mappings": []
+    }
+  ]
+}
