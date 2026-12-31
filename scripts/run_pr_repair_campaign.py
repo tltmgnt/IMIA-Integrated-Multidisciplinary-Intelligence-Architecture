@@ -7,6 +7,7 @@ import json
 import os
 import sys
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 from imia.pr_repair_campaign import (
@@ -71,7 +72,7 @@ class GitHubRESTObserver:
             ))
         reviews = self._get(f"/repos/{repository}/pulls/{pr_number}/reviews?per_page=100")
         protection = self._get(
-            f"/repos/{repository}/branches/{pr['base']['ref']}/protection/required_status_checks",
+            f"/repos/{repository}/branches/{quote(pr['base']['ref'], safe='')}/protection/required_status_checks",
             optional=True,
         )
         required_checks = () if not protection else tuple(sorted(set(
