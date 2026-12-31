@@ -126,7 +126,7 @@ def validate_observation(item: PRObservation, repository: str, number: int) -> N
         raise CampaignPolicyError("PR head/base SHA is malformed")
     if item.merged_at is not None and (item.state != "closed" or item.merge_sha is None):
         raise CampaignPolicyError("merged PR metadata is inconsistent")
-    if item.merge_sha is not None and not _SHA.fullmatch(item.merge_sha):
+    if item.merge_sha is not None and (not isinstance(item.merge_sha, str) or not _SHA.fullmatch(item.merge_sha)):
         raise CampaignPolicyError("merge commit SHA is malformed")
     seen: set[tuple[str, str, str | None, str | None]] = set()
     for check in item.checks:
