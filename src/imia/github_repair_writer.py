@@ -19,16 +19,10 @@ import urllib.request
 from collections.abc import Mapping
 from typing import Any, Callable
 
-from .pr_repair_orchestrator import (
-    HostAuthorization,
-    PatchProposal,
-    RepairPolicyError,
-    validate_proposal,
-)
+from .pr_repair_orchestrator import HostAuthorization, PatchProposal, validate_proposal
 
 _REPOSITORY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$")
 _SHA = re.compile(r"^[0-9a-f]{40}$")
-_DIGEST = re.compile(r"^[0-9a-f]{64}$")
 _FORBIDDEN_BRANCH = {"main", "master", "develop"}
 
 
