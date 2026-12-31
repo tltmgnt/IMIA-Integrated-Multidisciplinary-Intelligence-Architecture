@@ -44,14 +44,14 @@ def _workflow(
         calls.append((action, dict(payload), idempotency_key))
         return {"accepted": True, "action": action}
 
-    capabilities = adapter_capabilities or {
+    capabilities = adapter_capabilities if adapter_capabilities is not None else {
         "schema": "researchos.action-adapter-capabilities.v1",
         "adapter_id": "test-idempotent-adapter",
         "contract_version": "1",
         "atomic_idempotency": True,
         "original_result_replay": True,
     }
-    verifier = capability_verifier or (
+    verifier = capability_verifier if capability_verifier is not None else (
         lambda descriptor: descriptor["atomic_idempotency"] is True
         and descriptor["original_result_replay"] is True
     )
