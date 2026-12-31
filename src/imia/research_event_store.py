@@ -195,12 +195,11 @@ class ResearchEventStore:
 
             expected_sequence = len(events)
             expected_previous = previous if events else ZERO_DIGEST
-            if stable["sequence"] != expected_sequence:
-                raise ResearchEventIntegrityError(
-                    f"expected sequence {expected_sequence}, got {stable['sequence']}"
-                )
-            if stable["previous_digest"] != expected_previous:
-                raise ResearchEventIntegrityError("event does not extend the stored hash chain")
+            # Sequence and predecessor are assigned while holding the write lock;
+            # callers cannot race on a stale pre-read session head.
+            stable["sequence"] = expected_sequence
+            stable["previous_digest"] = expected_previous
+            stable["event_digest"] = event_digest(stable)
             connection.execute(
                 """INSERT INTO session_heads(session_id, event_count, head_digest)
                    VALUES (?, 0, ?)
