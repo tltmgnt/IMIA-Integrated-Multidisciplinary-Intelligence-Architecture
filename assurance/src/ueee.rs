@@ -43,6 +43,84 @@ impl ScenarioId {
 pub enum ExecutionDisposition { Handled, Rejected, Revalidate, Escalated, Blocked, Quarantined, HandlerFailed }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LifecycleState {
+    Intake, Investigating, Diagnosed, Planned, AuthorizationPending, Executing,
+    Verifying, Reproducing, EvidenceReview, Revalidation, Accepted, HumanApproval,
+    Merged, Rejected, Escalated, Blocked,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct TransitionGuards {
+    pub authorization_granted: bool,
+    pub exact_head_current: bool,
+    pub required_evidence_complete: bool,
+    pub independent_reproduction_passed: bool,
+    pub human_approval_granted: bool,
+}
+
+/// Validate one lifecycle edge. This is a state-transition contract, not a
+/// persistence mechanism or proof that the supplied guard evidence is authentic.
+pub fn validate_lifecycle_transition(
+    from: LifecycleState,
+    to: LifecycleState,
+    guards: TransitionGuards,
+) -> Result<(), String> {
+    use LifecycleState::*;
+    let allowed = matches!((from, to),
+        (Intake, Investigating)
+        | (Investigating, Diagnosed)
+        | (Investigating, Blocked)
+        | (Investigating, Escalated)
+        | (Diagnosed, Planned)
+        | (Diagnosed, Revalidation)
+        | (Planned, AuthorizationPending)
+        | (AuthorizationPending, Executing)
+        | (AuthorizationPending, Blocked)
+        | (AuthorizationPending, Escalated)
+        | (Executing, Verifying)
+        | (Executing, Blocked)
+        | (Verifying, Reproducing)
+        | (Verifying, Revalidation)
+        | (Verifying, Blocked)
+        | (Reproducing, EvidenceReview)
+        | (Reproducing, Revalidation)
+        | (Reproducing, Escalated)
+        | (EvidenceReview, Accepted)
+        | (EvidenceReview, Rejected)
+        | (EvidenceReview, Revalidation)
+        | (EvidenceReview, Escalated)
+        | (EvidenceReview, Blocked)
+        | (Accepted, HumanApproval)
+        | (HumanApproval, Merged)
+        | (HumanApproval, Blocked)
+        | (Blocked, Investigating)
+        | (Escalated, Investigating)
+        | (Rejected, Revalidation)
+    );
+    if !allowed {
+        return Err(format!("illegal lifecycle transition: {from:?} -> {to:?}"));
+    }
+    if to == Executing && !guards.authorization_granted {
+        return Err("execution requires explicit host authorization".into());
+    }
+    if matches!(to, Verifying | Reproducing | EvidenceReview | Accepted | Merged)
+        && !guards.exact_head_current {
+        return Err("transition requires evidence bound to the exact current source head".into());
+    }
+    if matches!(to, Reproducing | EvidenceReview | Accepted)
+        && !guards.required_evidence_complete {
+        return Err("transition requires complete mandatory evidence".into());
+    }
+    if matches!(to, EvidenceReview | Accepted) && !guards.independent_reproduction_passed {
+        return Err("transition requires successful independent reproduction".into());
+    }
+    if to == Merged && !guards.human_approval_granted {
+        return Err("merge transition requires explicit human approval".into());
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RecoveryAction { None, RetrySameAttempt, CreateLinkedAttempt, Quarantine, Escalate, ManualReconciliation }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -408,4 +486,70 @@ mod tests {
         let mut failed = review; failed.result_passed = false;
         assert!(failed.validate(&"a".repeat(40)).is_err());
     }
+    #[test]
+    fn lifecycle_rejects_skipped_and_reverse_transitions() {
+        let guards = TransitionGuards {
+            authorization_granted: true, exact_head_current: true,
+            required_evidence_complete: true, independent_reproduction_passed: true,
+            human_approval_granted: true,
+        };
+        assert!(validate_lifecycle_transition(LifecycleState::Intake, LifecycleState::Executing, guards).is_err());
+        assert!(validate_lifecycle_transition(LifecycleState::Merged, LifecycleState::Investigating, guards).is_err());
+        assert!(validate_lifecycle_transition(LifecycleState::Accepted, LifecycleState::Executing, guards).is_err());
+    }
+
+    #[test]
+    fn lifecycle_fails_closed_without_host_authorization() {
+        assert!(validate_lifecycle_transition(
+            LifecycleState::AuthorizationPending, LifecycleState::Executing,
+            TransitionGuards::default(),
+        ).unwrap_err().contains("host authorization"));
+    }
+
+    #[test]
+    fn lifecycle_requires_exact_head_and_complete_evidence_before_review() {
+        let authorized = TransitionGuards { authorization_granted: true, ..TransitionGuards::default() };
+        assert!(validate_lifecycle_transition(
+            LifecycleState::Verifying, LifecycleState::Reproducing, authorized,
+        ).unwrap_err().contains("exact current source head"));
+        let current_head = TransitionGuards { exact_head_current: true, ..TransitionGuards::default() };
+        assert!(validate_lifecycle_transition(
+            LifecycleState::Verifying, LifecycleState::Reproducing, current_head,
+        ).unwrap_err().contains("mandatory evidence"));
+    }
+
+    #[test]
+    fn lifecycle_acceptance_requires_independent_reproduction() {
+        let evidence = TransitionGuards {
+            exact_head_current: true, required_evidence_complete: true,
+            ..TransitionGuards::default()
+        };
+        assert!(validate_lifecycle_transition(
+            LifecycleState::EvidenceReview, LifecycleState::Accepted, evidence,
+        ).unwrap_err().contains("independent reproduction"));
+    }
+
+    #[test]
+    fn lifecycle_merge_requires_human_approval_and_current_head() {
+        let reproduced = TransitionGuards {
+            exact_head_current: true, required_evidence_complete: true,
+            independent_reproduction_passed: true, ..TransitionGuards::default()
+        };
+        assert!(validate_lifecycle_transition(
+            LifecycleState::HumanApproval, LifecycleState::Merged, reproduced,
+        ).unwrap_err().contains("human approval"));
+        let approved = TransitionGuards { human_approval_granted: true, ..reproduced };
+        assert!(validate_lifecycle_transition(
+            LifecycleState::HumanApproval, LifecycleState::Merged, approved,
+        ).is_ok());
+    }
+
+    #[test]
+    fn lifecycle_allows_only_declared_recovery_routes() {
+        let guards = TransitionGuards::default();
+        assert!(validate_lifecycle_transition(LifecycleState::Blocked, LifecycleState::Investigating, guards).is_ok());
+        assert!(validate_lifecycle_transition(LifecycleState::Rejected, LifecycleState::Revalidation, guards).is_ok());
+        assert!(validate_lifecycle_transition(LifecycleState::Merged, LifecycleState::Revalidation, guards).is_err());
+    }
+
 }
