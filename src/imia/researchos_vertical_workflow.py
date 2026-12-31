@@ -111,16 +111,31 @@ class ResearchOSVerticalWorkflow:
         )
 
     def _next_action_attempt(self) -> int:
-        """Return the next append-only attempt number, including legacy intent rows."""
-        attempts = []
+        """Validate the attempt ledger and return its next monotonic number."""
+        intents: dict[int, str] = {}
+        outcomes: dict[int, str] = {}
         for event in self._events():
-            if event["event_type"] != "ACTION_INTENT_RECORDED":
+            event_type = event["event_type"]
+            if event_type not in {"ACTION_INTENT_RECORDED", "ACTION_OUTCOME_UNKNOWN"}:
                 continue
-            number = event["payload"].get("attempt_number", 1)
+            payload = event["payload"]
+            number = payload.get("attempt_number", 1) if event_type == "ACTION_INTENT_RECORDED" else payload.get("attempt_number")
+            identity = payload.get("atomic_identity")
             if isinstance(number, bool) or not isinstance(number, int) or number < 1:
                 raise WorkflowBlocked("persisted action attempt number is malformed")
-            attempts.append(number)
-        return max(attempts, default=0) + 1
+            if not isinstance(identity, str) or not identity:
+                raise WorkflowBlocked("persisted action attempt identity is malformed")
+            ledger = intents if event_type == "ACTION_INTENT_RECORDED" else outcomes
+            if number in ledger:
+                raise WorkflowBlocked("persisted action attempt number is duplicated")
+            ledger[number] = identity
+        expected = set(range(1, len(intents) + 1))
+        if set(intents) != expected:
+            raise WorkflowBlocked("persisted action attempt sequence has a gap")
+        for number, identity in outcomes.items():
+            if intents.get(number) != identity:
+                raise WorkflowBlocked("uncertain outcome does not match its durable action intent")
+        return len(intents) + 1
 
     def run(self, request: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(request, Mapping) or not request:
