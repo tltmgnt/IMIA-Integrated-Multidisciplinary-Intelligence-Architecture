@@ -127,11 +127,11 @@ def validate_observation(item: PRObservation, repository: str, number: int) -> N
         raise CampaignPolicyError("merged PR metadata is inconsistent")
     if item.merge_sha is not None and not _SHA.fullmatch(item.merge_sha):
         raise CampaignPolicyError("merge commit SHA is malformed")
-    seen: set[tuple[str, str]] = set()
+    seen: set[tuple[str, str, str | None, str | None]] = set()
     for check in item.checks:
         if not check.name or not _SHA.fullmatch(check.head_sha):
             raise CampaignPolicyError("check name or head SHA is invalid")
-        key = (check.name, check.head_sha)
+        key = (check.name, check.head_sha, check.run_id, check.job_id)
         if key in seen:
             raise CampaignPolicyError("duplicate check observation")
         seen.add(key)
