@@ -145,10 +145,14 @@ def evaluate_replay_pair(
 
     same_inputs = primary["input_digest"] == replay["input_digest"]
     if not same_inputs:
-        emit("E091", {"reason": "INPUT_DIGEST_MISMATCH",
-                      "primary_input_digest": primary["input_digest"],
-                      "replay_input_digest": replay["input_digest"],
-                      "raw_outputs_compared": False})
+        emit("E095", {
+            "reason": "INPUT_BINDING_MISMATCH",
+            "primary_input_digest": primary["input_digest"],
+            "replay_input_digest": replay["input_digest"],
+            "primary_status": primary["status"], "replay_status": replay["status"],
+            "raw_outputs_compared": False,
+            "retry_linkage": "REQUIRES_EXPLICIT_ATTEMPT_LINK",
+        })
     elif primary["status"] != "COMPLETED" or replay["status"] != "COMPLETED":
         emit("E095", {
             "primary_status": primary["status"], "replay_status": replay["status"],
