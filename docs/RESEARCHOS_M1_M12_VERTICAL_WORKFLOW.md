@@ -35,7 +35,7 @@ Tests cover approval and authorization denial, signed evidence ordering, action 
 
 ## Action retry ledger invariants and local eventuality overlay
 
-The component-local overlay is `research/p-vs-np/eventuality/RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json`, validated by its adjacent Draft 2020-12 schema. Its RVO-001–RVO-009 identifiers are local occurrence classes, not canonical E001–E160 assignments. They remain UNCLASSIFIED pending taxonomy review.
+The component-local overlay is `research/p-vs-np/eventuality/RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json`, validated by its adjacent Draft 2020-12 schema. Its RVO-001–RVO-012 identifiers are local occurrence classes, not canonical E001–E160 assignments. They remain UNCLASSIFIED pending taxonomy review.
 
 Each caught adapter exception and each invalid/non-canonical adapter result is recorded as ACTION_OUTCOME_UNKNOWN under the same attempt identity as its durable intent. Every retry receives a monotonically increasing attempt number and a distinct append-only identity. ACTION_COMPLETED carries the attempt number and stable idempotency key. A hard interruption may leave an intent without an outcome; the next attempt preserves that original record.
 
