@@ -246,11 +246,13 @@ def record_operations_lifecycle_event(
             raise OperationsLifecycleEvidenceError(
                 "experiment/idempotency key already exists with different input; record E146"
             )
-        if event_id == "E146":
-            if not prior or prior[-1].get("details", {}).get("input_sha256") != details["input_sha256"]:
-                raise OperationsLifecycleEvidenceError(
-                    "E146 must reference the previously recorded E145 input digest"
-                )
+        if event_id == "E146" and (
+            not prior
+            or prior[-1].get("details", {}).get("input_sha256") != details["input_sha256"]
+        ):
+            raise OperationsLifecycleEvidenceError(
+                "E146 must reference the previously recorded E145 input digest"
+            )
 
     if event_store is None:
         return {"event": payload, "persisted": False}
