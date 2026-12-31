@@ -5,8 +5,7 @@
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 
-pub const SOURCE_COMPONENT: &str =
-    "rust/imia-cnf/src/formal_integration_eventuality.rs";
+pub const SOURCE_COMPONENT: &str = "rust/imia-cnf/src/formal_integration_eventuality.rs";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FormalIntegrationObservation {
@@ -119,7 +118,10 @@ pub fn classify_formal_integration_eventualities(
         emit("E066", "Rust build success was explicitly observed.");
     }
     if o.rust_format_succeeded == Some(false) {
-        emit("E067", "Rust formatting check failure was explicitly observed.");
+        emit(
+            "E067",
+            "Rust formatting check failure was explicitly observed.",
+        );
     }
     if o.rust_tests_succeeded == Some(false) {
         emit("E068", "Rust test failure was explicitly observed.");
@@ -131,36 +133,65 @@ pub fn classify_formal_integration_eventualities(
         emit("E070", "C++ compilation failure was explicitly observed.");
     }
     if o.cpp_witness_checker_succeeded == Some(false) {
-        emit("E071", "C++ witness-checker failure was explicitly observed.");
+        emit(
+            "E071",
+            "C++ witness-checker failure was explicitly observed.",
+        );
     }
     if o.rust_cpp_results_agree == Some(false) {
-        emit("E072", "Rust and C++ checker results were explicitly observed to disagree.");
+        emit(
+            "E072",
+            "Rust and C++ checker results were explicitly observed to disagree.",
+        );
     }
     if o.lean_compile_succeeded == Some(false) {
         emit("E073", "Lean compilation failure was explicitly observed.");
     }
     if o.lean_theorem_complete == Some(false) {
-        emit("E074", "The Lean theorem was explicitly observed to be incomplete.");
+        emit(
+            "E074",
+            "The Lean theorem was explicitly observed to be incomplete.",
+        );
     }
     if o.implementation_correspondence_established == Some(false) {
-        emit("E075", "Proof-to-implementation correspondence was explicitly found missing.");
+        emit(
+            "E075",
+            "Proof-to-implementation correspondence was explicitly found missing.",
+        );
     }
     if o.shared_fixture_digests_match == Some(false) {
-        emit("E076", "Cross-language shared-fixture digests were explicitly observed to differ.");
+        emit(
+            "E076",
+            "Cross-language shared-fixture digests were explicitly observed to differ.",
+        );
     }
     if o.dependency_versions_match == Some(false) {
-        emit("E077", "Required dependency versions were explicitly observed to differ.");
+        emit(
+            "E077",
+            "Required dependency versions were explicitly observed to differ.",
+        );
     }
     if o.cross_language_bridge_succeeded == Some(false) {
-        emit("E078", "The cross-language bridge was explicitly observed to fail.");
+        emit(
+            "E078",
+            "The cross-language bridge was explicitly observed to fail.",
+        );
     }
     if o.formal_executable_semantics_agree == Some(false) {
-        emit("E079", "Formal and executable semantics were explicitly observed to disagree.");
+        emit(
+            "E079",
+            "Formal and executable semantics were explicitly observed to disagree.",
+        );
     }
     if o.independent_reproduction_succeeded == Some(true)
-        && o.independent_implementation_identity.as_deref().is_some_and(|s| !s.trim().is_empty())
+        && o.independent_implementation_identity
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty())
     {
-        emit("E080", "A named independent implementation reproduced the recorded result.");
+        emit(
+            "E080",
+            "A named independent implementation reproduced the recorded result.",
+        );
     }
 
     Ok(events)
@@ -228,8 +259,8 @@ mod tests {
         assert_eq!(
             ids(&o),
             vec![
-                "E067", "E068", "E069", "E070", "E071", "E072", "E073",
-                "E074", "E075", "E076", "E077", "E078", "E079"
+                "E067", "E068", "E069", "E070", "E071", "E072", "E073", "E074", "E075", "E076",
+                "E077", "E078", "E079"
             ]
         );
     }
