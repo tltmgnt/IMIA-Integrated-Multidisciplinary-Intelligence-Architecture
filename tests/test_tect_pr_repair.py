@@ -3,8 +3,8 @@ import json
 import unittest
 
 from imia.tect_pr_repair import (
-    AgentReport,
     REQUIRED_ROLES,
+    AgentReport,
     RepairTask,
     TECTRepairOrchestrator,
 )
