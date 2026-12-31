@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from imia.github_repair_orchestrator import HostAuthorization, PatchFile, PatchProposal
+from imia.pr_repair_orchestrator import HostAuthorization, PatchFile, PatchProposal
 from imia.github_repair_writer import AuthorizedGitHubBranchWriter, GitHubWriteError
 
 HEAD = "a" * 40
