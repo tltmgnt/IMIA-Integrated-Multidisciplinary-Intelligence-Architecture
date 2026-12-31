@@ -1,0 +1,37 @@
+name: IMIA PR Repair Campaign 1191-1201
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+
+jobs:
+  campaign-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project and test tools
+        run: python -m pip install -e ".[dev]"
+      - name: Run campaign decision tests
+        run: |
+          ruff check src/imia/pr_repair_campaign.py scripts/run_pr_repair_campaign.py tests/test_pr_repair_campaign.py
+          python -m pytest -q tests/test_pr_repair_campaign.py
+      - name: Observe PRs 1191–1201 and emit decision report
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/run_pr_repair_campaign.py
+      - name: Upload campaign report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imia-pr-repair-campaign-1191-1201
+          path: pr-repair-campaign-1191-1201.json
+          if-no-files-found: ignore
