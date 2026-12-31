@@ -155,3 +155,22 @@ def test_invalid_or_unbound_context_fails_closed():
         _evaluate(context={**CONTEXT, "source_commit": "main"})
     with pytest.raises(EvidenceEventError):
         _evaluate(context={**CONTEXT, "observed_at": "2026-12-31T10:00:00"})
+
+
+
+def test_missing_artifact_does_not_also_emit_untrusted_origin_event(tmp_path):
+    result = _evaluate(
+        required_artifact_ids=["missing"],
+        artifact_store_dir=tmp_path,
+    )
+    assert [event["event_id"] for event in result["events"]] == ["E082"]
+
+
+def test_e085_rejects_unknown_origin_assessment_vocabulary(tmp_path):
+    manifest = _artifact(tmp_path)
+    with pytest.raises(EvidenceEventError, match="origin assessment"):
+        _evaluate(
+            required_artifact_ids=["a1"], artifact_manifests=[manifest],
+            artifact_store_dir=tmp_path / "objects",
+            origin_assessments={"a1": "MAYBE"},
+        )
