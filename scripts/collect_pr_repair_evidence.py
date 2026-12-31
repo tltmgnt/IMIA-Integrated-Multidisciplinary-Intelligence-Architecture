@@ -38,7 +38,11 @@ class GitHubReader:
         self.api_url = api_url.rstrip("/")
 
     def get(self, path: str) -> dict[str, Any]:
-        url = path if path.startswith("https://") else self.api_url + path
+        # Never forward the bearer token to a URL derived from API response data.
+        # All requests are constructed as repository-scoped relative API paths.
+        if not isinstance(path, str) or not path.startswith("/") or path.startswith("//"):
+            raise ValueError("GitHub API path must be an absolute-path reference")
+        url = self.api_url + path
         request = urllib.request.Request(
             url,
             headers={
