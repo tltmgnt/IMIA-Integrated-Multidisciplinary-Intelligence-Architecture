@@ -154,3 +154,38 @@ def test_evidence_constructor_rejects_undeclared_condition_and_bad_digest():
             plan, "PRECONDITION", "source snapshot is current",
             evidence_artifact_digest="not-a-digest",
         )
+
+def test_duplicate_evidence_ids_are_invalid_and_reported():
+    plan = make_plan()
+    record = evidence(plan, "PRECONDITION", "source snapshot is current")
+    result = evaluate_plan_conditions(plan, [record, copy.deepcopy(record)])
+    assert result["preconditions"][0]["status"] == "INVALID"
+    assert result["duplicate_evidence_ids"] == [record["evidence_id"]]
+
+
+def test_integrity_failure_dominates_contradictory_phase_summary():
+    plan = make_plan()
+    contradiction = evidence(
+        plan, "PRECONDITION", "source snapshot is current", "CONTRADICTS"
+    )
+    invalid = evidence(plan, "PRECONDITION", "policy is available")
+    invalid["outcome"] = "SUPPORTS"
+    result = evaluate_plan_conditions(plan, [contradiction, invalid])
+    assert result["precondition_assessment"] == "INVALID"
+
+
+def test_unmatched_evidence_is_counted_and_does_not_satisfy_conditions():
+    plan = make_plan()
+    record = evidence(plan, "PRECONDITION", "source snapshot is current")
+    record["condition"] = "not declared"
+    result = evaluate_plan_conditions(plan, [record])
+    assert result["preconditions"][0]["status"] == "NOT_ASSESSED"
+    assert result["unmatched_or_malformed_record_count"] == 1
+
+
+def test_evidence_constructor_rejects_non_string_phase_and_outcome():
+    plan = make_plan()
+    with pytest.raises(ValueError, match="phase"):
+        evidence(plan, "PRECONDITION", "source snapshot is current", phase=[])
+    with pytest.raises(ValueError, match="outcome"):
+        evidence(plan, "PRECONDITION", "source snapshot is current", outcome=[])
