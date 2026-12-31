@@ -124,6 +124,9 @@ class ResearchOSVerticalWorkflow:
             identity = payload.get("atomic_identity")
             if isinstance(number, bool) or not isinstance(number, int) or number < 1:
                 raise WorkflowBlocked("persisted action attempt number is malformed")
+            ledger = intents if event_type == "ACTION_INTENT_RECORDED" else outcomes
+            if number in ledger:
+                raise WorkflowBlocked("persisted action attempt number is duplicated")
             if not isinstance(identity, str) or not identity:
                 raise WorkflowBlocked("persisted action attempt identity is malformed")
             if legacy:
@@ -136,9 +139,6 @@ class ResearchOSVerticalWorkflow:
                 )
                 if identity != expected_identity:
                     raise WorkflowBlocked("persisted action attempt identity is malformed")
-            ledger = intents if event_type == "ACTION_INTENT_RECORDED" else outcomes
-            if number in ledger:
-                raise WorkflowBlocked("persisted action attempt number is duplicated")
             if payload.get("idempotency_key") != expected_idempotency_key:
                 raise WorkflowBlocked("persisted action idempotency key changed across attempts")
             ledger[number] = (identity, legacy)
