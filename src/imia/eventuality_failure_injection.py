@@ -6,8 +6,8 @@ prove their runtime behavior; adapters must invoke real isolated components.
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
-from typing import Callable, Iterable
 
 
 @dataclass(frozen=True)
@@ -126,7 +126,7 @@ def run_scenarios(
             if not isinstance(observation, ScenarioObservation):
                 raise TypeError("executor must return ScenarioObservation")
             results.append(evaluate_observation(scenario, observation))
-        except Exception as exc:  # preserve the failed scenario; continue the matrix
+        except Exception as exc:  # noqa: BLE001 - isolate each scenario and retain failures
             results.append(
                 ScenarioResult(
                     scenario_id=scenario.scenario_id,

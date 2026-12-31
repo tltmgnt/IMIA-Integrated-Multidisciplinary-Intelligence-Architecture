@@ -62,6 +62,8 @@ jobs:
         run: ruff check src/imia/independent_discovery_network.py src/imia/idvn_irrl_integration.py src/imia/idvn_signed_policy.py src/imia/idvn_signed_policy_state.py src/imia/independent_review_gateway.py tests/test_independent_discovery_network.py tests/test_idvn_irrl_integration.py tests/test_idvn_signed_policy.py tests/test_idvn_signed_policy_state.py tests/test_independent_review_gateway.py
       - name: Test
         run: python -m pytest
+      - name: Lint six-campaign dossier validator and adversarial tests
+        run: ruff check scripts/validate_six_campaign_dossiers.py tests/test_six_campaign_dossier_validation.py
       - name: CLI smoke test
         run: |
           imia demo
@@ -69,22 +71,10 @@ jobs:
           test -s /tmp/imia-run.json
           python benchmarks/evaluate_tic_bootstrap_coverage.py --trials 2 --replicates 5 --sample-sizes 4 --output /tmp/tic-bootstrap-coverage.json
           test -s /tmp/tic-bootstrap-coverage.json
-      - name: Execute six domain-faithful bounded campaigns
+      - name: Execute and validate six domain-faithful bounded campaigns
         run: |
           python -m imia.six_campaign_cycle --out /tmp/imia-six-campaigns
-          shopt -s nullglob
-          result_files=(/tmp/imia-six-campaigns/*/results.json)
-          if [[ "${#result_files[@]}" -ne 6 ]]; then
-            echo "::error::Expected exactly six campaign result files; found ${#result_files[@]}."
-            printf 'Discovered: %s\n' "${result_files[@]}"
-            exit 1
-          fi
-          for result_file in "${result_files[@]}"; do
-            if [[ ! -s "$result_file" ]]; then
-              echo "::error::Campaign result is missing or empty: $result_file"
-              exit 1
-            fi
-          done
+          python scripts/validate_six_campaign_dossiers.py /tmp/imia-six-campaigns
       - name: Retain six-campaign dossiers
         uses: actions/upload-artifact@v4
         with:
@@ -342,4 +332,4 @@ jobs:
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Test universal eventuality lifecycle, journal, and coverage contracts
-        run: cargo test --manifest-path assurance/Cargo.toml --locked eventuality::
+        run: 'cargo test --manifest-path assurance/Cargo.toml --locked eventuality::'

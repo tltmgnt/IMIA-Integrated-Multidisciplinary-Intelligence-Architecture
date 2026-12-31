@@ -142,5 +142,13 @@ jobs:
           python scripts/reconcile_eventuality_catalogs.py --output /tmp/eventuality-reconciliation.json
           python -m pytest -q tests/test_eventuality_reconciliation.py
           ruff check scripts/reconcile_eventuality_catalogs.py tests/test_eventuality_reconciliation.py
+      - name: Install Go for workflow validation
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.x"
+      - name: Validate every GitHub Actions workflow with actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$(go env GOPATH)/bin/actionlint" -ignore 'SC(2006|2035|2094)' .github/workflows/*.yml
       - name: Check whitespace errors
         run: git diff --check

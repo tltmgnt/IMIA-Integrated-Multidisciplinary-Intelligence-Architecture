@@ -1,5 +1,7 @@
 from imia.independent_discovery_network import (
-    SCHEMA, assess_discovery_network, canonical_digest, validate_network_evidence,
+    SCHEMA,
+    assess_discovery_network,
+    validate_network_evidence,
 )
 
 
@@ -91,7 +93,6 @@ def test_human_acceptance_must_bind_exact_bundle_and_authority():
 def test_stale_human_acceptance_cannot_accept_changed_evidence():
     evidence = _complete_evidence()
     required = ["independent_implementation", "external_reproduction"]
-    pending = assess_discovery_network(_claim(), evidence, required_lanes=required)
     approval = {
         "decision": "ACCEPT", "reviewer_id": "chair",
         "evidence_bundle_sha256": "0" * 64,
