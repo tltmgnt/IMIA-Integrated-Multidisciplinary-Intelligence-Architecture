@@ -225,7 +225,7 @@ class PRRepairCampaignAgent:
     """Read-only campaign agent with deterministic decisions and hash-bound report."""
 
     def __init__(self, repository: str, observer: CampaignObserver):
-        if not isinstance(repository, str) or not re.fullmatch(r"[^/\\s]+/[^/\\s]+", repository):
+        if not isinstance(repository, str) or not re.fullmatch(r"[^/\s]+/[^/\s]+", repository):
             raise CampaignPolicyError("repository must be owner/name")
         self.repository = repository
         self.observer = observer
