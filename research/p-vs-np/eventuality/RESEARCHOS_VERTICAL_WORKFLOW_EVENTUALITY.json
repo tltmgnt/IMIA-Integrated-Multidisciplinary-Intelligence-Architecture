@@ -181,7 +181,7 @@
       "failure_response": "Preserve all attempts and block adapter execution.",
       "recovery_path": "Reconcile deterministic key derivation under a versioned workflow change.",
       "terminal_disposition": "BLOCKED until reviewed.",
-      "test_reference": "tests/test_researchos_vertical_workflow.py::test_repeated_action_failures_have_distinct_attempts_and_stable_idempotency_key",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_idempotency_key_drift_in_attempt_history_blocks_adapter",
       "governance_requirement": "No duplicate side effect; adapter idempotency is mandatory.",
       "classification_status": "UNCLASSIFIED",
       "coverage": {
