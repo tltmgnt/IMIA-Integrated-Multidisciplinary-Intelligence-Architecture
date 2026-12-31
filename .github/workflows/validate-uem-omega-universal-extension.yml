@@ -7,7 +7,7 @@ on:
       - "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json"
       - "docs/UEE_EVENTUALITY_MATRIX_V1.json"
       - "tools/validate_uem_omega_universal_extension.py"
-      - "tests/test_uem_omega_universal_extension.py"
+      - "tests/test_uem_omega_universal_extension.py"\n      - "tools/uem_omega_event_intake.py"\n      - "tests/test_uem_omega_event_intake.py"
       - ".github/workflows/validate-uem-omega-universal-extension.yml"
   push:
     branches: [main]
