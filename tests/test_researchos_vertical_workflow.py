@@ -260,3 +260,73 @@ def test_process_interrupt_after_intent_is_recovered_as_new_attempt(tmp_path):
             if e["event_type"] == "ACTION_INTENT_RECORDED"] == [1, 2]
     assert [e["payload"]["attempt_number"] for e in events
             if e["event_type"] == "ACTION_COMPLETED"] == [2]
+
+
+def test_duplicate_attempt_number_in_verified_event_history_blocks_retry(tmp_path):
+    store = ResearchEventStore(tmp_path / "duplicate-attempt-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    workflow, request, _, *_ = _workflow(tmp_path, store=store, signing_key=signing_key)
+    workflow.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        workflow.run(request)
+
+    intent = next(e for e in store.read_events("vertical-session")
+                  if e["event_type"] == "ACTION_INTENT_RECORDED")
+    workflow._record(
+        "ACTION_INTENT_RECORDED",
+        {"attempt_number": 1, "idempotency_key": intent["payload"]["idempotency_key"]},
+        identity_suffix="adversarial-duplicate",
+    )
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    with pytest.raises(WorkflowBlocked, match="attempt number is duplicated"):
+        restarted.run(request)
+    assert calls == []
+
+
+def test_outcome_identity_mismatch_blocks_retry(tmp_path):
+    store = ResearchEventStore(tmp_path / "mismatched-outcome-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    workflow, request, _, *_ = _workflow(tmp_path, store=store, signing_key=signing_key)
+    workflow.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        workflow.run(request)
+
+    workflow._record(
+        "ACTION_OUTCOME_UNKNOWN",
+        {"attempt_number": 2, "idempotency_key": "conflicting-key"},
+        identity_suffix="orphan-attempt-000002",
+    )
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    with pytest.raises(WorkflowBlocked, match="does not match its durable action intent"):
+        restarted.run(request)
+    assert calls == []
+
+
+def test_corrupt_event_store_quarantines_restart_before_adapter_call(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "corrupt-recovery-events.sqlite3"
+    store = ResearchEventStore(database)
+    signing_key = Ed25519PrivateKey.generate()
+    first, request, _, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    first.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        first.run(request)
+
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "UPDATE research_events SET event_json = ? WHERE session_id = ? AND sequence = 0",
+            ('{"tampered":true}', "vertical-session"),
+        )
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    with pytest.raises(Exception, match="integrity|digest|sequence|history"):
+        restarted.run(request)
+    assert calls == []
