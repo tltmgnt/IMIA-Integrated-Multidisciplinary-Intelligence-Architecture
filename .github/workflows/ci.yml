@@ -342,4 +342,4 @@ jobs:
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Test universal eventuality lifecycle, journal, and coverage contracts
-        run: cargo test --manifest-path assurance/Cargo.toml --locked eventuality::
+        run: 'cargo test --manifest-path assurance/Cargo.toml --locked eventuality::'
