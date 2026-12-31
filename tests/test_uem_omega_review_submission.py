@@ -64,6 +64,7 @@ class ReviewAuthorizationReceiptTests(unittest.TestCase):
         self.assertTrue(verify_authorization_receipt(receipt))
         self.assertEqual(receipt.review_digest, self.review.record_sha256)
         self.assertEqual(receipt.tested_commit_sha, self.review.tested_commit_sha)
+        self.assertEqual(receipt.verification_time, "2026-12-31T13:00:00Z")
         self.assertFalse(receipt.canonical_catalog_mutated)
         self.assertEqual(receipt.tect_x_decision, "NOT_ISSUED")
 
