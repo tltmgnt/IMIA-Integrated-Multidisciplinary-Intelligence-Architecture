@@ -68,6 +68,10 @@ class WorkflowPolicy:
     require_mergeable: bool = True
 
     def validate(self) -> None:
+        if not isinstance(self.allow_status_comments, bool):
+            raise GitHubWorkflowError("allow_status_comments must be explicitly boolean")
+        if not isinstance(self.require_mergeable, bool):
+            raise GitHubWorkflowError("require_mergeable must be explicitly boolean")
         if not self.required_checks or len(set(self.required_checks)) != len(self.required_checks):
             raise GitHubWorkflowError("required checks must be non-empty and unique")
         if any(not isinstance(item, str) or not item.strip() for item in self.required_checks):
@@ -158,8 +162,8 @@ def run_github_repair_observation(
     before = len(event_store.read_events(session_id))
     pr = github.get_pull_request(repository, pr_number)
     _validate_snapshot(pr, repository, pr_number)
-    if policy.require_mergeable and pr.mergeable is False:
-        raise GitHubWorkflowError("PR is not mergeable; reconcile branch state before repair")
+    if policy.require_mergeable and pr.mergeable is not True:
+        raise GitHubWorkflowError("PR mergeability is false or unknown; reconcile branch state before repair")
 
     checks = tuple(github.get_check_runs(repository, pr.head_sha))
     blockers: list[str] = []
@@ -172,11 +176,11 @@ def run_github_repair_observation(
         "source_commit": pr.head_sha,
     }
 
-    for index, check in enumerate(checks):
+    for check in checks:
         if not check.name or not check.run_id or not _SHA.fullmatch(check.head_sha):
             raise GitHubWorkflowError("check run is missing identity or exact commit binding")
         observed_names.add(check.name)
-        observation_id = f"{workflow_id}:{check.run_id}:{check.name}:{index}"
+        observation_id = f"{workflow_id}:{check.run_id}:{check.name}"
         common = {
             "observation_id": observation_id,
             "workflow": check.name,
@@ -217,7 +221,7 @@ def run_github_repair_observation(
             blockers.append(f"{check.name}: failed; diagnose retained job log")
         elif check.status == "completed" and check.conclusion == "cancelled":
             event_id, extra, bucket = "E100", {
-                "status": "cancelled", "cancellation_reason": check.diagnostic or "GitHub reports cancelled",
+                "status": "cancelled", "cancellation_reason": check.diagnostic or "NOT_PROVIDED_BY_GITHUB",
             }, "cancelled"
             blockers.append(f"{check.name}: cancelled")
         elif check.status == "completed" and check.conclusion == "timed_out":
@@ -235,7 +239,7 @@ def run_github_repair_observation(
             blockers.append(f"{check.name}: timed out")
         elif check.status == "completed" and check.conclusion == "skipped":
             event_id, extra, bucket = "E102", {
-                "status": "skipped", "skip_reason": check.diagnostic or "GitHub reports skipped",
+                "status": "skipped", "skip_reason": check.diagnostic or "NOT_PROVIDED_BY_GITHUB",
                 "skip_permitted": False,
             }, "skipped"
             blockers.append(f"{check.name}: skipped; permission review required")
