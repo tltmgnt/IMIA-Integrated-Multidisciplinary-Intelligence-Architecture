@@ -11,9 +11,9 @@ from imia.researchos_vertical_workflow import ResearchOSVerticalWorkflow, Workfl
 def _workflow(
     tmp_path, *, approved=True, authorized=True, action_calls=None,
     store=None, session_id="vertical-session", agent_calls=None,
-    approval_calls=None, authorization_calls=None,
+    approval_calls=None, authorization_calls=None, signing_key=None,
 ):
-    key = Ed25519PrivateKey.generate()
+    key = signing_key or Ed25519PrivateKey.generate()
     calls = action_calls if action_calls is not None else []
     agent_history = agent_calls if agent_calls is not None else []
     approval_history = approval_calls if approval_calls is not None else []
@@ -104,6 +104,7 @@ def test_restart_after_uncertain_external_effect_reuses_proposal_approval_and_id
     agent_calls = []
     approval_calls = []
     authorization_calls = []
+    signing_key = Ed25519PrivateKey.generate()
 
     def first_attempt(action, payload, key):
         adapter_keys.append(key)
@@ -113,7 +114,7 @@ def test_restart_after_uncertain_external_effect_reuses_proposal_approval_and_id
     first, request, _, *_ = _workflow(
         tmp_path, store=store, action_calls=[],
         agent_calls=agent_calls, approval_calls=approval_calls,
-        authorization_calls=authorization_calls,
+        authorization_calls=authorization_calls, signing_key=signing_key,
     )
     first.execute_action = first_attempt
     with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
@@ -132,7 +133,7 @@ def test_restart_after_uncertain_external_effect_reuses_proposal_approval_and_id
     restarted, _, _, *_ = _workflow(
         tmp_path, store=store, action_calls=[],
         agent_calls=agent_calls, approval_calls=approval_calls,
-        authorization_calls=authorization_calls,
+        authorization_calls=authorization_calls, signing_key=signing_key,
     )
     restarted.execute_action = idempotent_retry
     result = restarted.run(request)
