@@ -114,7 +114,7 @@ pub fn classify_unsat_certificate_eventualities(
         });
     };
 
-    if match o.certificate.as_ref() { None => true, Some(bytes) => bytes.is_empty() } {
+    if o.certificate.as_ref().is_none_or(Vec::is_empty) {
         emit("E054", "UNSAT certificate bytes are absent or empty.");
     } else if o.unsupported_certificate_format {
         emit(
@@ -124,7 +124,7 @@ pub fn classify_unsat_certificate_eventualities(
     } else if formula_hash != o.expected_formula_sha256 {
         emit("E059", "Exact DIMACS bytes do not match the expected formula digest.");
     } else {
-        let proof = match o.certificate.as_ref() { Some(proof) => proof, None => unreachable!("missing certificate handled above") };
+        let proof = o.certificate.as_ref().expect("missing certificate handled above");
         match verify_drat_adjudicated(&o.dimacs, proof, Some(&o.expected_formula_sha256)) {
             Ok(report) => match report.adjudication.outcome {
                 ProofOutcome::ValidCompleteRefutation => {
@@ -148,11 +148,17 @@ pub fn classify_unsat_certificate_eventualities(
             },
             Err(error) => {
                 let message = error.0.to_ascii_lowercase();
-                if message.contains("outside dimacs variable range") || message.contains("variable range") {
+                if message.contains("outside dimacs variable range")
+                    || message.contains("variable range")
+                {
                     emit("E056", "Certificate references a variable or clause literal outside the formula range.");
-                } else if message.contains("not utf-8") || message.contains("malformed") ||
-                    message.contains("missing zero") || message.contains("tautological") ||
-                    message.contains("duplicate literal") || message.contains("no terminating zero") {
+                } else if message.contains("not utf-8")
+                    || message.contains("malformed")
+                    || message.contains("missing zero")
+                    || message.contains("tautological")
+                    || message.contains("duplicate literal")
+                    || message.contains("no terminating zero")
+                {
                     emit("E055", "Certificate is malformed under the supported bounded text-DRAT grammar.");
                 } else {
                     emit("E057", "Certificate checker rejected a derivation or source-bound verification step.");
@@ -209,7 +215,11 @@ mod tests {
     }
 
     fn ids(o: &UnsatCertificateObservation) -> Vec<&'static str> {
-        classify_unsat_certificate_eventualities(o).unwrap().into_iter().map(|e| e.event_id).collect()
+        classify_unsat_certificate_eventualities(o)
+            .unwrap()
+            .into_iter()
+            .map(|e| e.event_id)
+            .collect()
     }
 
     #[test]
@@ -229,7 +239,9 @@ mod tests {
         o.certificate = Some(b"not-a-record".to_vec());
         assert_eq!(ids(&o), vec!["E055"]);
         let mut o = observation();
-        o.certificate = Some(b"1 0\n0\n".to_vec());
+        o.dimacs = b"p cnf 2 2\n1 2 0\n-1 -2 0\n".to_vec();
+        o.expected_formula_sha256 = digest(&o.dimacs);
+        o.certificate = Some(b"2 0\n0\n".to_vec());
         assert_eq!(ids(&o), vec!["E057"]);
         let mut o = observation();
         o.certificate = Some(b"1 0\n".to_vec());
