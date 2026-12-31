@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.example/schemas/uem-100-domain-overlay.schema.json",
+  "title": "IMIA Ω∞ UEM 100-domain taxonomy overlay",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "taxonomy_id",
+    "version",
+    "authority",
+    "purpose",
+    "source_authorities",
+    "domain_count",
+    "family_count",
+    "mapping_policy",
+    "domains"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "imia.omega.uem_100_domain_overlay.v1"
+    },
+    "taxonomy_id": {
+      "const": "imia.omega.uem_100_domain_overlay"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authority": {
+      "const": "NON_AUTHORITATIVE_TAXONOMY_OVERLAY"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_authorities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operational_matrix",
+        "canonical_event_catalog",
+        "universal_event_registry"
+      ],
+      "properties": {
+        "operational_matrix": {
+          "const": "docs/UEE_EVENTUALITY_MATRIX_V1.json"
+        },
+        "canonical_event_catalog": {
+          "const": "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json"
+        },
+        "universal_event_registry": {
+          "const": "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json"
+        }
+      }
+    },
+    "domain_count": {
+      "const": 100
+    },
+    "family_count": {
+      "const": 10
+    },
+    "mapping_policy": {
+      "type": "string",
+      "minLength": 1
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 100,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "family",
+          "family_label",
+          "name",
+          "scope",
+          "scenario_mapping_status",
+          "operational_scenario_refs",
+          "canonical_event_refs",
+          "coverage_status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^UEM-D[0-9]{3}$"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "structural",
+              "functional",
+              "temporal",
+              "data",
+              "agentic",
+              "security",
+              "distributed",
+              "recovery",
+              "epistemic",
+              "governance"
+            ]
+          },
+          "family_label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scenario_mapping_status": {
+            "const": "UNMAPPED"
+          },
+          "operational_scenario_refs": {
+            "type": "array",
+            "maxItems": 0
+          },
+          "canonical_event_refs": {
+            "type": "array",
+            "maxItems": 0
+          },
+          "coverage_status": {
+            "const": "NOT_ASSESSED"
+          }
+        }
+      }
+    }
+  }
+}
