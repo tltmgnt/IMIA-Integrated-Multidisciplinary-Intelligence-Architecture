@@ -78,7 +78,7 @@ class EventIntakeTests(unittest.TestCase):
                 with self.assertRaises(EventIntakeError):
                     ingest_observation(dict(BASE, **{field: value}))
 
-    def test_record_digest_detects_tampering(self):
+    def test_unhashable_class_trust_and_severity_fail_closed(self):\n        for field in ("candidate_class", "source_trust", "severity"):\n            with self.subTest(field=field):\n                with self.assertRaises(EventIntakeError):\n                    ingest_observation(dict(BASE, **{field: []}))\n\n    def test_record_digest_detects_tampering(self):
         record = ingest_observation(BASE)
         self.assertTrue(verify_record_digest(record))
         tampered = type(record)(**{**record.__dict__, "description": "changed"})
