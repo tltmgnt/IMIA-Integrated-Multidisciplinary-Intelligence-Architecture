@@ -1,5 +1,5 @@
 import pytest
-from imia.dependency_impact import DependencyGraph, reopen_dependents
+from imia.dependency_impact import (\n    ComponentContract,\n    DependencyGraph,\n    InterfaceBinding,\n    InterfaceContract,\n    analyze_interface_compatibility,\n    reopen_dependents,\n)
 from imia.tect_controller import Controller
 
 
@@ -47,13 +47,6 @@ def test_invalid_mapping_does_not_mutate():
     with pytest.raises(ValueError):
         reopen_dependents(g, ["e"], c, {"a": "c", "b": "c"}, "monitor")
 
-
-from imia.dependency_impact import (
-    ComponentContract,
-    InterfaceBinding,
-    InterfaceContract,
-    analyze_interface_compatibility,
-)
 
 
 def test_topological_order_is_deterministic_and_prerequisite_first():
