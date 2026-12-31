@@ -39,7 +39,7 @@ def test_secret_value_is_never_recorded():
     result=record_adversarial_event(event_id="E121",context=CTX,
         observation={**BASE,"secret_type":"token","secret_value":"DO_NOT_STORE"})
     assert "secret_value" not in str(result["event"])
-    assert result["event"]["details"]["secret_value_recorded"] is False
+    assert result["event"]["details"]["credential_material_captured"] is False
 
 def test_e117_requires_digest_mismatch():
     with pytest.raises(AdversarialEvidenceError):
