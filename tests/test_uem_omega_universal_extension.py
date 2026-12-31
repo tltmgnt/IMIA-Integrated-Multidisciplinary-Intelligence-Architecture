@@ -73,6 +73,15 @@ class UniversalExtensionTests(unittest.TestCase):
         extension["governance"]["unknown_event_policy"] = " "
         self.assertTrue(any("unknown_event_policy" in e for e in validate(extension, self.catalog, self.matrix)))
 
+    def test_unhashable_domain_and_event_ids_are_rejected_safely(self):
+        extension = copy.deepcopy(self.extension)
+        catalog = copy.deepcopy(self.catalog)
+        extension["domains"][0]["domain_id"] = {"unexpected": "object"}
+        catalog["events"][0]["event_id"] = ["E001"]
+        errors = validate(extension, catalog, self.matrix)
+        self.assertTrue(any("unique domain IDs" in e for e in errors))
+        self.assertTrue(any("E001-E160" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
