@@ -69,15 +69,15 @@ adapter and exact-head fault-injection/replay tests remain open work.
 
 ## ResearchOS vertical workflow overlay
 
-The local scope is RVO-001–RVO-010 in `RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json`; these are not canonical E001–E160 assignments. Until taxonomy review, classification coverage remains NOT_IMPLEMENTED. The first seven event classes have runtime handling paths, but their six-dimensional executable coverage remains NOT_TESTED until exact-head acceptance completes. RVO-008 (unverifiable adapter idempotency) and RVO-009 (runtime unknown-event classification/recording) remain NOT_IMPLEMENTED.
+The local scope is RVO-001–RVO-010 in `RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json`; these are not canonical E001–E160 assignments. Until taxonomy review, classification coverage remains NOT_IMPLEMENTED. The first seven event classes plus RVO-010 legacy-history recovery have runtime handling paths, but their six-dimensional executable coverage remains NOT_TESTED until exact-head acceptance completes. RVO-008 (enforced adapter capability contract) and RVO-009 (runtime unknown-event classification/recording) remain NOT_IMPLEMENTED.
 
 | Dimension | PASS | NOT_TESTED | NOT_IMPLEMENTED | Denominator |
 |---|---:|---:|---:|---:|
 | Detection | 0 | 8 | 2 | 10 |
 | Classification | 0 | 0 | 10 | 10 |
 | Handling | 0 | 8 | 2 | 10 |
-| Evidence | 0 | 7 | 2 | 9 |
-| Recovery | 0 | 7 | 2 | 9 |
-| Governance | 0 | 7 | 2 | 9 |
+| Evidence | 0 | 8 | 2 | 10 |
+| Recovery | 0 | 8 | 2 | 10 |
+| Governance | 0 | 8 | 2 | 10 |
 
 No positive CΩ is claimed. These are conservative catalog dispositions, not a declaration that the first seven are already accepted. The schema-validation test checks inventory shape only; runtime tests must still pass at the exact PR head. Canonical event coverage is unchanged.
