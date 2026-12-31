@@ -156,3 +156,27 @@ def test_writer_refuses_closed_pr_and_default_branch():
             proposal=proposal, authorization=authorization,
             file_contents={PATH: AFTER}, now=NOW, commit_message="Fix regression",
         )
+
+
+def test_writer_rejects_cross_repository_pr_head():
+    proposal, authorization = setup_objects()
+    transport = FakeTransport()
+    original = transport.__call__
+
+    def fork(*, method, url, headers, body, timeout):
+        if url.endswith("/pulls/7"):
+            return 200, {}, json.dumps({
+                "state": "open",
+                "head": {"ref": "feature-fix", "sha": HEAD,
+                         "repo": {"full_name": "contributor/repo"}},
+                "base": {"ref": "main"},
+            }).encode()
+        return original(method=method, url=url, headers=headers, body=body, timeout=timeout)
+
+    writer = AuthorizedGitHubBranchWriter("host-token", transport=fork)
+    with pytest.raises(GitHubWriteError, match="cross-repository"):
+        writer.apply(
+            repository="org/repo", pr_number=7, expected_head_sha=HEAD,
+            proposal=proposal, authorization=authorization,
+            file_contents={PATH: AFTER}, now=NOW, commit_message="Fix regression",
+        )
