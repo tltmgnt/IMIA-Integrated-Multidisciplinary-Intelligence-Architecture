@@ -359,3 +359,24 @@ def test_component_eventuality_overlay_is_schema_valid_and_never_overstates_cove
             if status == "PASS":
                 assert event.get("implementation_reference")
                 assert event.get("tested_commit_sha")
+
+
+def test_idempotency_key_drift_in_attempt_history_blocks_adapter(tmp_path):
+    store = ResearchEventStore(tmp_path / "key-drift-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    workflow, request, _, *_ = _workflow(tmp_path, store=store, signing_key=signing_key)
+    workflow.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        workflow.run(request)
+
+    workflow._record(
+        "ACTION_INTENT_RECORDED",
+        {"attempt_number": 2, "idempotency_key": "tampered-idempotency-key"},
+        identity_suffix="attempt-000002",
+    )
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    with pytest.raises(WorkflowBlocked, match="idempotency key changed"):
+        restarted.run(request)
+    assert calls == []
