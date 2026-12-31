@@ -17,16 +17,12 @@ on:
       - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.schema.json'
       - 'tools/validate_uem_crosswalk.py'
       - 'tests/test_uem_crosswalk.py'
-      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.json'
-      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.md'
-      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.schema.json'
-      - 'tools/validate_uem_crosswalk.py'
-      - 'tests/test_uem_crosswalk.py'
       - '.github/workflows/uee-eventuality-matrix.yml'
   push:
     branches:
       - 'feat/uee-eventuality-matrix-v1'
       - 'feat/imia-omega-uem-100-domain-overlay'
+      - 'feat/imia-omega-uem-crosswalk-governance'
     paths:
       - 'docs/UEE_EVENTUALITY_MATRIX_V1.json'
       - 'docs/UEE_EVENTUALITY_MATRIX_V1.md'
@@ -37,6 +33,11 @@ on:
       - 'docs/assurance/UEM_100_DOMAIN_TAXONOMY.schema.json'
       - 'tools/validate_uem_100_domain_taxonomy.py'
       - 'tests/test_uem_100_domain_taxonomy.py'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.json'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.md'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.schema.json'
+      - 'tools/validate_uem_crosswalk.py'
+      - 'tests/test_uem_crosswalk.py'
       - '.github/workflows/uee-eventuality-matrix.yml'
 
 permissions:
