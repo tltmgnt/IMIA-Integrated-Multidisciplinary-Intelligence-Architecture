@@ -1,0 +1,51 @@
+name: ResearchOS M1-M12 Curriculum Acceptance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/imia/researchos_curriculum.py"
+      - "tests/test_researchos_curriculum.py"
+      - "docs/RESEARCHOS_M1_M12_END_TO_END_IMPLEMENTATION.md"
+      - ".github/workflows/researchos-m1-m12-acceptance.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/imia/researchos_curriculum.py"
+      - "tests/test_researchos_curriculum.py"
+      - "docs/RESEARCHOS_M1_M12_END_TO_END_IMPLEMENTATION.md"
+      - ".github/workflows/researchos-m1-m12-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  curriculum-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint curriculum inventory and tests
+        run: ruff check src/imia/researchos_curriculum.py tests/test_researchos_curriculum.py
+      - name: Test M1-M12 artifact inventory contract
+        run: python -m pytest tests/test_researchos_curriculum.py
+      - name: Generate machine-readable M1-M12 inventory
+        run: |
+          python -m imia.researchos_curriculum --repo-root . --output researchos-m1-m12-inventory.json
+          python -m json.tool researchos-m1-m12-inventory.json > /dev/null
+      - name: Retain M1-M12 inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: researchos-m1-m12-inventory-${{ github.sha }}
+          path: researchos-m1-m12-inventory.json
+          if-no-files-found: error
+          retention-days: 90
