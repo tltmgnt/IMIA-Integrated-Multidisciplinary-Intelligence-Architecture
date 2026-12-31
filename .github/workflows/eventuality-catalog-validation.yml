@@ -9,6 +9,10 @@ on:
       - "research/p-vs-np/eventuality/**"
       - "docs/UEE_EVENTUALITY_MATRIX_V1.json"
       - "docs/UEE_EVENTUALITY_MATRIX_V1.md"
+      - "docs/IMIA_OMEGA_EVENTUALITY_FAMILY_CROSSWALK_V1.json"
+      - "docs/IMIA_OMEGA_EVENTUALITY_FAMILY_CROSSWALK_V1.md"
+      - "scripts/validate_omega_eventuality_family_crosswalk.py"
+      - "tests/test_omega_eventuality_family_crosswalk.py"
       - "tools/validate_eventuality_matrix.py"
       - "tests/test_eventuality_matrix.py"
       - "src/imia/ueee_receipts.py"
@@ -29,6 +33,10 @@ on:
     branches: [main, feat/general-purpose-theorem-contract-v1, feat/gtp-02-reviewed-lean-binding]
     paths:
       - "research/p-vs-np/eventuality/**"
+      - "docs/IMIA_OMEGA_EVENTUALITY_FAMILY_CROSSWALK_V1.json"
+      - "docs/IMIA_OMEGA_EVENTUALITY_FAMILY_CROSSWALK_V1.md"
+      - "scripts/validate_omega_eventuality_family_crosswalk.py"
+      - "tests/test_omega_eventuality_family_crosswalk.py"
       - "research/general-theorem/**"
       - "src/imia/theorem_contract.py"
       - "src/imia/gtp_lean_binding.py"
@@ -56,6 +64,10 @@ jobs:
         run: |
           python tools/validate_eventuality_matrix.py
           python -m unittest discover -s tests -p "test_eventuality_matrix.py" -v
+      - name: Validate IMIA Omega 24-family eventuality crosswalk
+        run: |
+          python scripts/validate_omega_eventuality_family_crosswalk.py
+          python -m pytest -q tests/test_omega_eventuality_family_crosswalk.py
       - name: Test durable UEEE execution and recovery receipts
         run: |
           ruff check src/imia/ueee_receipts.py tests/test_ueee_receipts.py
