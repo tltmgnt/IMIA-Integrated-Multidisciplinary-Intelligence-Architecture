@@ -60,6 +60,7 @@ class PRObservation:
     merge_sha: str | None = None
     draft: bool = False
     checks: tuple[CheckObservation, ...] = ()
+    required_checks: tuple[str, ...] = ()
     independent_review: str = "NOT_PROVIDED"
     model_recommendation: str | None = None
 
@@ -150,6 +151,18 @@ def decide_pr(target: PRTarget, item: PRObservation) -> CampaignDecision:
     reasons: list[str] = []
     if item.merged_at is not None:
         relevant = [c for c in item.checks if c.head_sha == item.head_sha]
+        if not item.required_checks:
+            return CampaignDecision(target.number, "MERGED_EVIDENCE_GAP", "POST_MERGE_AUDIT",
+                                    ("REQUIRED_CHECK_SET_UNAVAILABLE",),
+                                    ("Retrieve branch-protection required checks from trusted repository policy.",),
+                                    ("Required check set is not known; observed green checks are not completeness proof.",))
+        present = {c.name for c in relevant}
+        missing = sorted(set(item.required_checks) - present)
+        if missing:
+            return CampaignDecision(target.number, "MERGED_EVIDENCE_GAP", "POST_MERGE_AUDIT",
+                                    ("REQUIRED_CHECKS_MISSING",),
+                                    ("Collect missing required check evidence for the exact PR head.",),
+                                    tuple(f"Missing required check: {name}" for name in missing))
         if not relevant:
             return CampaignDecision(target.number, "MERGED_EVIDENCE_GAP", "POST_MERGE_AUDIT",
                                     ("MERGE_EXISTS", "NO_EXACT_HEAD_CHECKS"),
@@ -190,6 +203,18 @@ def decide_pr(target: PRTarget, item: PRObservation) -> CampaignDecision:
                                 ("Supersession/closure is not yet confirmed.",))
 
     relevant = [c for c in item.checks if c.head_sha == item.head_sha]
+    if not item.required_checks:
+        return CampaignDecision(target.number, "WAIT_FOR_REQUIRED_CHECK_POLICY", "EVIDENCE_GATE",
+                                ("REQUIRED_CHECK_SET_UNAVAILABLE",),
+                                ("Load trusted branch-protection required checks before evaluating CI completeness.",),
+                                ("Required check set is not known.",))
+    present = {c.name for c in relevant}
+    missing = sorted(set(item.required_checks) - present)
+    if missing:
+        return CampaignDecision(target.number, "WAIT_FOR_EXACT_HEAD_EVIDENCE", "EVIDENCE_GATE",
+                                ("REQUIRED_CHECKS_MISSING",),
+                                ("Collect every required check on the current head.",),
+                                tuple(f"Missing required check: {name}" for name in missing))
     if any(c.head_sha != item.head_sha for c in item.checks):
         reasons.append("STALE_CHECKS_IGNORED")
     if not relevant:
@@ -282,7 +307,7 @@ class PRRepairCampaignAgent:
             decisions.append(decide_pr(target, observation))
         verified = sum(item.decision == "VERIFIED_MERGED" for item in decisions)
         blocked_states = {"BLOCK", "DIAGNOSE_FAILURES", "WAIT_FOR_CI",
-                          "WAIT_FOR_EXACT_HEAD_EVIDENCE", "MERGED_EVIDENCE_GAP",
+                          "WAIT_FOR_EXACT_HEAD_EVIDENCE", "WAIT_FOR_REQUIRED_CHECK_POLICY", "MERGED_EVIDENCE_GAP",
                           "MERGED_REVIEW_GAP", "SUPERSEDED_OPEN"}
         blocked = sum(item.decision in blocked_states for item in decisions)
         body = {"repository": self.repository, "campaign_id": "IMIA-PR-1191-1201",
