@@ -346,7 +346,7 @@ def test_component_eventuality_overlay_is_schema_valid_and_never_overstates_cove
     Draft202012Validator.check_schema(schema)
     Draft202012Validator(schema).validate(catalog)
     ids = [event["event_id"] for event in catalog["events"]]
-    assert len(ids) == len(set(ids)) == 9
+    assert len(ids) == len(set(ids)) == 10
     for event in catalog["events"]:
         assert event["classification_status"] == "UNCLASSIFIED"
         assert (root / event["test_reference"].split("::", 1)[0]).is_file()
