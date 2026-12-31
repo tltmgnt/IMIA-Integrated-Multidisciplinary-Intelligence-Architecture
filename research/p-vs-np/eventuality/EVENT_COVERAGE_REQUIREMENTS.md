@@ -66,3 +66,18 @@ runtime handlers, event persistence, recovery, or governance paths work.
 The Rust `assurance::eventuality::EventJournal` remains the existing lifecycle
 and append-only journal primitive. A direct GTP Python-to-Rust event-emission
 adapter and exact-head fault-injection/replay tests remain open work.
+
+## ResearchOS vertical workflow overlay
+
+The local scope is RVO-001–RVO-009 in `RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json`; these are not canonical E001–E160 assignments. Until taxonomy review, classification coverage remains NOT_IMPLEMENTED. The first seven event classes have runtime handling paths, but their six-dimensional executable coverage remains NOT_TESTED until exact-head acceptance completes. RVO-008 (unverifiable adapter idempotency) and RVO-009 (runtime unknown-event classification/recording) remain NOT_IMPLEMENTED.
+
+| Dimension | PASS | NOT_TESTED | NOT_IMPLEMENTED | Denominator |
+|---|---:|---:|---:|---:|
+| Detection | 0 | 7 | 2 | 9 |
+| Classification | 0 | 0 | 9 | 9 |
+| Handling | 0 | 7 | 2 | 9 |
+| Evidence | 0 | 7 | 2 | 9 |
+| Recovery | 0 | 7 | 2 | 9 |
+| Governance | 0 | 7 | 2 | 9 |
+
+No positive CΩ is claimed. These are conservative catalog dispositions, not a declaration that the first seven are already accepted. The schema-validation test checks inventory shape only; runtime tests must still pass at the exact PR head. Canonical event coverage is unchanged.
