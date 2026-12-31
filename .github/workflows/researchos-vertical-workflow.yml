@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "src/imia/researchos_vertical_workflow.py"
+      - "src/imia/researchos_vertical_workflow.py"\n      - "src/imia/research_event_store.py"
       - "tests/test_researchos_vertical_workflow.py"
       - "docs/RESEARCHOS_M1_M12_VERTICAL_WORKFLOW.md"
       - "docs/IMIA_ENGINEERING_CONTINUITY_REGISTER.md"
