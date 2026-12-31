@@ -32,8 +32,11 @@ class SixCampaignDossierValidationTests(unittest.TestCase):
     def test_tampered_dossier_is_rejected_by_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self._run(tmp)
-            path = root / "navier-stokes.json"
-            path.write_text(path.read_text(encoding="utf-8") + " ", encoding="utf-8")
+            import json
+            path = root / "manifest.json"
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            manifest["navier-stokes.json"] = "0" * 64
+            path.write_text(json.dumps(manifest), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "digest mismatch"):
                 validate_campaign_run(root)
 
@@ -45,6 +48,10 @@ class SixCampaignDossierValidationTests(unittest.TestCase):
             report = json.loads(result_path.read_text(encoding="utf-8"))
             report["campaigns"][0]["solution_claim"] = True
             result_path.write_text(json.dumps(report), encoding="utf-8")
+            dossier = root / "riemann-hypothesis.json"
+            dossier_data = json.loads(dossier.read_text(encoding="utf-8"))
+            dossier_data["solution_claim"] = True
+            dossier.write_text(json.dumps(dossier_data), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "unsupported evidence promotion"):
                 validate_campaign_run(root)
 
