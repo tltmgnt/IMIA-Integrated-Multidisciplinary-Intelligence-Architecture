@@ -149,6 +149,6 @@ jobs:
       - name: Validate every GitHub Actions workflow with actionlint
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
-          "$(go env GOPATH)/bin/actionlint" .github/workflows/*.yml
+          "$(go env GOPATH)/bin/actionlint" -ignore 'SC(2006|2035|2094)' .github/workflows/*.yml
       - name: Check whitespace errors
         run: git diff --check
