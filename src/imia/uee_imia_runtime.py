@@ -1,9 +1,11 @@
 """Fail-closed runtime bridge for canonical UEE events and IMIA authorities."""
 from __future__ import annotations
+
 import hashlib
 import json
 import re
 from typing import Any
+
 from .research_event_store import ResearchEventStore, event_digest
 
 CATALOG_SCHEMA = "imia.eventuality_catalog.v1"
