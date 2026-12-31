@@ -111,15 +111,16 @@ class ResearchOSVerticalWorkflow:
         )
 
     def _next_action_attempt(self, expected_idempotency_key: str) -> int:
-        """Validate the attempt ledger and return its next monotonic number."""
-        intents: dict[int, str] = {}
-        outcomes: dict[int, str] = {}
+        """Validate the attempt ledger, including the pre-attempt-number legacy form."""
+        intents: dict[int, tuple[str, bool]] = {}
+        outcomes: dict[int, tuple[str, bool]] = {}
         for event in self._events():
             event_type = event["event_type"]
             if event_type not in {"ACTION_INTENT_RECORDED", "ACTION_OUTCOME_UNKNOWN"}:
                 continue
             payload = event["payload"]
-            number = payload.get("attempt_number", 1) if event_type == "ACTION_INTENT_RECORDED" else payload.get("attempt_number")
+            legacy = "attempt_number" not in payload
+            number = payload.get("attempt_number", 1)
             identity = payload.get("atomic_identity")
             if payload.get("idempotency_key") != expected_idempotency_key:
                 raise WorkflowBlocked("persisted action idempotency key changed across attempts")
@@ -127,15 +128,34 @@ class ResearchOSVerticalWorkflow:
                 raise WorkflowBlocked("persisted action attempt number is malformed")
             if not isinstance(identity, str) or not identity:
                 raise WorkflowBlocked("persisted action attempt identity is malformed")
+            if legacy:
+                expected_legacy_identity = f"{self.session_id}:{event_type}"
+                if number != 1 or identity != expected_legacy_identity:
+                    raise WorkflowBlocked("legacy action attempt identity is malformed")
+            else:
+                expected_identity = (
+                    f"{self.session_id}:{event_type}:attempt-{number:06d}"
+                )
+                if identity != expected_identity:
+                    raise WorkflowBlocked("persisted action attempt identity is malformed")
             ledger = intents if event_type == "ACTION_INTENT_RECORDED" else outcomes
             if number in ledger:
                 raise WorkflowBlocked("persisted action attempt number is duplicated")
-            ledger[number] = identity
+            ledger[number] = (identity, legacy)
         expected = set(range(1, len(intents) + 1))
         if set(intents) != expected:
             raise WorkflowBlocked("persisted action attempt sequence has a gap")
-        for number, identity in outcomes.items():
-            if intents.get(number) != identity:
+        for number, (identity, legacy) in outcomes.items():
+            intent = intents.get(number)
+            if intent is None:
+                raise WorkflowBlocked("uncertain outcome has no durable action intent")
+            intent_identity, intent_legacy = intent
+            if legacy:
+                if not intent_legacy or identity != (
+                    f"{self.session_id}:ACTION_OUTCOME_UNKNOWN"
+                ):
+                    raise WorkflowBlocked("legacy uncertain outcome does not match its intent")
+            elif intent_legacy or intent_identity != identity:
                 raise WorkflowBlocked("uncertain outcome does not match its durable action intent")
         return len(intents) + 1
 
