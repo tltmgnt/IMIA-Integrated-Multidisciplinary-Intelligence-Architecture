@@ -1,6 +1,7 @@
 """Validate the six-campaign cycle's durable dossier and evidence manifest."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -59,3 +60,14 @@ def validate_campaign_run(root: str | Path) -> dict[str, object]:
         "solution_claim": report.get("solution_claim"),
         "status": "PASS",
     }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_directory", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(validate_campaign_run(args.run_directory), sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
