@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -13,8 +12,6 @@ DEFAULT_EXTENSION = ROOT / "research/p-vs-np/eventuality/UEM_OMEGA_UNIVERSAL_EXT
 DEFAULT_CATALOG = ROOT / "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json"
 DEFAULT_MATRIX = ROOT / "docs/UEE_EVENTUALITY_MATRIX_V1.json"
 EXPECTED_DOMAIN_IDS = {f"D{i:02d}" for i in range(1, 31)}
-CANONICAL_ID = re.compile(r"E[0-9]{3}\\Z")
-
 
 def validate(extension: Any, catalog: Any, matrix: Any) -> list[str]:
     errors: list[str] = []
@@ -77,7 +74,7 @@ def main() -> int:
         return 2
     errors = validate(extension, catalog, matrix)
     if errors:
-        print("\\n".join(f"ERROR: {e}" for e in errors), file=sys.stderr)
+        print("\n".join(f"ERROR: {e}" for e in errors), file=sys.stderr)
         return 1
     print("PASS: 30 universal taxonomy domains; canonical E001-E160 and 140 operational IDs preserved")
     print("PASS: taxonomy remains proposed; no semantic mapping or runtime coverage promoted")
