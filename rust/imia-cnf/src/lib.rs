@@ -20,6 +20,8 @@ pub mod e25_status;
 pub mod eventuality;
 pub mod eventuality_journal;
 pub mod experiment;
+pub mod sat_witness_eventuality;
+pub mod solver_eventuality;
 pub mod solver_output;
 
 /// A CNF literal. `positive = true` denotes x_i; false denotes ¬x_i.
