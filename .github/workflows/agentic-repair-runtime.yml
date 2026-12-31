@@ -15,6 +15,8 @@ on:
       - "tests/test_github_repair_workflow.py"
       - "tests/test_ueee_ci_governance_events.py"
       - "src/imia/pr_repair_orchestrator.py"
+      - "src/imia/github_repair_writer.py"
+      - "tests/test_github_repair_writer.py"
       - "docs/PR_REPAIR_RUNTIME_EVENTUALITY_MATRIX.md"
       - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
       - "docs/AGENTIC_PR_REPAIR_CONTROLLER.md"
@@ -47,7 +49,7 @@ jobs:
           pip install -e ".[dev,annotation-test]"
       - name: Lint model planner and sandbox executor
         run: ruff check src/imia/pr_repair_runtime.py tests/test_pr_repair_runtime.py src/imia/pr_repair_agent.py src/imia/pr_repair_orchestrator.py src/imia/github_repair_workflow.py tests/test_github_repair_workflow.py src/imia/ueee_ci_governance_events.py tests/test_ueee_ci_governance_events.py
-      - name: Lint multi-role TECT repair coordinator
-        run: ruff check src/imia/tect_pr_repair.py tests/test_tect_pr_repair.py
+      - name: Lint multi-role TECT repair coordinator and authorized GitHub writer
+        run: ruff check src/imia/tect_pr_repair.py tests/test_tect_pr_repair.py src/imia/github_repair_writer.py tests/test_github_repair_writer.py
       - name: Run model planner, policy, multi-role coordinator, and real bubblewrap integration tests
-        run: pytest -q tests/test_pr_repair_runtime.py tests/test_pr_repair_agent.py tests/test_pr_repair_orchestrator.py tests/test_tect_pr_repair.py tests/test_github_repair_workflow.py tests/test_ueee_ci_governance_events.py
+        run: pytest -q tests/test_pr_repair_runtime.py tests/test_pr_repair_agent.py tests/test_pr_repair_orchestrator.py tests/test_tect_pr_repair.py tests/test_github_repair_writer.py tests/test_github_repair_workflow.py tests/test_ueee_ci_governance_events.py
