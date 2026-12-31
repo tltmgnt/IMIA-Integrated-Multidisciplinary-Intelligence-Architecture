@@ -10,7 +10,8 @@
 6. Re-evaluate host authorization on every execution attempt, including after restart.
 7. Commit ACTION_INTENT_RECORDED before crossing the external side-effect boundary.
 8. Execute through an adapter using a deterministic idempotency key.
-9. Revalidate the adapter capability contract through host-controlled policy, requiring atomic idempotency and original-result replay before any action intent is appended.\n10. Record ACTION_COMPLETED, or ACTION_OUTCOME_UNKNOWN when the adapter raises; both records carry the same monotonically increasing attempt number.
+9. Revalidate the adapter capability contract through host-controlled policy, requiring atomic idempotency and original-result replay before any action intent is appended.
+10. Record ACTION_COMPLETED, or ACTION_OUTCOME_UNKNOWN when the adapter raises; both records carry the same monotonically increasing attempt number.
 11. On restart, reuse the persisted proposal and approval, revalidate authorization and adapter capability policy, and retry with the same idempotency key while assigning a new append-only attempt identity.
 
 ## Recovery and delivery guarantees
