@@ -216,7 +216,16 @@ def evaluate_evidence_reproducibility(
         }))
 
     for artifact_id in required:
+        # Origin can only be assessed for an artifact that was actually
+        # obtained. A missing/inaccessible artifact is not also classified as
+        # an untrusted origin.
+        if artifact_id not in manifests:
+            continue
         assessment = origins.get(artifact_id, "UNKNOWN")
+        if assessment not in {"TRUSTED", "UNTRUSTED", "UNKNOWN"}:
+            raise EvidenceEventError(
+                f"origin assessment for {artifact_id!r} must be TRUSTED, UNTRUSTED, or UNKNOWN"
+            )
         if assessment != "TRUSTED":
             events.append(_event("E085", bound_context, {
                 "artifact_id": artifact_id,
