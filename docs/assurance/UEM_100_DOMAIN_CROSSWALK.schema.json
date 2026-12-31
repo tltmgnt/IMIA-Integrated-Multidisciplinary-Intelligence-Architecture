@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.example/schemas/uem-crosswalk.schema.json",
+  "title": "IMIA UEM review-gated crosswalk",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "crosswalk_id",
+    "version",
+    "authority",
+    "purpose",
+    "source_inventories",
+    "mapping_policy",
+    "domain_count",
+    "mapped_domain_count",
+    "domains"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "imia.omega.uem_crosswalk.v1"
+    },
+    "crosswalk_id": {
+      "const": "imia.omega.uem_100_domain_crosswalk"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authority": {
+      "const": "REVIEW_GATED_CROSSWALK"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_inventories": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "taxonomy",
+        "operational_scenarios",
+        "canonical_events"
+      ],
+      "properties": {
+        "taxonomy": {
+          "const": "docs/assurance/UEM_100_DOMAIN_TAXONOMY.json"
+        },
+        "operational_scenarios": {
+          "const": "docs/UEE_EVENTUALITY_MATRIX_V1.json"
+        },
+        "canonical_events": {
+          "const": "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json"
+        }
+      }
+    },
+    "mapping_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "no_inference",
+        "label_similarity_is_not_equivalence",
+        "approval_requires_human_reviewer",
+        "approval_requires_evidence_refs",
+        "mapping_does_not_imply_implementation_or_coverage"
+      ],
+      "properties": {
+        "no_inference": {
+          "const": true
+        },
+        "label_similarity_is_not_equivalence": {
+          "const": true
+        },
+        "approval_requires_human_reviewer": {
+          "const": true
+        },
+        "approval_requires_evidence_refs": {
+          "const": true
+        },
+        "mapping_does_not_imply_implementation_or_coverage": {
+          "const": true
+        }
+      }
+    },
+    "domain_count": {
+      "const": 100
+    },
+    "mapped_domain_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 100,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taxonomy_domain_id",
+          "mapping_status",
+          "mappings"
+        ],
+        "properties": {
+          "taxonomy_domain_id": {
+            "type": "string",
+            "pattern": "^UEM-D[0-9]{3}$"
+          },
+          "mapping_status": {
+            "enum": [
+              "UNMAPPED",
+              "PROPOSED",
+              "PARTIALLY_MAPPED",
+              "MAPPED"
+            ]
+          },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/mapping"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mapping_id",
+        "target_kind",
+        "target_id",
+        "relationship",
+        "status",
+        "rationale",
+        "evidence_refs",
+        "reviewed_by",
+        "reviewed_at"
+      ],
+      "properties": {
+        "mapping_id": {
+          "type": "string",
+          "pattern": "^UEM-MAP-[A-Z0-9-]+$"
+        },
+        "target_kind": {
+          "enum": [
+            "operational_scenario",
+            "canonical_event"
+          ]
+        },
+        "target_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "relationship": {
+          "enum": [
+            "direct",
+            "supporting",
+            "overlap"
+          ]
+        },
+        "status": {
+          "enum": [
+            "PROPOSED",
+            "APPROVED",
+            "REJECTED"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reviewed_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

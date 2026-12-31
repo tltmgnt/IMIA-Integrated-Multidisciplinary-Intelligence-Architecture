@@ -7,15 +7,37 @@ on:
       - 'docs/UEE_EVENTUALITY_MATRIX_V1.md'
       - 'tools/validate_eventuality_matrix.py'
       - 'tests/test_eventuality_matrix.py'
+      - 'docs/assurance/UEM_100_DOMAIN_TAXONOMY.json'
+      - 'docs/assurance/UEM_100_DOMAIN_TAXONOMY.md'
+      - 'docs/assurance/UEM_100_DOMAIN_TAXONOMY.schema.json'
+      - 'tools/validate_uem_100_domain_taxonomy.py'
+      - 'tests/test_uem_100_domain_taxonomy.py'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.json'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.md'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.schema.json'
+      - 'tools/validate_uem_crosswalk.py'
+      - 'tests/test_uem_crosswalk.py'
       - '.github/workflows/uee-eventuality-matrix.yml'
   push:
     branches:
       - 'feat/uee-eventuality-matrix-v1'
+      - 'feat/imia-omega-uem-100-domain-overlay'
+      - 'feat/imia-omega-uem-crosswalk-governance'
     paths:
       - 'docs/UEE_EVENTUALITY_MATRIX_V1.json'
       - 'docs/UEE_EVENTUALITY_MATRIX_V1.md'
       - 'tools/validate_eventuality_matrix.py'
       - 'tests/test_eventuality_matrix.py'
+      - 'docs/assurance/UEM_100_DOMAIN_TAXONOMY.json'
+      - 'docs/assurance/UEM_100_DOMAIN_TAXONOMY.md'
+      - 'docs/assurance/UEM_100_DOMAIN_TAXONOMY.schema.json'
+      - 'tools/validate_uem_100_domain_taxonomy.py'
+      - 'tests/test_uem_100_domain_taxonomy.py'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.json'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.md'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.schema.json'
+      - 'tools/validate_uem_crosswalk.py'
+      - 'tests/test_uem_crosswalk.py'
       - '.github/workflows/uee-eventuality-matrix.yml'
 
 permissions:
@@ -33,3 +55,11 @@ jobs:
         run: python tools/validate_eventuality_matrix.py
       - name: Run matrix integrity regression tests
         run: python -m unittest discover -s tests -p 'test_eventuality_matrix.py' -v
+      - name: Validate UEM 100-domain overlay
+        run: python tools/validate_uem_100_domain_taxonomy.py
+      - name: Run UEM 100-domain regression tests
+        run: python -m unittest discover -s tests -p 'test_uem_100_domain_taxonomy.py' -v
+      - name: Validate UEM review-gated crosswalk
+        run: python tools/validate_uem_crosswalk.py
+      - name: Run UEM crosswalk regression tests
+        run: python -m unittest discover -s tests -p 'test_uem_crosswalk.py' -v
