@@ -72,7 +72,9 @@ fn validate_observation(o: &SatWitnessObservation) -> Result<(), String> {
         let digest = reference
             .strip_prefix("artifact:sha256:")
             .or_else(|| reference.strip_prefix("sha256:"))
-            .ok_or_else(|| "evidence references must be content-addressed SHA-256 artifacts".to_owned())?;
+            .ok_or_else(|| {
+                "evidence references must be content-addressed SHA-256 artifacts".to_owned()
+            })?;
         if !valid_hex(digest, 64) || digest.bytes().any(|b| b.is_ascii_uppercase()) {
             return Err("evidence references must use lowercase SHA-256 digests".into());
         }
@@ -115,25 +117,46 @@ pub fn classify_sat_witness_eventualities(
     };
 
     if o.formula_sha256 != o.expected_formula_sha256 {
-        emit("E047", "Witness formula digest does not match the expected formula identity.");
+        emit(
+            "E047",
+            "Witness formula digest does not match the expected formula identity.",
+        );
     }
     if o.valid_for_different_formula {
-        emit("E048", "Caller-captured comparison establishes validity only for a different formula.");
+        emit(
+            "E048",
+            "Caller-captured comparison establishes validity only for a different formula.",
+        );
     }
     if o.parser_crashed {
-        emit("E050", "Supervisor evidence records a SAT witness parser crash.");
+        emit(
+            "E050",
+            "Supervisor evidence records a SAT witness parser crash.",
+        );
     }
     if o.rust_cpp_disagreement {
-        emit("E051", "Actual Rust/C++ witness-check comparison produced different outcomes.");
+        emit(
+            "E051",
+            "Actual Rust/C++ witness-check comparison produced different outcomes.",
+        );
     }
     if !o.independent_checker_available {
-        emit("E052", "Configured independent witness checker was unavailable.");
+        emit(
+            "E052",
+            "Configured independent witness checker was unavailable.",
+        );
     }
     if o.multiple_satisfying_assignments {
-        emit("E049", "Evidence records multiple distinct satisfying assignments.");
+        emit(
+            "E049",
+            "Evidence records multiple distinct satisfying assignments.",
+        );
     }
     if o.contradictory_assignment_values {
-        emit("E046", "Captured assignment contains contradictory values for a variable.");
+        emit(
+            "E046",
+            "Captured assignment contains contradictory values for a variable.",
+        );
     }
 
     match parse_sat_solver_output(&o.solver_output, o.formula.variable_count) {
@@ -150,11 +173,17 @@ pub fn classify_sat_witness_eventualities(
         Err(error) => {
             let message = error.to_ascii_lowercase();
             if message.contains("missing") && message.contains("variable") {
-                emit("E043", "SAT assignment omits at least one declared variable.");
+                emit(
+                    "E043",
+                    "SAT assignment omits at least one declared variable.",
+                );
             } else if message.contains("more than once") {
                 emit("E044", "SAT assignment assigns a variable more than once.");
             } else if message.contains("outside formula range") {
-                emit("E045", "SAT assignment references a variable outside the formula range.");
+                emit(
+                    "E045",
+                    "SAT assignment references a variable outside the formula range.",
+                );
             }
         }
     }
@@ -178,8 +207,14 @@ mod tests {
             formula: Formula {
                 variable_count: 2,
                 clauses: vec![vec![
-                    Literal { variable_index: 0, positive: true },
-                    Literal { variable_index: 1, positive: false },
+                    Literal {
+                        variable_index: 0,
+                        positive: true,
+                    },
+                    Literal {
+                        variable_index: 1,
+                        positive: false,
+                    },
                 ]],
             },
             solver_output: "s SATISFIABLE\nv 1 -2 0\n".into(),
@@ -193,7 +228,11 @@ mod tests {
     }
 
     fn ids(o: &SatWitnessObservation) -> Vec<&'static str> {
-        classify_sat_witness_eventualities(o).unwrap().into_iter().map(|e| e.event_id).collect()
+        classify_sat_witness_eventualities(o)
+            .unwrap()
+            .into_iter()
+            .map(|e| e.event_id)
+            .collect()
     }
 
     #[test]
