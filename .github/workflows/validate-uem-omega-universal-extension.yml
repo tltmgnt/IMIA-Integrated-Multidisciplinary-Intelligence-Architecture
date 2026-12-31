@@ -15,6 +15,10 @@ on:
       - "tests/test_uem_omega_semantic_review.py"
       - "docs/UEM_OMEGA_SEMANTIC_REVIEW_V1.md"
       - ".github/workflows/validate-uem-omega-universal-extension.yml"
+      - "tools/uem_omega_signed_review_auth.py"
+      - "tests/test_uem_omega_signed_review_auth.py"
+      - "docs/UEM_OMEGA_AUTHENTICATED_REVIEWER_V1.md"
+      - "research/paper1/review/trusted-reviewer-keys.json"
   push:
     branches: [main]
     paths:
@@ -27,6 +31,10 @@ on:
       - "tests/test_uem_omega_event_intake.py"
       - "docs/UEM_OMEGA_EVENT_INTAKE_V1.md"
       - ".github/workflows/validate-uem-omega-universal-extension.yml"
+      - "tools/uem_omega_signed_review_auth.py"
+      - "tests/test_uem_omega_signed_review_auth.py"
+      - "docs/UEM_OMEGA_AUTHENTICATED_REVIEWER_V1.md"
+      - "research/paper1/review/trusted-reviewer-keys.json"
 
 permissions:
   contents: read
@@ -45,5 +53,9 @@ jobs:
         run: python -m unittest discover -s tests -p "test_uem_omega_universal_extension.py"
       - name: Run fail-closed event intake regression tests
         run: python -m unittest discover -s tests -p "test_uem_omega_event_intake.py"
+      - name: Install Ed25519 verifier dependency
+        run: python -m pip install "cryptography>=42,<47"
       - name: Run evidence-gated semantic review regression tests
         run: python -m unittest discover -s tests -p "test_uem_omega_semantic_review.py"
+      - name: Run authenticated reviewer authorization tests
+        run: python -m unittest discover -s tests -p "test_uem_omega_signed_review_auth.py"
