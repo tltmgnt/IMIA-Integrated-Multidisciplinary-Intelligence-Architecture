@@ -3,7 +3,10 @@ name: Eventuality catalog validation
 on:
   pull_request:
     paths:
-      - "scripts/reconcile_eventuality_catalogs.py"\n      - "tests/test_eventuality_reconciliation.py"\n      - "docs/EVENTUALITY_CROSS_CATALOG_RECONCILIATION.md"\n      - "research/p-vs-np/eventuality/**"
+      - "scripts/reconcile_eventuality_catalogs.py"
+      - "tests/test_eventuality_reconciliation.py"
+      - "docs/EVENTUALITY_CROSS_CATALOG_RECONCILIATION.md"
+      - "research/p-vs-np/eventuality/**"
       - "docs/UEE_EVENTUALITY_MATRIX_V1.json"
       - "docs/UEE_EVENTUALITY_MATRIX_V1.md"
       - "tools/validate_eventuality_matrix.py"
