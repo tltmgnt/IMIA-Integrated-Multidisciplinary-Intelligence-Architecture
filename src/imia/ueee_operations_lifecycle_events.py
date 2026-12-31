@@ -47,7 +47,6 @@ _ALLOWED = {
     "E148": {"rollback_result": {"ROLLED_BACK", "RECOVERY_REQUIRED", "UNKNOWN"}},
     "E149": {"recovery_result": {"RECOVERED", "PARTIAL", "FAILED"}},
     "E150": {"retry_policy": {"SAFE_IDEMPOTENT", "NEW_ATTEMPT_REQUIRED", "NO_AUTOMATIC_RETRY"}},
-    "E152": {"digest_relation": {"MATCH", "MISMATCH", "NOT_ASSESSED"}},
     "E157": {"compatibility_result": {"PASS", "FAIL", "NOT_ASSESSED"}},
     "E159": {"retention_decision": {"ARCHIVE", "DELETE_REQUESTED", "RETAIN", "LEGAL_HOLD"}},
 }
