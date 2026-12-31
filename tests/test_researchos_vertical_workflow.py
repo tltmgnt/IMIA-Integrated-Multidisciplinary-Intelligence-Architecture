@@ -8,22 +8,32 @@ from imia.research_event_store import ResearchEventStore
 from imia.researchos_vertical_workflow import ResearchOSVerticalWorkflow, WorkflowBlocked
 
 
-def _workflow(tmp_path, *, approved=True, authorized=True, action_calls=None):
-    key = Ed25519PrivateKey.generate()
+def _workflow(
+    tmp_path, *, approved=True, authorized=True, action_calls=None,
+    store=None, session_id="vertical-session", agent_calls=None,
+    approval_calls=None, authorization_calls=None, signing_key=None,
+):
+    key = signing_key or Ed25519PrivateKey.generate()
     calls = action_calls if action_calls is not None else []
+    agent_history = agent_calls if agent_calls is not None else []
+    approval_history = approval_calls if approval_calls is not None else []
+    authorization_history = authorization_calls if authorization_calls is not None else []
     request = {"question": "Evaluate a bounded research proposal", "scope": "local-only"}
 
     def agent(_request):
+        agent_history.append("called")
         return {"claim": "The proposed bounded workflow is suitable for review",
                 "action": "RECORD_RESEARCH_PLAN", "payload": {"plan_id": "plan-1"}}
 
     def human_approval(context):
+        approval_history.append("called")
         return {"approved": approved, "request_digest": context["request_digest"],
                 "proposal_digest": context["proposal_digest"],
                 "action": context["action"], "actor": "human-reviewer",
                 "approval_id": "approval-001"}
 
     def authorize(_context):
+        authorization_history.append("called")
         return authorized
 
     def execute(action, payload, idempotency_key):
@@ -31,17 +41,17 @@ def _workflow(tmp_path, *, approved=True, authorized=True, action_calls=None):
         return {"accepted": True, "action": action}
 
     workflow = ResearchOSVerticalWorkflow(
-        event_store=ResearchEventStore(tmp_path / "events.sqlite3"),
-        session_id="vertical-session", agent=agent,
+        event_store=store or ResearchEventStore(tmp_path / "events.sqlite3"),
+        session_id=session_id, agent=agent,
         human_approval=human_approval, authorize=authorize,
         execute_action=execute, signing_key=key,
         trusted_public_key=key.public_key(), key_id="test-runner-key",
     )
-    return workflow, request, calls
+    return workflow, request, calls, agent_history, approval_history, authorization_history
 
 
 def test_vertical_workflow_requires_human_approval_before_action(tmp_path):
-    workflow, request, calls = _workflow(tmp_path, approved=False)
+    workflow, request, calls, *_ = _workflow(tmp_path, approved=False)
     with pytest.raises(WorkflowBlocked, match="human approval"):
         workflow.run(request)
     assert calls == []
@@ -51,7 +61,7 @@ def test_vertical_workflow_requires_human_approval_before_action(tmp_path):
 
 
 def test_vertical_workflow_requires_host_authorization_after_human_approval(tmp_path):
-    workflow, request, calls = _workflow(tmp_path, authorized=False)
+    workflow, request, calls, *_ = _workflow(tmp_path, authorized=False)
     with pytest.raises(WorkflowBlocked, match="host authorization"):
         workflow.run(request)
     assert calls == []
@@ -62,7 +72,7 @@ def test_vertical_workflow_requires_host_authorization_after_human_approval(tmp_
 
 
 def test_vertical_workflow_records_signed_evidence_and_executes_after_both_gates(tmp_path):
-    workflow, request, calls = _workflow(tmp_path)
+    workflow, request, calls, *_ = _workflow(tmp_path)
     result = workflow.run(request)
     assert result["status"] == "COMPLETED"
     assert result["audit_valid"] is True
@@ -73,14 +83,68 @@ def test_vertical_workflow_records_signed_evidence_and_executes_after_both_gates
     names = [event["event_type"] for event in events]
     assert names.index("SIGNED_EVIDENCE_VERIFIED") < names.index("HUMAN_APPROVAL_RECORDED")
     assert names.index("HUMAN_APPROVAL_RECORDED") < names.index("HOST_AUTHORIZATION_GRANTED")
-    assert names.index("HOST_AUTHORIZATION_GRANTED") < names.index("ACTION_COMPLETED")
+    assert names.index("HOST_AUTHORIZATION_GRANTED") < names.index("ACTION_INTENT_RECORDED")
+    assert names.index("ACTION_INTENT_RECORDED") < names.index("ACTION_COMPLETED")
 
 
 def test_completed_session_replay_does_not_execute_action_twice(tmp_path):
-    workflow, request, calls = _workflow(tmp_path)
+    workflow, request, calls, *_ = _workflow(tmp_path)
     first = workflow.run(request)
     second = workflow.run(request)
     assert first["status"] == "COMPLETED"
     assert second["status"] == "COMPLETED_REPLAY"
     assert len(calls) == 1
     assert second["audit_valid"] is True
+
+
+def test_restart_after_uncertain_external_effect_reuses_proposal_approval_and_idempotency_key(tmp_path):
+    store = ResearchEventStore(tmp_path / "restart-events.sqlite3")
+    external_effects = {}
+    adapter_keys = []
+    agent_calls = []
+    approval_calls = []
+    authorization_calls = []
+    signing_key = Ed25519PrivateKey.generate()
+
+    def first_attempt(action, payload, key):
+        adapter_keys.append(key)
+        external_effects.setdefault(key, {"accepted": True, "action": action})
+        raise RuntimeError("simulated worker loss after external effect")
+
+    first, request, _, *_ = _workflow(
+        tmp_path, store=store, action_calls=[],
+        agent_calls=agent_calls, approval_calls=approval_calls,
+        authorization_calls=authorization_calls, signing_key=signing_key,
+    )
+    first.execute_action = first_attempt
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        first.run(request)
+
+    first_events = store.read_events("vertical-session")
+    first_names = [event["event_type"] for event in first_events]
+    assert "ACTION_INTENT_RECORDED" in first_names
+    assert "ACTION_OUTCOME_UNKNOWN" in first_names
+    assert "ACTION_COMPLETED" not in first_names
+
+    def idempotent_retry(action, payload, key):
+        adapter_keys.append(key)
+        return external_effects.setdefault(key, {"accepted": True, "action": action})
+
+    restarted, _, _, *_ = _workflow(
+        tmp_path, store=store, action_calls=[],
+        agent_calls=agent_calls, approval_calls=approval_calls,
+        authorization_calls=authorization_calls, signing_key=signing_key,
+    )
+    restarted.execute_action = idempotent_retry
+    result = restarted.run(request)
+
+    assert result["status"] == "COMPLETED"
+    assert result["audit_valid"] is True
+    assert adapter_keys[0] == adapter_keys[1]
+    assert len(external_effects) == 1
+    assert len(agent_calls) == 1
+    assert len(approval_calls) == 1
+    assert len(authorization_calls) == 2  # re-authorized on restart
+    names = [event["event_type"] for event in store.read_events("vertical-session")]
+    assert names.index("ACTION_INTENT_RECORDED") < names.index("ACTION_OUTCOME_UNKNOWN")
+    assert names.index("ACTION_OUTCOME_UNKNOWN") < names.index("ACTION_COMPLETED")
