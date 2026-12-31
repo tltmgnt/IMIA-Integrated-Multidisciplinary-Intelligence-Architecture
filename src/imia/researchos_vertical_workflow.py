@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from datetime import datetime, timezone
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -53,6 +55,8 @@ class ResearchOSVerticalWorkflow:
         human_approval: Callable[[Mapping[str, Any]], Mapping[str, Any]],
         authorize: Callable[[Mapping[str, Any]], bool],
         execute_action: Callable[[str, Mapping[str, Any], str], Mapping[str, Any]],
+        adapter_capabilities: Mapping[str, Any],
+        verify_adapter_capabilities: Callable[[Mapping[str, Any]], bool],
         signing_key: Any,
         trusted_public_key: Any,
         key_id: str,
@@ -64,11 +68,34 @@ class ResearchOSVerticalWorkflow:
         for name, callback in (
             ("agent", agent), ("human_approval", human_approval),
             ("authorize", authorize), ("execute_action", execute_action),
+            ("verify_adapter_capabilities", verify_adapter_capabilities),
         ):
             if not callable(callback):
                 raise TypeError(f"{name} must be callable")
         if not isinstance(key_id, str) or not key_id.strip():
             raise ValueError("key_id is required")
+        if not isinstance(adapter_capabilities, Mapping):
+            raise TypeError("adapter_capabilities must be a mapping")
+        capability_snapshot = json.loads(_canonical(dict(adapter_capabilities)))
+        required_capabilities = {
+            "schema": "researchos.action-adapter-capabilities.v1",
+            "adapter_id": str,
+            "contract_version": str,
+            "atomic_idempotency": bool,
+            "original_result_replay": bool,
+        }
+        if any(
+            key not in capability_snapshot
+            or (expected is not str and type(capability_snapshot[key]) is not expected)
+            or (expected is str and not capability_snapshot[key].strip())
+            for key, expected in required_capabilities.items()
+        ):
+            raise ValueError("adapter capability descriptor is incomplete or malformed")
+        if capability_snapshot["schema"] != "researchos.action-adapter-capabilities.v1":
+            raise ValueError("unsupported adapter capability descriptor schema")
+        self.adapter_capabilities = capability_snapshot
+        self.adapter_capability_digest = _digest(capability_snapshot)
+        self.verify_adapter_capabilities = verify_adapter_capabilities
         self.store = event_store
         self.session_id = session_id
         self.agent = agent
@@ -108,6 +135,124 @@ class ResearchOSVerticalWorkflow:
         return next(
             (event for event in self._events() if event["event_type"] == event_type),
             None,
+        )
+
+    def record_unclassified_event(
+        self,
+        *,
+        source: str,
+        raw_event: Mapping[str, Any],
+        diagnostic: str,
+        commit_sha: str,
+        artifact_digest: str | None = None,
+        prior_state: Any = None,
+        proposed_state: Any = None,
+    ) -> dict[str, Any]:
+        """Persist an unknown runtime event without guessing its taxonomy mapping."""
+        if not isinstance(source, str) or not source.strip():
+            raise ValueError("source is required")
+        if not isinstance(raw_event, Mapping):
+            raise TypeError("raw_event must be a mapping")
+        if not isinstance(diagnostic, str) or not diagnostic.strip():
+            raise ValueError("diagnostic is required")
+        if not isinstance(commit_sha, str) or re.fullmatch(r"[0-9a-f]{40}", commit_sha) is None:
+            raise ValueError("commit_sha must be a lowercase 40-character Git SHA")
+        if artifact_digest is not None and (
+            not isinstance(artifact_digest, str)
+            or re.fullmatch(r"[0-9a-f]{64}", artifact_digest) is None
+        ):
+            raise ValueError("artifact_digest must be a lowercase SHA-256 digest")
+        try:
+            snapshot = json.loads(_canonical({
+                "source": source,
+                "raw_event": dict(raw_event),
+                "diagnostic": diagnostic,
+                "commit_sha": commit_sha,
+                "artifact_digest": artifact_digest,
+                "prior_state": prior_state,
+                "proposed_state": proposed_state,
+            }))
+            observation = {
+                **snapshot,
+                "observed_at": datetime.now(timezone.utc).isoformat(),
+                "clock_trust": "HOST_REPORTED_UNVERIFIED",
+                "classification": "UNCLASSIFIED",
+                "disposition": "INVESTIGATION_REQUIRED",
+                "dependent_acceptance": "BLOCKED",
+                "scientific_truth_established": False,
+            }
+            fingerprint = _digest(observation)
+            return self._record(
+                "UNCLASSIFIED_EVENT_RECORDED",
+                {**observation, "observation_fingerprint": fingerprint},
+                identity_suffix=fingerprint,
+            )
+        except Exception as exc:
+            raise WorkflowBlocked(
+                "unclassified event evidence could not be durably recorded; dependent execution blocked"
+            ) from exc
+
+    def _enforce_adapter_capability_contract(self) -> None:
+        """Require host policy to attest atomic deduplication and original-result replay."""
+        prior = self._event("ACTION_ADAPTER_CAPABILITY_VERIFIED")
+        if prior is not None and prior["payload"].get(
+            "adapter_capability_digest"
+        ) != self.adapter_capability_digest:
+            raise WorkflowBlocked(
+                "adapter capability descriptor changed across recovery; manual reconciliation required"
+            )
+        try:
+            verified = self.verify_adapter_capabilities(dict(self.adapter_capabilities))
+        except Exception as exc:
+            self._record(
+                "ACTION_ADAPTER_CAPABILITY_REJECTED",
+                {
+                    "adapter_capability_digest": self.adapter_capability_digest,
+                    "reason": "host_capability_verifier_exception",
+                    "exception_type": type(exc).__name__,
+                },
+                identity_suffix=self.adapter_capability_digest[:16],
+            )
+            raise WorkflowBlocked(
+                "host adapter capability verification failed; action execution blocked"
+            ) from exc
+        if verified is not True:
+            self._record(
+                "ACTION_ADAPTER_CAPABILITY_REJECTED",
+                {
+                    "adapter_capability_digest": self.adapter_capability_digest,
+                    "reason": "host_policy_did_not_attest_required_capabilities",
+                },
+                identity_suffix=self.adapter_capability_digest[:16],
+            )
+            raise WorkflowBlocked(
+                "adapter lacks host-verified atomic idempotency and original-result replay; manual reconciliation required"
+            )
+        if (
+            self.adapter_capabilities["atomic_idempotency"] is not True
+            or self.adapter_capabilities["original_result_replay"] is not True
+        ):
+            self._record(
+                "ACTION_ADAPTER_CAPABILITY_REJECTED",
+                {
+                    "adapter_capability_digest": self.adapter_capability_digest,
+                    "reason": "required_capability_absent",
+                },
+                identity_suffix=self.adapter_capability_digest[:16],
+            )
+            raise WorkflowBlocked(
+                "adapter does not declare required idempotency/replay capabilities"
+            )
+        self._record(
+            "ACTION_ADAPTER_CAPABILITY_VERIFIED",
+            {
+                "adapter_capability_digest": self.adapter_capability_digest,
+                "adapter_id": self.adapter_capabilities["adapter_id"],
+                "contract_version": self.adapter_capabilities["contract_version"],
+                "atomic_idempotency": True,
+                "original_result_replay": True,
+                "host_policy_verified": True,
+            },
         )
 
     def _next_action_attempt(self, expected_idempotency_key: str) -> int:
@@ -177,6 +322,10 @@ class ResearchOSVerticalWorkflow:
             raise WorkflowBlocked("event history failed integrity verification; recovery quarantined")
 
         existing = self._events()
+        if any(event["event_type"] == "UNCLASSIFIED_EVENT_RECORDED" for event in existing):
+            raise WorkflowBlocked(
+                "session has an unclassified runtime event; investigation and governed disposition required"
+            )
         if existing and existing[0]["payload"].get("request_digest") != request_digest:
             raise WorkflowBlocked("session identity is already bound to another request")
 
@@ -340,6 +489,8 @@ class ResearchOSVerticalWorkflow:
             "proposal_digest": proposal_digest,
             "approval_digest": _digest(approval),
         })
+
+        self._enforce_adapter_capability_contract()
 
         idempotency_key = _digest({
             "session_id": self.session_id,
