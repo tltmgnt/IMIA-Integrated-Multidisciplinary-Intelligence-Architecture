@@ -86,7 +86,7 @@ def test_superseded_open_pr_never_gets_merge_recommendation():
 
 def test_closed_unmerged_draft_is_not_reopened_or_accepted():
     result = decide_pr(TARGETS[3], observation(number=1194, state="closed", draft=True))
-    assert result.decision == "CLOSED_UNMERGED"
+    assert result.decision == "SUPERSEDED_CLOSED"
 
 
 def test_completed_check_with_unknown_conclusion_fails_closed():
