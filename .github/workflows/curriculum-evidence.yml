@@ -100,6 +100,7 @@ name: Curriculum Evidence Intake
       - "IMIA PR Repair Campaign Decision Tests"
       - "IMIA research application smoke tests"
       - "ResearchOS M1-M12 Curriculum Acceptance"
+      - "ResearchOS Vertical Workflow Acceptance"
       - "Scientific world-model engine"
       - "TECT PR Repair Runtime"
       - "UEE Canonical Cross-Matrix"
