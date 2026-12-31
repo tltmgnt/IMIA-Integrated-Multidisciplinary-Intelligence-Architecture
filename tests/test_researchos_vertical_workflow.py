@@ -1,4 +1,7 @@
 """Regression tests for the host-governed ResearchOS vertical workflow."""
+import json
+from pathlib import Path
+
 import pytest
 
 pytest.importorskip("cryptography")
@@ -330,3 +333,29 @@ def test_corrupt_event_store_quarantines_restart_before_adapter_call(tmp_path):
     with pytest.raises(Exception, match="integrity|digest|sequence|history"):
         restarted.run(request)
     assert calls == []
+
+
+def test_component_eventuality_overlay_is_schema_valid_and_never_overstates_coverage():
+    root = Path(__file__).resolve().parents[1]
+    catalog_path = root / "research/p-vs-np/eventuality/RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json"
+    schema_path = root / "research/p-vs-np/eventuality/RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.schema.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    from jsonschema import Draft202012Validator
+
+    Draft202012Validator.check_schema(schema)
+    Draft202012Validator(schema).validate(catalog)
+    ids = [event["event_id"] for event in catalog["events"]]
+    assert len(ids) == len(set(ids)) == 9
+    for event in catalog["events"]:
+        assert event["classification_status"] == "UNCLASSIFIED"
+        assert (root / event["test_reference"].split("::", 1)[0]).is_file()
+        assert "UNCLASSIFIED" in catalog["canonical_mapping"]
+        for dimension, status in event["coverage"].items():
+            assert status in {
+                "NOT_IMPLEMENTED", "NOT_TESTED", "PASS", "FAIL", "BLOCKED",
+                "NOT_APPLICABLE",
+            }
+            if status == "PASS":
+                assert event.get("implementation_reference")
+                assert event.get("tested_commit_sha")
