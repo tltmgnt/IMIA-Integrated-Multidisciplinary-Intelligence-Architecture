@@ -26,9 +26,6 @@ LOCAL_CATALOGS = {
     "gtp-parallel-engine": Path("docs/GTP_PARALLEL_ENGINE_EVENTUALITY_CATALOG.json"),
     "gtp-01-theorem-contract": Path("research/general-theorem/EVENTUALITY_CATALOG.json"),
 }
-CANONICAL_ID = re.compile(r"^E(?:00[1-9]|0[1-9][0-9]|1[0-5][0-9]|160)$")
-PASS_STATES = {"PASS", "VERIFIED", "ACCEPTED"}
-UNKNOWN_STATES = {"", "UNKNOWN", "NOT_ASSESSED", "NOT_TESTED", "NOT_IMPLEMENTED", "UNCLASSIFIED", None}
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -65,7 +62,6 @@ def _coverage(event: dict[str, Any]) -> dict[str, str]:
     raw = event.get("coverage")
     if not isinstance(raw, dict):
         raw = {}
-    aliases = {"evidence_persistence": "evidence", "persistence": "evidence"}
     result = {}
     for dimension in DIMENSIONS:
         value = raw.get(dimension)
