@@ -316,25 +316,28 @@ class ResearchOSVerticalWorkflow:
             "approval_digest": _digest(approval),
             "authorization_revalidated": True,
         }, identity_suffix=attempt_identity)
+        failure_stage = "adapter_invocation"
         try:
             raw_result = self.execute_action(action, action_payload, idempotency_key)
+            failure_stage = "result_validation"
+            if not isinstance(raw_result, Mapping):
+                raise TypeError("action adapter result must be a mapping")
+            result = json.loads(_canonical(dict(raw_result)))
         except Exception as exc:
-            # This records a known adapter exception. A hard process/host crash may
-            # leave only ACTION_INTENT_RECORDED; both cases resume with the same key.
+            # A caught adapter or result-validation failure leaves the external
+            # effect uncertain. A hard crash may leave only the durable intent.
             self._record("ACTION_OUTCOME_UNKNOWN", {
                 "attempt_number": attempt_number,
                 "request_digest": request_digest,
                 "proposal_digest": proposal_digest,
                 "action": action,
                 "idempotency_key": idempotency_key,
+                "failure_stage": failure_stage,
                 "exception_type": type(exc).__name__,
             }, identity_suffix=attempt_identity)
             raise WorkflowBlocked(
                 "action outcome is uncertain; retry requires adapter idempotency"
             ) from exc
-        if not isinstance(raw_result, Mapping):
-            raise WorkflowBlocked("action adapter must return a mapping result")
-        result = json.loads(_canonical(dict(raw_result)))
         self._record("ACTION_COMPLETED", {
             "attempt_number": attempt_number,
             "request_digest": request_digest,
