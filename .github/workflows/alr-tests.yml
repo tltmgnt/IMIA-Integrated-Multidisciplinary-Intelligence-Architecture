@@ -1,6 +1,6 @@
 name: IMIA-ALR focused tests
 
-on:
+"on":
   push:
     branches:
       - "feat/imia-alr-*"
