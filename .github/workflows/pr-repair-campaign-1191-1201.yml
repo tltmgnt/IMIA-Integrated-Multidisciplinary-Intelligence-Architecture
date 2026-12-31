@@ -8,6 +8,7 @@ permissions:
   pull-requests: read
   checks: read
   actions: read
+  administration: read
 
 jobs:
   campaign-audit:
