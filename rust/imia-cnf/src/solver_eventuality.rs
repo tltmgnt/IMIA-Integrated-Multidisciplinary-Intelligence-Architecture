@@ -78,10 +78,14 @@ fn validate_observation(observation: &SolverExecutionObservation) -> Result<(), 
             .strip_prefix("artifact:sha256:")
             .or_else(|| reference.strip_prefix("sha256:"));
         let Some(digest) = digest else {
-            return Err("evidence references must be lowercase content-addressed SHA-256 artifacts".into());
+            return Err(
+                "evidence references must be lowercase content-addressed SHA-256 artifacts".into(),
+            );
         };
         if !valid_hex(digest, 64) || digest.bytes().any(|byte| byte.is_ascii_uppercase()) {
-            return Err("evidence references must be lowercase content-addressed SHA-256 artifacts".into());
+            return Err(
+                "evidence references must be lowercase content-addressed SHA-256 artifacts".into(),
+            );
         }
         if !unique.insert(reference) {
             return Err("duplicate evidence reference".into());
@@ -116,10 +120,16 @@ pub fn classify_solver_eventualities(
     };
 
     if !observation.spawned {
-        emit("E022", "Solver process could not be started; preserve the spawn diagnostic.");
+        emit(
+            "E022",
+            "Solver process could not be started; preserve the spawn diagnostic.",
+        );
         return Ok(candidates);
     }
-    emit("E021", "Solver process started; executable identity and arguments remain evidence-bound.");
+    emit(
+        "E021",
+        "Solver process started; executable identity and arguments remain evidence-bound.",
+    );
 
     let disposition = classify_solver_run(
         observation.termination,
@@ -134,30 +144,51 @@ pub fn classify_solver_eventualities(
 
     match disposition {
         SolverRunDisposition::ReportedSat => {
-            emit("E024", "Solver reported SAT; witness verification remains a separate obligation.");
+            emit(
+                "E024",
+                "Solver reported SAT; witness verification remains a separate obligation.",
+            );
         }
         SolverRunDisposition::ReportedUnsatUnverified => {
-            emit("E025", "Solver reported UNSAT; certificate verification remains a separate obligation.");
+            emit(
+                "E025",
+                "Solver reported UNSAT; certificate verification remains a separate obligation.",
+            );
         }
         SolverRunDisposition::ReportedUnknown => {
-            emit("E026", "Solver reported UNKNOWN; preserve the inconclusive outcome and artifacts.");
+            emit(
+                "E026",
+                "Solver reported UNKNOWN; preserve the inconclusive outcome and artifacts.",
+            );
         }
         SolverRunDisposition::TimedOut => {
-            emit("E027", "Solver execution exceeded its declared wall-time limit.");
+            emit(
+                "E027",
+                "Solver execution exceeded its declared wall-time limit.",
+            );
         }
         SolverRunDisposition::MalformedOutput(_) => {
             if !observation.stdout.is_empty() || !observation.stderr.is_empty() {
-                emit("E033", "Solver output could not be parsed under the strict status-record contract.");
+                emit(
+                    "E033",
+                    "Solver output could not be parsed under the strict status-record contract.",
+                );
             }
         }
         _ => {}
     }
 
     if observation.stdout.is_empty() && observation.stderr.is_empty() {
-        emit("E032", "Solver produced no retained stdout or stderr bytes.");
+        emit(
+            "E032",
+            "Solver produced no retained stdout or stderr bytes.",
+        );
     }
     if observation.memory_limit_exceeded {
-        emit("E028", "Solver execution was terminated or constrained by the memory limit.");
+        emit(
+            "E028",
+            "Solver execution was terminated or constrained by the memory limit.",
+        );
     }
     if observation.unexpected_exit_code {
         emit(
@@ -172,28 +203,49 @@ pub fn classify_solver_eventualities(
         );
     }
     if observation.timeout_flag_contradiction {
-        emit("E031", "Timeout flag and process timing/termination record are contradictory.");
+        emit(
+            "E031",
+            "Timeout flag and process timing/termination record are contradictory.",
+        );
     }
     if observation.conflicting_outputs {
-        emit("E034", "Independent or repeated output records conflict; quarantine the result.");
+        emit(
+            "E034",
+            "Independent or repeated output records conflict; quarantine the result.",
+        );
     }
     if observation.finished_after_deadline {
-        emit("E035", "Solver completion was observed after the declared deadline.");
+        emit(
+            "E035",
+            "Solver completion was observed after the declared deadline.",
+        );
     }
     if observation.user_interrupted {
         emit("E036", "Solver execution was interrupted by the user.");
     }
     if observation.externally_terminated {
-        emit("E037", "Solver execution was terminated by an external actor or supervisor.");
+        emit(
+            "E037",
+            "Solver execution was terminated by an external actor or supervisor.",
+        );
     }
     if observation.configuration_changed {
-        emit("E038", "Solver configuration differs; preserve it as a distinct experiment identity.");
+        emit(
+            "E038",
+            "Solver configuration differs; preserve it as a distinct experiment identity.",
+        );
     }
     if observation.binary_revision_mismatch {
-        emit("E039", "Observed solver binary does not match its declared revision.");
+        emit(
+            "E039",
+            "Observed solver binary does not match its declared revision.",
+        );
     }
     if observation.nondeterministic_behavior {
-        emit("E040", "Equivalent declared runs produced nondeterministic behavior; preserve all outcomes.");
+        emit(
+            "E040",
+            "Equivalent declared runs produced nondeterministic behavior; preserve all outcomes.",
+        );
     }
 
     Ok(candidates)
@@ -293,7 +345,9 @@ mod tests {
         o.binary_revision_mismatch = true;
         o.nondeterministic_behavior = true;
         let found = ids(&o);
-        for id in ["E030", "E031", "E034", "E035", "E036", "E037", "E038", "E039", "E040"] {
+        for id in [
+            "E030", "E031", "E034", "E035", "E036", "E037", "E038", "E039", "E040",
+        ] {
             assert!(found.contains(&id), "missing {id}: {found:?}");
         }
 
@@ -313,8 +367,12 @@ mod tests {
         o.memory_limit_exceeded = true;
         let found = classify_solver_eventualities(&o).unwrap();
         assert_ne!(found[0].occurrence_id, found[1].occurrence_id);
-        assert!(found.iter().all(|item| item.verification_status == "UNVERIFIED"));
-        assert!(found.iter().all(|item| item.governance_decision == "PENDING"));
+        assert!(found
+            .iter()
+            .all(|item| item.verification_status == "UNVERIFIED"));
+        assert!(found
+            .iter()
+            .all(|item| item.governance_decision == "PENDING"));
     }
 
     #[test]
@@ -334,8 +392,14 @@ mod tests {
 
     #[test]
     fn status_helper_does_not_upgrade_reported_status_to_verified() {
-        assert_eq!(reported_status(b"s SAT\n").unwrap(), Some(ReportedSolverStatus::Sat));
-        assert_eq!(reported_status(b"s UNSAT\n").unwrap(), Some(ReportedSolverStatus::Unsat));
+        assert_eq!(
+            reported_status(b"s SAT\n").unwrap(),
+            Some(ReportedSolverStatus::Sat)
+        );
+        assert_eq!(
+            reported_status(b"s UNSAT\n").unwrap(),
+            Some(ReportedSolverStatus::Unsat)
+        );
         assert!(reported_status(b"s MAYBE\n").is_err());
     }
 }
