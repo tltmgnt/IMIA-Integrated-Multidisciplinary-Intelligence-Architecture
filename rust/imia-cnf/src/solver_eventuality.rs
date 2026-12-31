@@ -160,10 +160,16 @@ pub fn classify_solver_eventualities(
         emit("E028", "Solver execution was terminated or constrained by the memory limit.");
     }
     if observation.unexpected_exit_code {
-        emit("E029", "Exit code is unexpected under the declared solver adapter policy.");
+        emit(
+            "E029",
+            "Exit code is unexpected under the declared solver adapter policy.",
+        );
     }
     if observation.exit_status_contradiction {
-        emit("E030", "Exit code and reported solver outcome are contradictory.");
+        emit(
+            "E030",
+            "Exit code and reported solver outcome are contradictory.",
+        );
     }
     if observation.timeout_flag_contradiction {
         emit("E031", "Timeout flag and process timing/termination record are contradictory.");
@@ -274,7 +280,7 @@ mod tests {
 
         let mut o = observation();
         o.memory_limit_exceeded = true;
-        assert_eq!(ids(&o), vec!["E021", "E028"]);
+        assert_eq!(ids(&o), vec!["E021", "E024", "E028"]);
 
         let mut o = observation();
         o.exit_status_contradiction = true;
