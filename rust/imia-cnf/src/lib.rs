@@ -21,6 +21,7 @@ pub mod eventuality;
 pub mod eventuality_journal;
 pub mod experiment;
 pub mod sat_witness_eventuality;
+pub mod unsat_certificate_eventuality;
 pub mod solver_eventuality;
 pub mod solver_output;
 
