@@ -41,6 +41,9 @@ def verify_signed_review(
     registry_path: str | Path,
 ) -> bool:
     """Verify an Ed25519 signature against the fail-closed trusted reviewer registry."""
+    if not isinstance(review, SemanticReview) or not verify_review_digest(review):
+        raise ReviewerAuthorizationError("review must be a valid, untampered semantic review")
+
     try:
         from cryptography.exceptions import InvalidSignature
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
