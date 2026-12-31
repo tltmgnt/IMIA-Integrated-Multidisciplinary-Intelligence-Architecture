@@ -3,6 +3,7 @@
 Artifact presence is an integration signal only. It does not establish that a
 milestone is complete, that tests passed, or that scientific claims are true.
 """
+# ruff: noqa: I001 -- keep the future import adjacent to the module docstring.
 from __future__ import annotations
 
 import argparse
