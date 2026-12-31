@@ -1,0 +1,40 @@
+name: ResearchOS Vertical Workflow Acceptance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/imia/researchos_vertical_workflow.py"
+      - "tests/test_researchos_vertical_workflow.py"
+      - "docs/RESEARCHOS_M1_M12_VERTICAL_WORKFLOW.md"
+      - ".github/workflows/researchos-vertical-workflow.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/imia/researchos_vertical_workflow.py"
+      - "tests/test_researchos_vertical_workflow.py"
+      - "docs/RESEARCHOS_M1_M12_VERTICAL_WORKFLOW.md"
+      - ".github/workflows/researchos-vertical-workflow.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vertical-workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and workflow dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint vertical workflow
+        run: ruff check src/imia/researchos_vertical_workflow.py tests/test_researchos_vertical_workflow.py
+      - name: Test approval, authorization, signing, replay, and audit gates
+        run: python -m pytest tests/test_researchos_vertical_workflow.py
