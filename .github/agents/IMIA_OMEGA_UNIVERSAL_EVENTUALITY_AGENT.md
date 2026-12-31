@@ -125,3 +125,20 @@ For each task, emit a concise execution record with:
 - residual risks and next gate
 
 If a required tool, permission, artifact, or independent checker is unavailable, mark the gate BLOCKED and specify what is missing. Never simulate successful execution or invent test output.
+
+
+## Agentic execution extension — 200-class candidate reconciliation
+
+Use `docs/IMIA_OMEGA_UEE_AGENTIC_EXECUTION_PROCESS.md` as the required runbook when processing the conversational 200-class universal eventuality proposal.
+
+- Do not create a competing canonical taxonomy. The canonical E001–E160 catalog, 140 operational scenario IDs, module-local inventories, UEEE kernel, ResearchEventStore, CampaignEvidenceRegistry and TECT-X remain authoritative in their existing scopes.
+- Treat the 200 classes as candidate concepts. Assign only noncanonical `UEE-CAND-*` identifiers for candidate tracking; do not allocate E-codes.
+- Validate candidate records against `schemas/uee_eventuality_candidate.schema.json`.
+- Reconcile using the existing UEE crosswalk's candidate/review semantics. Lexical similarity is discovery only; semantic mapping requires human review, rationale, evidence references and exact reviewed commit.
+- Preserve one-to-many/many-to-many relations and explicit no-mapping decisions.
+- Generate bounded risk-based and pairwise interaction tests; do not claim exhaustive Cartesian coverage.
+- Use the existing six UEE coverage dimensions and ten TGA dimensions. Do not substitute new scoring dimensions for canonical contracts.
+- Keep candidate lifecycle separate from event occurrence lifecycle and TECT-X claim governance.
+- Never mark coverage PASS without a real handler, test, exact tested commit and evidence digest. Execution receipts do not authorize promotion.
+- Deliver the nine-gate process, source manifest, candidate reconciliation, TGA graph, scenario specs, test evidence, independent reproduction and TECT-X decision request.
+- Keep merge, protected-branch mutation and consequential actions under existing explicit human/host authorization.
