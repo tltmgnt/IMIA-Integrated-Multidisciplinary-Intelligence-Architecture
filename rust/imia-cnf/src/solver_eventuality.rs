@@ -221,10 +221,7 @@ pub fn classify_solver_eventualities(
         );
     }
     if observation.user_interrupted {
-        emit(
-            "E036",
-            "Solver execution was interrupted by the user.",
-        );
+        emit("E036", "Solver execution was interrupted by the user.");
     }
     if observation.externally_terminated {
         emit(
@@ -395,8 +392,14 @@ mod tests {
 
     #[test]
     fn status_helper_does_not_upgrade_reported_status_to_verified() {
-        assert_eq!(reported_status(b"s SAT\n").unwrap(), Some(ReportedSolverStatus::Sat));
-        assert_eq!(reported_status(b"s UNSAT\n").unwrap(), Some(ReportedSolverStatus::Unsat));
+        assert_eq!(
+            reported_status(b"s SAT\n").unwrap(),
+            Some(ReportedSolverStatus::Sat)
+        );
+        assert_eq!(
+            reported_status(b"s UNSAT\n").unwrap(),
+            Some(ReportedSolverStatus::Unsat)
+        );
         assert!(reported_status(b"s MAYBE\n").is_err());
     }
 }
