@@ -11,6 +11,9 @@ on:
       - "tools/uem_omega_event_intake.py"
       - "tests/test_uem_omega_event_intake.py"
       - "docs/UEM_OMEGA_EVENT_INTAKE_V1.md"
+      - "tools/uem_omega_semantic_review.py"
+      - "tests/test_uem_omega_semantic_review.py"
+      - "docs/UEM_OMEGA_SEMANTIC_REVIEW_V1.md"
       - ".github/workflows/validate-uem-omega-universal-extension.yml"
   push:
     branches: [main]
@@ -42,3 +45,5 @@ jobs:
         run: python -m unittest discover -s tests -p "test_uem_omega_universal_extension.py"
       - name: Run fail-closed event intake regression tests
         run: python -m unittest discover -s tests -p "test_uem_omega_event_intake.py"
+      - name: Run evidence-gated semantic review regression tests
+        run: python -m unittest discover -s tests -p "test_uem_omega_semantic_review.py"
