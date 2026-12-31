@@ -188,7 +188,7 @@ class AuthorizedGitHubBranchWriter:
             branch = pr["head"]["ref"]
             pr_head = pr["head"]["sha"]
             pr_state = pr["state"]
-            base_branch = pr["base"]["ref"]
+            base_branch = pr["base"]["ref"]\n            head_repository = pr["head"]["repo"]["full_name"]
         except (KeyError, TypeError) as exc:
             raise GitHubWriteError("PR response omitted required head/base identity") from exc
         if pr_state != "open":
