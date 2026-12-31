@@ -183,6 +183,14 @@
               ]
             }
           }
+        },
+        "implementation_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tested_commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
         }
       }
     }
