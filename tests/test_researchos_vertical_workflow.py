@@ -296,10 +296,17 @@ def test_outcome_identity_mismatch_blocks_retry(tmp_path):
     with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
         workflow.run(request)
 
+    intent = next(
+        event for event in store.read_events("vertical-session")
+        if event["event_type"] == "ACTION_INTENT_RECORDED"
+    )
     workflow._record(
         "ACTION_OUTCOME_UNKNOWN",
-        {"attempt_number": 2, "idempotency_key": "conflicting-key"},
-        identity_suffix="orphan-attempt-000002",
+        {
+            "attempt_number": 2,
+            "idempotency_key": intent["payload"]["idempotency_key"],
+        },
+        identity_suffix="attempt-000002",
     )
     restarted, _, calls, *_ = _workflow(
         tmp_path, store=store, signing_key=signing_key,
@@ -351,7 +358,7 @@ def test_component_eventuality_overlay_is_schema_valid_and_never_overstates_cove
         assert event["classification_status"] == "UNCLASSIFIED"
         assert (root / event["test_reference"].split("::", 1)[0]).is_file()
         assert "UNCLASSIFIED" in catalog["canonical_mapping"]
-        for dimension, status in event["coverage"].items():
+        for status in event["coverage"].values():
             assert status in {
                 "NOT_IMPLEMENTED", "NOT_TESTED", "PASS", "FAIL", "BLOCKED",
                 "NOT_APPLICABLE",
