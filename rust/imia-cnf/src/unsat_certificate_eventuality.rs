@@ -270,7 +270,9 @@ mod tests {
         o.certificate = Some(b"not-a-record".to_vec());
         assert_eq!(ids(&o), vec!["E055"]);
         let mut o = observation();
-        o.certificate = Some(b"1 0\n0\n".to_vec());
+        o.dimacs = b"p cnf 1 1\n1 0\n".to_vec();
+        o.expected_formula_sha256 = digest(&o.dimacs);
+        o.certificate = Some(b"-1 0\n0\n".to_vec());
         assert_eq!(ids(&o), vec!["E057"]);
         let mut o = observation();
         o.certificate = Some(b"1 0\n".to_vec());
