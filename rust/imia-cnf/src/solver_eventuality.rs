@@ -21,6 +21,7 @@ pub struct SolverExecutionObservation {
     pub evidence_refs: Vec<String>,
     pub spawned: bool,
     pub termination: ProcessTermination,
+    pub process_crashed: bool,
     pub timed_out: bool,
     pub output_truncated: bool,
     pub stdout: Vec<u8>,
@@ -127,12 +128,8 @@ pub fn classify_solver_eventualities(
         &observation.stdout,
     );
 
-    let abnormal_termination = match observation.termination {
-        ProcessTermination::Signaled { .. } | ProcessTermination::Unknown => true,
-        ProcessTermination::Exited { code } => code != 0,
-    };
-    if abnormal_termination {
-        emit("E023", "Solver process terminated abnormally; retain exit/signal and raw output evidence.");
+    if observation.process_crashed {
+        emit("E023", "Solver process crash was established by the process supervisor; retain diagnostics and raw output.");
     }
 
     match disposition {
@@ -220,6 +217,7 @@ mod tests {
             evidence_refs: vec!["artifact:sha256:".to_owned() + &"c".repeat(64)],
             spawned: true,
             termination: ProcessTermination::Exited { code: 0 },
+            process_crashed: false,
             timed_out: false,
             output_truncated: false,
             stdout: b"s SATISFIABLE\n".to_vec(),
@@ -258,6 +256,8 @@ mod tests {
         let mut o = observation();
         o.termination = ProcessTermination::Exited { code: 9 };
         o.unexpected_exit_code = true;
+        assert_eq!(ids(&o), vec!["E021", "E029"]);
+        o.process_crashed = true;
         assert_eq!(ids(&o), vec!["E021", "E023", "E029"]);
 
         let mut o = observation();
