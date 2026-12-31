@@ -1,9 +1,9 @@
-"""End-to-end, host-governed ResearchOS workflow vertical slice.
+"""Host-governed ResearchOS workflow with durable action-intent recovery.
 
-Agent output is a proposal. A signed attestation authenticates the signed
-bytes under a supplied key, not the key owner, host, timestamp, or truth.
-External human approval and host authorization are separate mandatory gates.
-Action adapters MUST implement idempotency for the supplied idempotency key.
+Agent output is an untrusted proposal. Signed bytes do not establish identity,
+trusted time, independent reproduction, or scientific truth. External human
+approval and host authorization are separate mandatory gates. Action adapters
+MUST enforce idempotency for the supplied key across process restarts.
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ class WorkflowBlocked(RuntimeError):
 
 
 class ResearchOSVerticalWorkflow:
-    """Compose proposal, signed evidence, TECT review, approval, and durable action."""
+    """Compose agent proposal, signed evidence, gates, and recoverable action."""
 
     def __init__(
         self,
@@ -82,8 +82,7 @@ class ResearchOSVerticalWorkflow:
 
     def _record(self, event_type: str, payload: Mapping[str, Any]) -> dict[str, Any]:
         stable_payload = dict(payload)
-        identity = f"{self.session_id}:{event_type}"
-        stable_payload["atomic_identity"] = identity
+        stable_payload["atomic_identity"] = f"{self.session_id}:{event_type}"
         stable_payload["record_fingerprint"] = _digest(stable_payload)
         event = {
             "sequence": 0,
@@ -95,17 +94,30 @@ class ResearchOSVerticalWorkflow:
         stored, _replayed = self.store.append_event_once(self.session_id, event)
         return stored
 
+    def _events(self) -> list[dict[str, Any]]:
+        return self.store.read_events(self.session_id)
+
+    def _event(self, event_type: str) -> dict[str, Any] | None:
+        return next(
+            (event for event in self._events() if event["event_type"] == event_type),
+            None,
+        )
+
     def run(self, request: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(request, Mapping) or not request:
             raise ValueError("request must be a non-empty mapping")
         request_snapshot = json.loads(_canonical(dict(request)))
         request_digest = _digest(request_snapshot)
-        existing = self.store.read_events(self.session_id)
-        completed = next(
-            (event for event in reversed(existing)
-             if event["event_type"] == "ACTION_COMPLETED"),
-            None,
-        )
+
+        integrity = self.store.verify(self.session_id)
+        if integrity.get("valid") is not True:
+            raise WorkflowBlocked("event history failed integrity verification; recovery quarantined")
+
+        existing = self._events()
+        if existing and existing[0]["payload"].get("request_digest") != request_digest:
+            raise WorkflowBlocked("session identity is already bound to another request")
+
+        completed = self._event("ACTION_COMPLETED")
         if completed is not None:
             if completed["payload"].get("request_digest") != request_digest:
                 raise WorkflowBlocked("session already completed for a different request")
@@ -113,21 +125,26 @@ class ResearchOSVerticalWorkflow:
                 "status": "COMPLETED_REPLAY",
                 "session_id": self.session_id,
                 "action_result": completed["payload"]["action_result"],
-                "event_count": len(existing),
-                "audit_valid": self.store.verify(self.session_id)["valid"],
+                "event_count": len(self._events()),
+                "audit_valid": True,
                 "scientific_truth_established": False,
             }
-
-        if existing and existing[0]["payload"].get("request_digest") != request_digest:
-            raise WorkflowBlocked("session identity is already bound to another request")
 
         self._record("REQUEST_ACCEPTED", {
             "request": request_snapshot, "request_digest": request_digest,
         })
-        proposal = self.agent(request_snapshot)
-        if not isinstance(proposal, Mapping):
-            raise WorkflowBlocked("agent must return a mapping proposal")
-        proposal = json.loads(_canonical(dict(proposal)))
+
+        proposal_event = self._event("AGENT_PROPOSAL_RECORDED")
+        if proposal_event is None:
+            raw_proposal = self.agent(request_snapshot)
+            if not isinstance(raw_proposal, Mapping):
+                raise WorkflowBlocked("agent must return a mapping proposal")
+            proposal = json.loads(_canonical(dict(raw_proposal)))
+        else:
+            proposal = proposal_event["payload"].get("proposal")
+            if not isinstance(proposal, dict):
+                raise WorkflowBlocked("persisted agent proposal is malformed")
+
         action = proposal.get("action")
         action_payload = proposal.get("payload")
         statement = proposal.get("claim")
@@ -199,13 +216,9 @@ class ResearchOSVerticalWorkflow:
             "independent_reproduction_established": False,
         })
 
-        approval_event = next(
-            (event for event in existing
-             if event["event_type"] == "HUMAN_APPROVAL_RECORDED"),
-            None,
-        )
+        approval_event = self._event("HUMAN_APPROVAL_RECORDED")
         if approval_event is None:
-            approval = self.human_approval({
+            raw_approval = self.human_approval({
                 "session_id": self.session_id,
                 "request_digest": request_digest,
                 "proposal_digest": proposal_digest,
@@ -213,32 +226,35 @@ class ResearchOSVerticalWorkflow:
                 "payload": action_payload,
                 "attestation_digest": attestation_digest,
             })
-            if not isinstance(approval, Mapping):
+            if not isinstance(raw_approval, Mapping):
                 raise WorkflowBlocked("human approval callback returned no approval record")
-            approval = json.loads(_canonical(dict(approval)))
-            if (
-                approval.get("approved") is not True
-                or approval.get("request_digest") != request_digest
-                or approval.get("proposal_digest") != proposal_digest
-                or approval.get("action") != action
-                or not isinstance(approval.get("actor"), str)
-                or not approval["actor"].strip()
-                or not isinstance(approval.get("approval_id"), str)
-                or not approval["approval_id"].strip()
-            ):
-                self._record("HUMAN_APPROVAL_DENIED", {
-                    "request_digest": request_digest,
-                    "proposal_digest": proposal_digest,
-                })
-                raise WorkflowBlocked("human approval is missing, denied, or not bound to this action")
-            self._record("HUMAN_APPROVAL_RECORDED", {
+            approval = json.loads(_canonical(dict(raw_approval)))
+        else:
+            approval = approval_event["payload"].get("approval")
+            if not isinstance(approval, dict):
+                raise WorkflowBlocked("persisted approval record is malformed")
+
+        if (
+            approval.get("approved") is not True
+            or approval.get("request_digest") != request_digest
+            or approval.get("proposal_digest") != proposal_digest
+            or approval.get("action") != action
+            or not isinstance(approval.get("actor"), str)
+            or not approval["actor"].strip()
+            or not isinstance(approval.get("approval_id"), str)
+            or not approval["approval_id"].strip()
+        ):
+            self._record("HUMAN_APPROVAL_DENIED", {
                 "request_digest": request_digest,
                 "proposal_digest": proposal_digest,
-                "approval": approval,
-                "approval_digest": _digest(approval),
             })
-        else:
-            approval = approval_event["payload"]["approval"]
+            raise WorkflowBlocked("human approval is missing, denied, or not bound to this action")
+        self._record("HUMAN_APPROVAL_RECORDED", {
+            "request_digest": request_digest,
+            "proposal_digest": proposal_digest,
+            "approval": approval,
+            "approval_digest": _digest(approval),
+        })
 
         authorization = {
             "session_id": self.session_id,
@@ -248,6 +264,7 @@ class ResearchOSVerticalWorkflow:
             "approval": approval,
             "attestation_digest": attestation_digest,
         }
+        # Authorization is deliberately re-evaluated on every attempt/restart.
         if self.authorize(authorization) is not True:
             self._record("HOST_AUTHORIZATION_DENIED", {
                 "request_digest": request_digest,
@@ -267,10 +284,33 @@ class ResearchOSVerticalWorkflow:
             "proposal_digest": proposal_digest,
             "action": action,
         })
-        result = self.execute_action(action, action_payload, idempotency_key)
-        if not isinstance(result, Mapping):
+        # Durable intent is committed before crossing the external side-effect boundary.
+        self._record("ACTION_INTENT_RECORDED", {
+            "request_digest": request_digest,
+            "proposal_digest": proposal_digest,
+            "action": action,
+            "idempotency_key": idempotency_key,
+            "approval_digest": _digest(approval),
+            "authorization_revalidated": True,
+        })
+        try:
+            raw_result = self.execute_action(action, action_payload, idempotency_key)
+        except Exception as exc:
+            # This records a known adapter exception. A hard process/host crash may
+            # leave only ACTION_INTENT_RECORDED; both cases resume with the same key.
+            self._record("ACTION_OUTCOME_UNKNOWN", {
+                "request_digest": request_digest,
+                "proposal_digest": proposal_digest,
+                "action": action,
+                "idempotency_key": idempotency_key,
+                "exception_type": type(exc).__name__,
+            })
+            raise WorkflowBlocked(
+                "action outcome is uncertain; retry requires adapter idempotency"
+            ) from exc
+        if not isinstance(raw_result, Mapping):
             raise WorkflowBlocked("action adapter must return a mapping result")
-        result = json.loads(_canonical(dict(result)))
+        result = json.loads(_canonical(dict(raw_result)))
         self._record("ACTION_COMPLETED", {
             "request_digest": request_digest,
             "proposal_digest": proposal_digest,
@@ -280,7 +320,7 @@ class ResearchOSVerticalWorkflow:
             "tect_status": self.tect.claim(self.session_id)["status"],
             "scientific_truth_established": False,
         })
-        final_events = self.store.read_events(self.session_id)
+        final_events = self._events()
         return {
             "status": "COMPLETED",
             "session_id": self.session_id,
