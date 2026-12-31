@@ -66,11 +66,16 @@ class GitHubRESTObserver:
                 log_digest=None,
             ))
         reviews = self._get(f"/repos/{repository}/pulls/{pr_number}/reviews?per_page=100")
+        latest_by_reviewer = {}
+        for review in sorted(reviews, key=lambda value: value.get("submitted_at") or ""):
+            reviewer = review.get("user", {}).get("login")
+            if reviewer:
+                latest_by_reviewer[reviewer] = review
         approved = any(
             review.get("state") == "APPROVED"
             and review.get("commit_id") == head_sha
-            and review.get("user", {}).get("login") != pr.get("user", {}).get("login")
-            for review in reviews
+            and reviewer != pr.get("user", {}).get("login")
+            for reviewer, review in latest_by_reviewer.items()
         )
         merged_at = pr.get("merged_at")
         merge_sha = pr.get("merge_commit_sha") if merged_at else None
