@@ -3,11 +3,11 @@ import pytest
 from imia.pr_repair_campaign import (
     CampaignPolicyError,
     CheckObservation,
-    diagnose_failure,
     PRObservation,
     PRRepairCampaignAgent,
     TARGETS,
     decide_pr,
+    diagnose_failure,
     validate_observation,
 )
 
@@ -17,15 +17,15 @@ MERGE = "b" * 40
 
 
 def observation(number=1191, **changes):
-    values = dict(repository=REPO, number=number, state="open", head_sha=SHA,
-                  base_sha=MERGE, checks=(), required_checks=("unit",))
+    values = {"repository": REPO, "number": number, "state": "open", "head_sha": SHA,
+              "base_sha": MERGE, "checks": (), "required_checks": ("unit",)}
     values.update(changes)
     return PRObservation(**values)
 
 
 def check(name="unit", **changes):
-    values = dict(name=name, head_sha=SHA, status="completed", conclusion="success",
-                  run_id="run-1", job_id="job-1", log_digest="c" * 64)
+    values = {"name": name, "head_sha": SHA, "status": "completed", "conclusion": "success",
+              "run_id": "run-1", "job_id": "job-1", "log_digest": "c" * 64}
     values.update(changes)
     return CheckObservation(**values)
 
