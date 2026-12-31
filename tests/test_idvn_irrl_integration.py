@@ -5,22 +5,23 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry
+from imia.domain_model import VERIFICATION_SCHEMA
 from imia.evidence import EvidenceRecord
 from imia.idvn_irrl_integration import (
     assess_discovery_network_with_irrl,
     assess_discovery_network_with_trusted_authorities,
-    validate_signed_implementation_receipt,
     validate_external_reproduction_binding,
+    validate_signed_implementation_receipt,
 )
-from imia.independent_verifier_receipt import canonical_receipt_bytes
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from imia.domain_model import VERIFICATION_SCHEMA
 from imia.independent_reproduction import INDEPENDENT_REPRODUCTION_PACKET_SCHEMA
-from imia.signed_verification import sign_verification_receipt
 from imia.independent_review_gateway import IndependentReviewGateway
+from imia.independent_verifier_receipt import canonical_receipt_bytes
 from imia.proof_registry import Claim, ProofRegistry
+from imia.signed_verification import sign_verification_receipt
 
 
 class IDVNIRRLIntegrationTests(unittest.TestCase):
