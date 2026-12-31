@@ -18,7 +18,7 @@ MERGE = "b" * 40
 
 def observation(number=1191, **changes):
     values = dict(repository=REPO, number=number, state="open", head_sha=SHA,
-                  base_sha=MERGE, checks=())
+                  base_sha=MERGE, checks=(), required_checks=("unit",))
     values.update(changes)
     return PRObservation(**values)
 
