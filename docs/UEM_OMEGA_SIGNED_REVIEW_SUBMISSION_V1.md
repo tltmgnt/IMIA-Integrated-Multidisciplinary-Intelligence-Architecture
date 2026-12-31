@@ -6,7 +6,7 @@ This increment connects Ed25519 reviewer verification to a concrete authorizatio
 
 ## Receipt contract
 
-The receipt binds the review ID and digest, reviewer identifier and enrolled key fingerprint, decision, and tested commit SHA. Its own SHA-256 digest detects accidental or unauthorized mutation of the receipt payload. The verifier rejects receipt mutation and rejects any receipt that claims canonical catalog mutation or a TECT-X decision.
+The receipt binds the review ID and digest, reviewer identifier and enrolled key fingerprint, decision, and tested commit SHA. Its own SHA-256 digest detects accidental mutation only; because it is unkeyed, it does not provide adversarial tamper resistance or authenticate the receipt independently. The verifier rejects receipt mutation and rejects any receipt that claims canonical catalog mutation or a TECT-X decision.
 
 ## Assurance boundary
 
