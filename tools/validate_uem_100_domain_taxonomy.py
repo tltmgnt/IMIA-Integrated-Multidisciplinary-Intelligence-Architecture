@@ -17,6 +17,12 @@ FAMILIES = (
     "structural", "functional", "temporal", "data", "agentic",
     "security", "distributed", "recovery", "epistemic", "governance",
 )
+FAMILY_LABELS = (
+    "Structural integrity", "Functional behavior", "Temporal and concurrency",
+    "Data and information integrity", "Agentic intelligence", "Security and trust",
+    "Distributed execution", "Recovery and resilience",
+    "Epistemic and scientific assurance", "Governance and system evolution",
+)
 
 
 def validate_taxonomy(value: Any) -> list[str]:
@@ -30,9 +36,9 @@ def validate_taxonomy(value: Any) -> list[str]:
         errors.append("unexpected taxonomy_id")
     if value.get("authority") != "NON_AUTHORITATIVE_TAXONOMY_OVERLAY":
         errors.append("taxonomy must remain a non-authoritative overlay")
-    if value.get("domain_count") != 100 or isinstance(value.get("domain_count"), bool):
+    if type(value.get("domain_count")) is not int or value["domain_count"] != 100:
         errors.append("domain_count must equal 100")
-    if value.get("family_count") != 10 or isinstance(value.get("family_count"), bool):
+    if type(value.get("family_count")) is not int or value["family_count"] != 10:
         errors.append("family_count must equal 10")
     sources = value.get("source_authorities")
     expected_sources = {
@@ -57,21 +63,34 @@ def validate_taxonomy(value: Any) -> list[str]:
             errors.append(f"{prefix} must be an object")
             continue
         expected_id = f"UEM-D{index + 1:03d}"
-        if row.get("id") != expected_id:
+        domain_id = row.get("id")
+        if not isinstance(domain_id, str) or not domain_id:
+            errors.append(f"{prefix}.id must be a non-empty string")
+        else:
+            ids.append(domain_id)
+        if domain_id != expected_id:
             errors.append(f"{prefix}.id must be {expected_id}")
-        ids.append(row.get("id"))
+
         family = row.get("family")
-        if family not in family_counts:
+        valid_family = isinstance(family, str) and family in family_counts
+        if not valid_family:
             errors.append(f"{prefix}.family is invalid")
         else:
             family_counts[family] += 1
+            if index < 100 and family != FAMILIES[index // 10]:
+                errors.append(f"{prefix}.family is out of canonical family order")
         for field in ("family_label", "name", "scope"):
             if not isinstance(row.get(field), str) or not row[field].strip():
                 errors.append(f"{prefix}.{field} must be a non-empty string")
-        name_key = (family, row.get("name"))
-        if name_key in names:
-            errors.append(f"{prefix} duplicates a name within its family")
-        names.add(name_key)
+        if valid_family and isinstance(row.get("name"), str):
+            name_key = (family, row["name"])
+            if name_key in names:
+                errors.append(f"{prefix} duplicates a name within its family")
+            names.add(name_key)
+            expected_label = FAMILY_LABELS[FAMILIES.index(family)]
+            if row.get("family_label") != expected_label:
+                errors.append(f"{prefix}.family_label does not match its family")
+
         if row.get("scenario_mapping_status") != "UNMAPPED":
             errors.append(f"{prefix} cannot claim an unreviewed scenario mapping")
         if row.get("operational_scenario_refs") != []:
@@ -80,7 +99,7 @@ def validate_taxonomy(value: Any) -> list[str]:
             errors.append(f"{prefix} cannot infer canonical event references")
         if row.get("coverage_status") != "NOT_ASSESSED":
             errors.append(f"{prefix} cannot claim coverage without evidence")
-    if len(set(ids)) != len(ids):
+    if len(ids) != len(set(ids)):
         errors.append("domain IDs must be unique")
     if any(count != 10 for count in family_counts.values()):
         errors.append("each of the ten families must contain exactly ten domains")
@@ -96,7 +115,7 @@ def main() -> int:
         return 2
     errors = validate_taxonomy(value)
     if errors:
-        print("\n".join(f"ERROR: {error}" for error in errors), file=sys.stderr)
+        print("\\n".join(f"ERROR: {error}" for error in errors), file=sys.stderr)
         return 1
     print("VALID: 100 domains across 10 families; overlay only; no mappings or coverage promoted")
     return 0
