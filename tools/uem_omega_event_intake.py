@@ -78,14 +78,14 @@ def ingest_observation(payload: Any) -> EventCandidate:
     description = _nonempty_text(payload.get("description"), "description")
 
     source_trust = payload.get("source_trust")
-    if source_trust not in TRUST_STATES:
+    if not isinstance(source_trust, str) or source_trust not in TRUST_STATES:
         raise EventIntakeError(f"source_trust must be one of {sorted(TRUST_STATES)}")
     severity = payload.get("severity")
-    if severity not in SEVERITIES:
+    if not isinstance(severity, str) or severity not in SEVERITIES:
         raise EventIntakeError(f"severity must be one of {sorted(SEVERITIES)}")
 
     candidate_class = payload.get("candidate_class", "UNKNOWN")
-    if candidate_class not in DISCOVERY_CLASSES:
+    if not isinstance(candidate_class, str) or candidate_class not in DISCOVERY_CLASSES:
         raise EventIntakeError("candidate_class is not a supported discovery class")
 
     evidence = payload.get("evidence_refs", [])
