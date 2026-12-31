@@ -1,6 +1,6 @@
 name: Universal Eventuality Registry
 
-on:
+"on":
   pull_request:
     paths:
       - "assurance/**"
