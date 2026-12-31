@@ -76,7 +76,8 @@ fn validate(o: &UnsatCertificateObservation) -> Result<(), String> {
     }
     let mut unique = BTreeSet::new();
     for reference in &o.evidence_refs {
-        let hash = reference.strip_prefix("artifact:sha256:")
+        let hash = reference
+            .strip_prefix("artifact:sha256:")
             .or_else(|| reference.strip_prefix("sha256:"))
             .ok_or_else(|| "evidence references must be SHA-256 content addresses".to_owned())?;
         if !valid_hex(hash, 64) || hash.bytes().any(|b| b.is_ascii_uppercase()) {
@@ -114,7 +115,10 @@ pub fn classify_unsat_certificate_eventualities(
         });
     };
 
-    if match o.certificate.as_ref() { None => true, Some(bytes) => bytes.is_empty() } {
+    if match o.certificate.as_ref() {
+        None => true,
+        Some(bytes) => bytes.is_empty(),
+    } {
         emit("E054", "UNSAT certificate bytes are absent or empty.");
     } else if o.unsupported_certificate_format {
         emit(
@@ -122,16 +126,25 @@ pub fn classify_unsat_certificate_eventualities(
             "Certificate format is explicitly identified as unsupported by this checker.",
         );
     } else if formula_hash != o.expected_formula_sha256 {
-        emit("E059", "Exact DIMACS bytes do not match the expected formula digest.");
+        emit(
+            "E059",
+            "Exact DIMACS bytes do not match the expected formula digest.",
+        );
     } else {
-        let proof = match o.certificate.as_ref() { Some(proof) => proof, None => unreachable!("missing certificate handled above") };
+        let proof = match o.certificate.as_ref() {
+            Some(proof) => proof,
+            None => unreachable!("missing certificate handled above"),
+        };
         match verify_drat_adjudicated(&o.dimacs, proof, Some(&o.expected_formula_sha256)) {
             Ok(report) => match report.adjudication.outcome {
                 ProofOutcome::ValidCompleteRefutation => {
                     emit("E053", "Bounded text-DRAT checker accepted a complete refutation with no unexamined suffix.");
                 }
                 ProofOutcome::ValidDerivationPrefix | ProofOutcome::Inconclusive => {
-                    emit("E058", "Certificate did not establish a complete adjudicated refutation.");
+                    emit(
+                        "E058",
+                        "Certificate did not establish a complete adjudicated refutation.",
+                    );
                 }
                 ProofOutcome::InvalidSyntax => {
                     emit(
@@ -140,20 +153,35 @@ pub fn classify_unsat_certificate_eventualities(
                     );
                 }
                 ProofOutcome::InvalidDerivation => {
-                    emit("E057", "Certificate contains an invalid DRAT derivation step.");
+                    emit(
+                        "E057",
+                        "Certificate contains an invalid DRAT derivation step.",
+                    );
                 }
                 ProofOutcome::UnsupportedProfileFeature => {
-                    emit("E062", "Certificate requires an unsupported DRAT profile feature.");
+                    emit(
+                        "E062",
+                        "Certificate requires an unsupported DRAT profile feature.",
+                    );
                 }
             },
             Err(error) => {
                 let message = error.0.to_ascii_lowercase();
-                if message.contains("outside dimacs variable range") || message.contains("variable range") {
+                if message.contains("outside dimacs variable range")
+                    || message.contains("variable range")
+                {
                     emit("E056", "Certificate references a variable or clause literal outside the formula range.");
-                } else if message.contains("not utf-8") || message.contains("malformed") ||
-                    message.contains("missing zero") || message.contains("tautological") ||
-                    message.contains("duplicate literal") || message.contains("no terminating zero") {
-                    emit("E055", "Certificate is malformed under the supported bounded text-DRAT grammar.");
+                } else if message.contains("not utf-8")
+                    || message.contains("malformed")
+                    || message.contains("missing zero")
+                    || message.contains("tautological")
+                    || message.contains("duplicate literal")
+                    || message.contains("no terminating zero")
+                {
+                    emit(
+                        "E055",
+                        "Certificate is malformed under the supported bounded text-DRAT grammar.",
+                    );
                 } else {
                     emit("E057", "Certificate checker rejected a derivation or source-bound verification step.");
                 }
@@ -162,22 +190,31 @@ pub fn classify_unsat_certificate_eventualities(
     }
 
     if o.checker_crashed {
-        emit("E060", "Supervisor evidence records a certificate-checker crash.");
+        emit(
+            "E060",
+            "Supervisor evidence records a certificate-checker crash.",
+        );
     }
     if o.checker_version_disagreement {
-        emit("E061", "Actual checker-version comparison produced conflicting outcomes.");
+        emit(
+            "E061",
+            "Actual checker-version comparison produced conflicting outcomes.",
+        );
     }
     if o.independent_checker_unavailable || o.independent_checker_identity.is_none() {
-        emit("E063", "No available independent checker identity is bound to this observation.");
+        emit(
+            "E063",
+            "No available independent checker identity is bound to this observation.",
+        );
     }
     if o.provenance_missing {
-        emit("E064", "Upstream provenance validation explicitly reported missing provenance.");
+        emit(
+            "E064",
+            "Upstream provenance validation explicitly reported missing provenance.",
+        );
     }
     if o.independent_reproduction_failed {
-        emit(
-            "E065",
-            "An attempted independent reproduction failed.",
-        );
+        emit("E065", "An attempted independent reproduction failed.");
     }
 
     Ok(events)
@@ -209,7 +246,11 @@ mod tests {
     }
 
     fn ids(o: &UnsatCertificateObservation) -> Vec<&'static str> {
-        classify_unsat_certificate_eventualities(o).unwrap().into_iter().map(|e| e.event_id).collect()
+        classify_unsat_certificate_eventualities(o)
+            .unwrap()
+            .into_iter()
+            .map(|e| e.event_id)
+            .collect()
     }
 
     #[test]
