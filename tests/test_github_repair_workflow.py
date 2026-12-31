@@ -35,8 +35,8 @@ class FakeGitHub:
         return "comment-1"
 
 
-def test_exact_head_success_is_recorded_and_comment_is_idempotent_at_adapter():
-    store = ResearchEventStore(":memory:")
+def test_exact_head_success_is_recorded_and_comment_is_idempotent_at_adapter(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
     github = FakeGitHub([CheckSnapshot("unit", "completed", "success", HEAD, "run-1")])
     report = run_github_repair_observation(
         github=github, event_store=store, session_id="s", repository=REPO,
@@ -51,8 +51,8 @@ def test_exact_head_success_is_recorded_and_comment_is_idempotent_at_adapter():
     assert events[-1]["event_type"] == "GITHUB_REPAIR_WORKFLOW_OBSERVED"
 
 
-def test_failure_requires_retained_log_identity_and_diagnostic():
-    store = ResearchEventStore(":memory:")
+def test_failure_requires_retained_log_identity_and_diagnostic(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
     github = FakeGitHub(
         [CheckSnapshot("unit", "completed", "failure", HEAD, "run-1", job_id="job-1")],
         logs={"job-1": "AssertionError: mismatch"},
@@ -72,8 +72,8 @@ def test_failure_requires_retained_log_identity_and_diagnostic():
     ("completed", "timed_out", "UEEE_E101"),
     ("completed", "skipped", "UEEE_E102"),
 ])
-def test_non_success_outcomes_are_distinguished(status, conclusion, event_type):
-    store = ResearchEventStore(":memory:")
+def test_non_success_outcomes_are_distinguished(tmp_path, status, conclusion, event_type):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
     github = FakeGitHub([CheckSnapshot("unit", status, conclusion, HEAD, "run-1")])
     run_github_repair_observation(
         github=github, event_store=store, session_id="s", repository=REPO,
@@ -82,8 +82,8 @@ def test_non_success_outcomes_are_distinguished(status, conclusion, event_type):
     assert any(x["event_type"] == event_type for x in store.read_events("s"))
 
 
-def test_missing_required_check_blocks_and_records_e103():
-    store = ResearchEventStore(":memory:")
+def test_missing_required_check_blocks_and_records_e103(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
     github = FakeGitHub([])
     report = run_github_repair_observation(
         github=github, event_store=store, session_id="s", repository=REPO,
@@ -93,8 +93,8 @@ def test_missing_required_check_blocks_and_records_e103():
     assert any(x["event_type"] == "UEEE_E103" for x in store.read_events("s"))
 
 
-def test_stale_check_and_concurrent_head_change_block():
-    store = ResearchEventStore(":memory:")
+def test_stale_check_and_concurrent_head_change_block(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
     changed = "c" * 40
     github = FakeGitHub(
         [CheckSnapshot("unit", "completed", "success", changed, "run-old")],
@@ -113,8 +113,8 @@ def test_stale_check_and_concurrent_head_change_block():
     assert "UEEE_E105" in types
 
 
-def test_closed_pr_and_bad_adapter_identity_fail_closed():
-    store = ResearchEventStore(":memory:")
+def test_closed_pr_and_bad_adapter_identity_fail_closed(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
     github = FakeGitHub([], snapshots=[PullRequestSnapshot(REPO, 7, "closed", BASE, HEAD, "feature", True)])
     with pytest.raises(GitHubWorkflowError, match="open"):
         run_github_repair_observation(
