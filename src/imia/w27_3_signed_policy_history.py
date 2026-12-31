@@ -14,6 +14,8 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any
 
+from cryptography.exceptions import InvalidSignature
+
 from imia.w27_2_key_trust_policy import TRUST_POLICY_SCHEMA
 
 SIGNED_POLICY_SCHEMA = "imia.w27-3-signed-reproduction-key-policy.v1"
@@ -151,7 +153,7 @@ def verify_signed_policy_snapshot(
             raise SignedPolicyError("Ed25519 signature must be 64 bytes")
         trusted_root_public_key.verify(signature, _canonical(payload))
         signature_valid = True
-    except Exception as exc:
+    except (SignedPolicyError, InvalidSignature, ImportError) as exc:
         # Fail closed while preserving a compact, inspectable reason.
         errors.append(str(exc) or exc.__class__.__name__)
     return {
@@ -181,14 +183,37 @@ def verify_signed_policy_history(
                 "verified_snapshots": 0, "anti_rollback_state_persisted": False}
     previous_digest = None
     previous_policy = None
+    previous_issued_at = None
+    try:
+        now = _instant(verification_time, "verification_time")
+    except SignedPolicyError as exc:
+        return {"valid": False, "errors": [str(exc)],
+                "verified_snapshots": 0, "anti_rollback_state_persisted": False}
     expected_sequence = minimum_sequence
     for index, snapshot in enumerate(snapshots):
         if not isinstance(snapshot, Mapping) or snapshot.get("sequence") != expected_sequence:
             errors.append(f"snapshot[{index}]: sequence must be exactly {expected_sequence}")
             break
+        try:
+            issued_at = _instant(snapshot.get("issued_at"), f"snapshot[{index}].issued_at")
+        except SignedPolicyError as exc:
+            errors.append(f"snapshot[{index}]: {exc}")
+            break
+        if issued_at > now:
+            errors.append(f"snapshot[{index}]: issued_at is in the future")
+            break
+        if previous_issued_at is not None and issued_at < previous_issued_at:
+            errors.append(f"snapshot[{index}]: issued_at moved backwards")
+            break
+        # Historical snapshots are verified at their own signed issuance time.
+        # Only the latest snapshot must still be active at the current verification time.
+        snapshot_verification_time = (
+            verification_time if index == len(snapshots) - 1
+            else snapshot.get("issued_at")
+        )
         result = verify_signed_policy_snapshot(
             snapshot=snapshot, trusted_root_public_key=trusted_root_public_key,
-            verification_time=verification_time,
+            verification_time=snapshot_verification_time,
             expected_previous_snapshot_sha256=previous_digest,
             minimum_sequence=expected_sequence,
         )
@@ -219,13 +244,14 @@ def verify_signed_policy_history(
                 if old_revoked is not None and new_revoked is None:
                     errors.append(f"snapshot[{index}]: revocation was cleared for {key_id}")
                     break
-                if old_revoked is not None and new_revoked is not None:
-                    if _instant(new_revoked, "revoked_at") > _instant(old_revoked, "revoked_at"):
-                        errors.append(f"snapshot[{index}]: revocation was moved later for {key_id}")
-                        break
+                if (old_revoked is not None and new_revoked is not None
+                        and _instant(new_revoked, "revoked_at") > _instant(old_revoked, "revoked_at")):
+                    errors.append(f"snapshot[{index}]: revocation was moved later for {key_id}")
+                    break
             if errors:
                 break
         previous_policy = current
+        previous_issued_at = issued_at
         previous_digest = result["snapshot_sha256"]
         expected_sequence = snapshot["sequence"] + 1
     return {

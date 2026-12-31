@@ -1,0 +1,44 @@
+name: IDVN signed verifier policy
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/idvn-signed-verifier-policy.yml"
+      - "src/imia/idvn_signed_policy.py"
+      - "src/imia/idvn_irrl_integration.py"
+      - "src/imia/w27_3_signed_policy_history.py"
+      - "tests/test_w27_3_signed_policy_history.py"
+      - "tests/test_idvn_signed_policy.py"
+      - "src/imia/idvn_signed_policy_state.py"
+      - "tests/test_idvn_signed_policy_state.py"
+      - "src/imia/w27_3_signed_policy_history.py"
+      - "tests/test_w27_3_signed_policy_history.py"
+      - "tests/test_idvn_irrl_integration.py"
+      - "docs/IDVN_POLICY_STATE_EVENTUALITY_MATRIX.md"
+      - "docs/IDVN_PERSISTENT_ANTI_ROLLBACK.md"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
+  push:
+    branches: [feat/idvn-root-signed-verifier-policy]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  idvn-signed-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint IDVN signed policy integration
+        run: ruff check src/imia/idvn_signed_policy.py src/imia/idvn_signed_policy_state.py src/imia/w27_3_signed_policy_history.py tests/test_idvn_signed_policy.py tests/test_idvn_signed_policy_state.py tests/test_w27_3_signed_policy_history.py
+      - name: Test IDVN signed policy and existing integration contracts
+        run: pytest -q tests/test_idvn_signed_policy.py tests/test_idvn_signed_policy_state.py tests/test_w27_3_signed_policy_history.py tests/test_idvn_irrl_integration.py

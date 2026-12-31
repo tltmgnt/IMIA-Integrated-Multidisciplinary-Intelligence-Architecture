@@ -4,15 +4,15 @@ import base64
 import copy
 
 import pytest
-
-pytest.importorskip("cryptography")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from imia.w27_2_key_trust_policy import TRUST_POLICY_SCHEMA
 from imia.w27_3_signed_policy_history import (
     create_signed_policy_snapshot,
-    verify_signed_policy_history, verify_signed_policy_snapshot,
+    verify_signed_policy_history,
+    verify_signed_policy_snapshot,
 )
+
 
 def policy(revoked_at=None):
     return {"schema": TRUST_POLICY_SCHEMA, "policy_id": "policy-v1", "keys": [{
@@ -121,3 +121,62 @@ def test_snapshot_requires_timezone_and_valid_sequence():
         create_signed_policy_snapshot(
             policy=policy(), sequence=True, issued_at="2026-12-25T00:00:00",
             expires_at="2027-01-01T00:00:00Z", root_private_key=root)
+
+
+
+def test_history_accepts_expired_historical_snapshot_but_requires_current_head_active():
+    root = Ed25519PrivateKey.generate()
+    first = create_signed_policy_snapshot(
+        policy=policy(), sequence=1,
+        issued_at="2026-01-01T00:00:00Z",
+        expires_at="2026-02-01T00:00:00Z",
+        root_private_key=root,
+    )
+    second = create_signed_policy_snapshot(
+        policy=policy(), sequence=2,
+        issued_at="2026-12-01T00:00:00Z",
+        expires_at="2027-12-31T00:00:00Z",
+        root_private_key=root,
+        previous_snapshot_sha256=first["snapshot_sha256"],
+    )
+    result = verify_signed_policy_history(
+        snapshots=[first, second], trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+    )
+    assert result["valid"]
+    assert result["latest_sequence"] == 2
+
+    expired_head = create_signed_policy_snapshot(
+        policy=policy(), sequence=2,
+        issued_at="2026-01-01T00:00:00Z",
+        expires_at="2026-02-01T00:00:00Z",
+        root_private_key=root,
+        previous_snapshot_sha256=first["snapshot_sha256"],
+    )
+    result = verify_signed_policy_history(
+        snapshots=[first, expired_head], trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+    )
+    assert not result["valid"]
+    assert any("expired" in error for error in result["errors"])
+
+
+
+def test_history_reports_malformed_verification_and_issue_timestamps():
+    root = Ed25519PrivateKey.generate()
+    snapshot = make(root, 1, policy())
+    bad_time = verify_signed_policy_history(
+        snapshots=[snapshot], trusted_root_public_key=root.public_key(),
+        verification_time="not-a-time",
+    )
+    assert not bad_time["valid"]
+    assert "verification_time" in bad_time["errors"][0]
+
+    malformed = copy.deepcopy(snapshot)
+    malformed["issued_at"] = "not-a-time"
+    bad_issue = verify_signed_policy_history(
+        snapshots=[malformed], trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+    )
+    assert not bad_issue["valid"]
+    assert "issued_at" in bad_issue["errors"][0]
