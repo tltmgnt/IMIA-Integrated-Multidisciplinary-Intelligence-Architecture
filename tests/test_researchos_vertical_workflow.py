@@ -468,12 +468,13 @@ def test_adapter_capability_verifier_exception_fails_closed(tmp_path):
 
 
 def test_adapter_capability_descriptor_cannot_change_during_recovery(tmp_path):
-    workflow, request, _, *_ = _workflow(tmp_path)
+    signing_key = Ed25519PrivateKey.generate()
+    workflow, request, _, *_ = _workflow(tmp_path, signing_key=signing_key)
     workflow.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
     with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
         workflow.run(request)
     restarted, _, retry_calls, *_ = _workflow(
-        tmp_path, store=workflow.store,
+        tmp_path, store=workflow.store, signing_key=signing_key,
         adapter_capabilities={
             "schema": "researchos.action-adapter-capabilities.v1",
             "adapter_id": "different-adapter",
