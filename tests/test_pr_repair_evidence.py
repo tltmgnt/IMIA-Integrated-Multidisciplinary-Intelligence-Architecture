@@ -75,5 +75,14 @@ class RepairEvidenceTests(unittest.TestCase):
             MODULE.collect("owner/repo", 0, NoCalls())
 
 
+    def test_reader_rejects_absolute_url_before_forwarding_token(self):
+        from unittest.mock import patch
+
+        reader = MODULE.GitHubReader("sensitive-token")
+        with patch.object(MODULE.urllib.request, "urlopen") as urlopen:
+            with self.assertRaisesRegex(ValueError, "absolute-path reference"):
+                reader.get("https://attacker.example/collect")
+            urlopen.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
