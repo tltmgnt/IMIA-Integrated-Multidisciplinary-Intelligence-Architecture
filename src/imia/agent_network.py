@@ -73,8 +73,8 @@ class AgentNetworkResult:
     error: str | None = None
     controller: Controller = field(repr=False, compare=False, default_factory=Controller)
 
-    def to_json(self) -> str:
-        return json.dumps({
+    def to_dict(self) -> dict:
+        return {
             "run_id": self.run_id,
             "proposals": [asdict(item) for item in self.proposals],
             "claim_ids": list(self.claim_ids),
@@ -82,7 +82,28 @@ class AgentNetworkResult:
             "governance_state": self.governance_state,
             "error": self.error,
             "tect_events": [asdict(event) for event in self.controller.history()],
-        }, sort_keys=True)
+        }
+
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict(), sort_keys=True)
+
+
+def _persist_result(result: AgentNetworkResult, journal) -> AgentNetworkResult:
+    if journal is None:
+        return result
+    if not callable(getattr(journal, "append", None)):
+        raise ValueError("journal must implement append(payload)")
+    try:
+        journal.append(result.to_dict())
+    except Exception as exc:
+        error = f"journal: {type(exc).__name__}"
+        if result.error:
+            error = f"{result.error}; {error}"
+        return AgentNetworkResult(
+            result.run_id, result.proposals, result.claim_ids, False,
+            result.governance_state, error, result.controller,
+        )
+    return result
 
 
 def _validate_request(question: str, run_id: str, evidence_ids: tuple[str, ...]) -> None:
@@ -104,6 +125,7 @@ def run_agent_network(
     run_id: str,
     evidence_ids: tuple[str, ...] = (),
     controller: Controller | None = None,
+    journal=None,
 ) -> AgentNetworkResult:
     """Run eight specialists in order and register each claim as PROPOSED.
 
@@ -148,11 +170,13 @@ def run_agent_network(
             tect.propose(claim_id, proposal.statement, f"agent:{specialist.role}")
             claim_ids.append(claim_id)
         except Exception as exc:
-            return AgentNetworkResult(
+            result = AgentNetworkResult(
                 run_id, tuple(proposals), tuple(claim_ids), False,
                 "PROPOSED_ONLY", f"{specialist.role}: {type(exc).__name__}", tect,
             )
+            return _persist_result(result, journal)
 
-    return AgentNetworkResult(
+    result = AgentNetworkResult(
         run_id, tuple(proposals), tuple(claim_ids), True, "PROPOSED_ONLY", None, tect,
     )
+    return _persist_result(result, journal)
