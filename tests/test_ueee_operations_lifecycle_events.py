@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from imia.research_event_store import ResearchEventStore
@@ -65,6 +67,90 @@ def test_e145_same_key_and_input_is_idempotent(tmp_path):
     assert first["idempotent_replay"] is False
     assert replay["idempotent_replay"] is True
     assert len(store.read_events("ops")) == 1
+
+
+def test_e145_concurrent_replays_append_exactly_once(tmp_path):
+    database = tmp_path / "events.sqlite"
+    store = ResearchEventStore(database)
+
+    def submit(index):
+        return record_operations_lifecycle_event(
+            event_id="E145",
+            context=CTX,
+            observation={
+                **BASE,
+                "observation_id": f"concurrent-observation-{index}",
+                **dict(CASES[0][1]),
+            },
+            event_store=store,
+            session_id="ops",
+        )
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        results = list(executor.map(submit, range(8)))
+
+    assert sum(not result["idempotent_replay"] for result in results) == 1
+    assert sum(result["idempotent_replay"] for result in results) == 7
+    assert len(store.read_events("ops")) == 1
+    assert store.verify("ops")["valid"] is True
+
+
+def test_distinct_concurrent_observations_receive_contiguous_sequences(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
+
+    def submit(index):
+        extra = {
+            "record_id": f"record-{index}",
+            "expected_version": index,
+            "observed_version": index + 1,
+        }
+        return record_operations_lifecycle_event(
+            event_id="E147",
+            context=CTX,
+            observation={
+                **BASE,
+                "observation_id": f"concurrent-version-{index}",
+                **extra,
+            },
+            event_store=store,
+            session_id="ops",
+        )
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(executor.map(submit, range(8)))
+
+    events = store.read_events("ops")
+    assert len(events) == 8
+    assert [event["sequence"] for event in events] == list(range(8))
+    assert store.verify("ops")["valid"] is True
+
+
+def test_e145_idempotency_survives_store_restart(tmp_path):
+    database = tmp_path / "events.sqlite"
+    first_store = ResearchEventStore(database)
+    first = record_operations_lifecycle_event(
+        event_id="E145",
+        context=CTX,
+        observation={**BASE, **dict(CASES[0][1])},
+        event_store=first_store,
+        session_id="ops",
+    )
+    restarted_store = ResearchEventStore(database)
+    replay = record_operations_lifecycle_event(
+        event_id="E145",
+        context=CTX,
+        observation={
+            **BASE,
+            "observation_id": "after-restart",
+            **dict(CASES[0][1]),
+        },
+        event_store=restarted_store,
+        session_id="ops",
+    )
+
+    assert first["idempotent_replay"] is False
+    assert replay["idempotent_replay"] is True
+    assert len(restarted_store.read_events("ops")) == 1
 
 
 def test_e146_requires_prior_e145_and_persists_collision(tmp_path):

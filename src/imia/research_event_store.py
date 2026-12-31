@@ -24,6 +24,10 @@ class ResearchEventIntegrityError(ResearchEventStoreError):
     """Raised when persisted event history is inconsistent or tampered with."""
 
 
+class ResearchEventIdentityConflictError(ResearchEventStoreError):
+    """Raised when an append-only identity is reused with different evidence."""
+
+
 def canonical_json(value: Any) -> str:
     """Serialize JSON deterministically and reject NaN/Infinity."""
     try:
@@ -103,6 +107,117 @@ class ResearchEventStore:
     def append_event(self, session_id: str, event: Mapping[str, Any]) -> None:
         """Atomically append one event; retained for backwards compatibility."""
         self.append_events(session_id, [event])
+
+    def append_event_once(
+        self,
+        session_id: str,
+        event: Mapping[str, Any],
+        *,
+        identity_field: str = "atomic_identity",
+        fingerprint_field: str = "record_fingerprint",
+    ) -> tuple[dict[str, Any], bool]:
+        """Atomically append an event once for a stable identity.
+
+        The identity lookup, conflict comparison, hash-chain validation, event
+        insert, and session-head update share one BEGIN IMMEDIATE transaction.
+        Returns (stored_event, replayed). A reused identity with a different
+        fingerprint raises ResearchEventIdentityConflictError.
+        """
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id is required")
+        stable = json.loads(canonical_json(dict(event)))
+        required = {"sequence", "event_type", "payload", "previous_digest", "event_digest"}
+        if not isinstance(stable, dict) or set(stable) != required:
+            raise ValueError("event fields do not match the audit-event schema")
+        if not isinstance(stable["event_type"], str) or not stable["event_type"]:
+            raise ValueError("event_type is required")
+        if not isinstance(stable["payload"], dict):
+            raise TypeError("event payload must be an object")
+        identity = stable["payload"].get(identity_field)
+        fingerprint = stable["payload"].get(fingerprint_field)
+        if not isinstance(identity, str) or not identity:
+            raise ValueError(f"{identity_field} is required")
+        if not isinstance(fingerprint, str) or not fingerprint:
+            raise ValueError(f"{fingerprint_field} is required")
+        if stable["event_digest"] != event_digest(stable):
+            raise ResearchEventIntegrityError("event digest does not match its payload")
+
+        with self._connection() as connection:
+            connection.execute("PRAGMA synchronous = FULL")
+            connection.execute("BEGIN IMMEDIATE")
+            head = connection.execute(
+                "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+            rows = connection.execute(
+                """SELECT sequence, event_json, event_digest FROM research_events
+                   WHERE session_id = ? ORDER BY sequence""",
+                (session_id,),
+            ).fetchall()
+            events = []
+            previous = ZERO_DIGEST
+            for index, row in enumerate(rows):
+                try:
+                    existing = json.loads(row["event_json"])
+                except (TypeError, ValueError) as exc:
+                    raise ResearchEventIntegrityError("stored event JSON is invalid") from exc
+                if (
+                    row["sequence"] != index
+                    or existing.get("sequence") != index
+                    or existing.get("previous_digest") != previous
+                ):
+                    raise ResearchEventIntegrityError("stored event history is inconsistent")
+                digest = event_digest(existing)
+                if existing.get("event_digest") != digest or row["event_digest"] != digest:
+                    raise ResearchEventIntegrityError("stored event digest is invalid")
+                previous = digest
+                events.append(existing)
+            if head is None:
+                if events:
+                    raise ResearchEventIntegrityError("event rows exist without a session head")
+            elif len(events) != head["event_count"] or previous != head["head_digest"]:
+                raise ResearchEventIntegrityError("stored session head does not match event history")
+
+            matches = [
+                existing for existing in events
+                if existing.get("event_type") == stable["event_type"]
+                and existing.get("payload", {}).get(identity_field) == identity
+            ]
+            if len(matches) > 1:
+                raise ResearchEventIntegrityError("duplicate append-only identities in event history")
+            if matches:
+                existing = matches[0]
+                if existing["payload"].get(fingerprint_field) != fingerprint:
+                    raise ResearchEventIdentityConflictError(
+                        "append-only identity reused with conflicting evidence"
+                    )
+                return existing, True
+
+            expected_sequence = len(events)
+            expected_previous = previous if events else ZERO_DIGEST
+            # Sequence and predecessor are assigned while holding the write lock;
+            # callers cannot race on a stale pre-read session head.
+            stable["sequence"] = expected_sequence
+            stable["previous_digest"] = expected_previous
+            stable["event_digest"] = event_digest(stable)
+            connection.execute(
+                """INSERT INTO session_heads(session_id, event_count, head_digest)
+                   VALUES (?, 0, ?)
+                   ON CONFLICT(session_id) DO NOTHING""",
+                (session_id, ZERO_DIGEST),
+            )
+            connection.execute(
+                """INSERT INTO research_events(session_id, sequence, event_json, event_digest)
+                   VALUES (?, ?, ?, ?)""",
+                (session_id, stable["sequence"], canonical_json(stable),
+                 stable["event_digest"]),
+            )
+            connection.execute(
+                """UPDATE session_heads SET event_count = ?, head_digest = ?
+                   WHERE session_id = ?""",
+                (expected_sequence + 1, stable["event_digest"], session_id),
+            )
+        return stable, False
 
     def append_events(
         self, session_id: str, events: list[Mapping[str, Any]],
