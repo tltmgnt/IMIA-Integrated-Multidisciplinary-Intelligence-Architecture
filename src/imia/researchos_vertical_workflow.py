@@ -1,0 +1,292 @@
+"""End-to-end, host-governed ResearchOS workflow vertical slice.
+
+Agent output is a proposal. A signed attestation authenticates the signed
+bytes under a supplied key, not the key owner, host, timestamp, or truth.
+External human approval and host authorization are separate mandatory gates.
+Action adapters MUST implement idempotency for the supplied idempotency key.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from imia.research_event_store import ResearchEventStore, event_digest
+from imia.tect_controller import Controller
+from imia.w27_1_signed_attestation import (
+    create_signed_reproduction_attestation,
+    verify_signed_reproduction_attestation,
+)
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+
+
+def _seal(record: Mapping[str, Any], field: str) -> dict[str, Any]:
+    result = dict(record)
+    result[field] = hashlib.sha256(_canonical(result)).hexdigest()
+    return result
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(_canonical(value)).hexdigest()
+
+
+class WorkflowBlocked(RuntimeError):
+    """Raised when a mandatory assurance or governance gate fails."""
+
+
+class ResearchOSVerticalWorkflow:
+    """Compose proposal, signed evidence, TECT review, approval, and durable action."""
+
+    def __init__(
+        self,
+        *,
+        event_store: ResearchEventStore,
+        session_id: str,
+        agent: Callable[[Mapping[str, Any]], Mapping[str, Any]],
+        human_approval: Callable[[Mapping[str, Any]], Mapping[str, Any]],
+        authorize: Callable[[Mapping[str, Any]], bool],
+        execute_action: Callable[[str, Mapping[str, Any], str], Mapping[str, Any]],
+        signing_key: Any,
+        trusted_public_key: Any,
+        key_id: str,
+    ) -> None:
+        if not isinstance(event_store, ResearchEventStore):
+            raise TypeError("event_store must be a ResearchEventStore")
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id is required")
+        for name, callback in (
+            ("agent", agent), ("human_approval", human_approval),
+            ("authorize", authorize), ("execute_action", execute_action),
+        ):
+            if not callable(callback):
+                raise TypeError(f"{name} must be callable")
+        if not isinstance(key_id, str) or not key_id.strip():
+            raise ValueError("key_id is required")
+        self.store = event_store
+        self.session_id = session_id
+        self.agent = agent
+        self.human_approval = human_approval
+        self.authorize = authorize
+        self.execute_action = execute_action
+        self.signing_key = signing_key
+        self.trusted_public_key = trusted_public_key
+        self.key_id = key_id
+        self.tect = Controller()
+
+    def _record(self, event_type: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+        stable_payload = dict(payload)
+        identity = f"{self.session_id}:{event_type}"
+        stable_payload["atomic_identity"] = identity
+        stable_payload["record_fingerprint"] = _digest(stable_payload)
+        event = {
+            "sequence": 0,
+            "event_type": event_type,
+            "payload": stable_payload,
+            "previous_digest": "0" * 64,
+        }
+        event["event_digest"] = event_digest(event)
+        stored, _replayed = self.store.append_event_once(self.session_id, event)
+        return stored
+
+    def run(self, request: Mapping[str, Any]) -> dict[str, Any]:
+        if not isinstance(request, Mapping) or not request:
+            raise ValueError("request must be a non-empty mapping")
+        request_snapshot = json.loads(_canonical(dict(request)))
+        request_digest = _digest(request_snapshot)
+        existing = self.store.read_events(self.session_id)
+        completed = next(
+            (event for event in reversed(existing)
+             if event["event_type"] == "ACTION_COMPLETED"),
+            None,
+        )
+        if completed is not None:
+            if completed["payload"].get("request_digest") != request_digest:
+                raise WorkflowBlocked("session already completed for a different request")
+            return {
+                "status": "COMPLETED_REPLAY",
+                "session_id": self.session_id,
+                "action_result": completed["payload"]["action_result"],
+                "event_count": len(existing),
+                "audit_valid": self.store.verify(self.session_id)["valid"],
+                "scientific_truth_established": False,
+            }
+
+        if existing and existing[0]["payload"].get("request_digest") != request_digest:
+            raise WorkflowBlocked("session identity is already bound to another request")
+
+        self._record("REQUEST_ACCEPTED", {
+            "request": request_snapshot, "request_digest": request_digest,
+        })
+        proposal = self.agent(request_snapshot)
+        if not isinstance(proposal, Mapping):
+            raise WorkflowBlocked("agent must return a mapping proposal")
+        proposal = json.loads(_canonical(dict(proposal)))
+        action = proposal.get("action")
+        action_payload = proposal.get("payload")
+        statement = proposal.get("claim")
+        if (
+            not isinstance(action, str) or not action.strip()
+            or not isinstance(action_payload, dict)
+            or not isinstance(statement, str) or not statement.strip()
+        ):
+            raise WorkflowBlocked("agent proposal requires claim, action, and object payload")
+        proposal_digest = _digest(proposal)
+        self._record("AGENT_PROPOSAL_RECORDED", {
+            "request_digest": request_digest,
+            "proposal": proposal,
+            "proposal_digest": proposal_digest,
+            "status": "PROPOSED_NOT_EXECUTED",
+        })
+
+        self.tect.propose(self.session_id, statement, "agent-proposal")
+        self.tect.transition(
+            self.session_id, "under_review", "tect-controller",
+            "Proposal awaits evidence and governance review.",
+        )
+        self._record("TECT_REVIEW_RECORDED", {
+            "request_digest": request_digest,
+            "proposal_digest": proposal_digest,
+            "tect_status": self.tect.claim(self.session_id)["status"],
+            "epistemic_disposition": "UNDER_REVIEW",
+        })
+
+        snapshot = _seal({
+            "schema": "researchos.vertical-workflow.environment.v1",
+            "runtime": {"python": "host-declared"},
+            "session_id": self.session_id,
+        }, "snapshot_sha256")
+        execution_evidence = _seal({
+            "schema": "researchos.vertical-workflow.proposal-evidence.v1",
+            "package_sha256": proposal_digest,
+            "release_id": "proposal-only",
+            "manifest_sha256": _digest(snapshot),
+            "evaluation_sha256": _digest({
+                "request_digest": request_digest,
+                "proposal_digest": proposal_digest,
+            }),
+            "outcome": "proposal_recorded_not_executed",
+            "exit_code": 0,
+        }, "evidence_sha256")
+        attestation = create_signed_reproduction_attestation(
+            environment_snapshot=snapshot,
+            execution_evidence=execution_evidence,
+            private_key=self.signing_key,
+            key_id=self.key_id,
+        )
+        verification = verify_signed_reproduction_attestation(
+            attestation=attestation,
+            environment_snapshot=snapshot,
+            execution_evidence=execution_evidence,
+            trusted_public_key=self.trusted_public_key,
+            expected_key_id=self.key_id,
+        )
+        if not verification["valid"]:
+            raise WorkflowBlocked("signed proposal attestation failed verification")
+        attestation_digest = attestation["attestation_sha256"]
+        self._record("SIGNED_EVIDENCE_VERIFIED", {
+            "request_digest": request_digest,
+            "proposal_digest": proposal_digest,
+            "attestation_digest": attestation_digest,
+            "signature_valid": True,
+            "scientific_truth_established": False,
+            "independent_reproduction_established": False,
+        })
+
+        approval_event = next(
+            (event for event in existing
+             if event["event_type"] == "HUMAN_APPROVAL_RECORDED"),
+            None,
+        )
+        if approval_event is None:
+            approval = self.human_approval({
+                "session_id": self.session_id,
+                "request_digest": request_digest,
+                "proposal_digest": proposal_digest,
+                "action": action,
+                "payload": action_payload,
+                "attestation_digest": attestation_digest,
+            })
+            if not isinstance(approval, Mapping):
+                raise WorkflowBlocked("human approval callback returned no approval record")
+            approval = json.loads(_canonical(dict(approval)))
+            if (
+                approval.get("approved") is not True
+                or approval.get("request_digest") != request_digest
+                or approval.get("proposal_digest") != proposal_digest
+                or approval.get("action") != action
+                or not isinstance(approval.get("actor"), str)
+                or not approval["actor"].strip()
+                or not isinstance(approval.get("approval_id"), str)
+                or not approval["approval_id"].strip()
+            ):
+                self._record("HUMAN_APPROVAL_DENIED", {
+                    "request_digest": request_digest,
+                    "proposal_digest": proposal_digest,
+                })
+                raise WorkflowBlocked("human approval is missing, denied, or not bound to this action")
+            self._record("HUMAN_APPROVAL_RECORDED", {
+                "request_digest": request_digest,
+                "proposal_digest": proposal_digest,
+                "approval": approval,
+                "approval_digest": _digest(approval),
+            })
+        else:
+            approval = approval_event["payload"]["approval"]
+
+        authorization = {
+            "session_id": self.session_id,
+            "request_digest": request_digest,
+            "proposal_digest": proposal_digest,
+            "action": action,
+            "approval": approval,
+            "attestation_digest": attestation_digest,
+        }
+        if self.authorize(authorization) is not True:
+            self._record("HOST_AUTHORIZATION_DENIED", {
+                "request_digest": request_digest,
+                "proposal_digest": proposal_digest,
+                "approval_digest": _digest(approval),
+            })
+            raise WorkflowBlocked("host authorization callback denied the action")
+        self._record("HOST_AUTHORIZATION_GRANTED", {
+            "request_digest": request_digest,
+            "proposal_digest": proposal_digest,
+            "approval_digest": _digest(approval),
+        })
+
+        idempotency_key = _digest({
+            "session_id": self.session_id,
+            "request_digest": request_digest,
+            "proposal_digest": proposal_digest,
+            "action": action,
+        })
+        result = self.execute_action(action, action_payload, idempotency_key)
+        if not isinstance(result, Mapping):
+            raise WorkflowBlocked("action adapter must return a mapping result")
+        result = json.loads(_canonical(dict(result)))
+        self._record("ACTION_COMPLETED", {
+            "request_digest": request_digest,
+            "proposal_digest": proposal_digest,
+            "action": action,
+            "idempotency_key": idempotency_key,
+            "action_result": result,
+            "tect_status": self.tect.claim(self.session_id)["status"],
+            "scientific_truth_established": False,
+        })
+        final_events = self.store.read_events(self.session_id)
+        return {
+            "status": "COMPLETED",
+            "session_id": self.session_id,
+            "action_result": result,
+            "event_count": len(final_events),
+            "audit_valid": self.store.verify(self.session_id)["valid"],
+            "tect_status": self.tect.claim(self.session_id)["status"],
+            "scientific_truth_established": False,
+        }
