@@ -78,21 +78,24 @@ class ResearchOSVerticalWorkflow:
             raise TypeError("adapter_capabilities must be a mapping")
         capability_snapshot = json.loads(_canonical(dict(adapter_capabilities)))
         required_capabilities = {
-            "schema": "researchos.action-adapter-capabilities.v1",
             "adapter_id": str,
             "contract_version": str,
             "atomic_idempotency": bool,
             "original_result_replay": bool,
         }
-        if any(
-            key not in capability_snapshot
-            or (expected is not str and type(capability_snapshot[key]) is not expected)
-            or (expected is str and (not isinstance(capability_snapshot[key], str) or not capability_snapshot[key].strip()))
-            for key, expected in required_capabilities.items()
+        if (
+            capability_snapshot.get("schema") != "researchos.action-adapter-capabilities.v1"
+            or any(
+                key not in capability_snapshot
+                or (expected is not str and type(capability_snapshot[key]) is not expected)
+                or (expected is str and (
+                    not isinstance(capability_snapshot[key], str)
+                    or not capability_snapshot[key].strip()
+                ))
+                for key, expected in required_capabilities.items()
+            )
         ):
             raise ValueError("adapter capability descriptor is incomplete or malformed")
-        if capability_snapshot["schema"] != "researchos.action-adapter-capabilities.v1":
-            raise ValueError("unsupported adapter capability descriptor schema")
         self.adapter_capabilities = capability_snapshot
         self.adapter_capability_digest = _digest(capability_snapshot)
         self.verify_adapter_capabilities = verify_adapter_capabilities
