@@ -3,7 +3,10 @@ from __future__ import annotations
 import pytest
 
 from imia.github_repair_workflow import (
-    CheckSnapshot, GitHubWorkflowError, PullRequestSnapshot, WorkflowPolicy,
+    CheckSnapshot,
+    GitHubWorkflowError,
+    PullRequestSnapshot,
+    WorkflowPolicy,
     run_github_repair_observation,
 )
 from imia.research_event_store import ResearchEventStore
