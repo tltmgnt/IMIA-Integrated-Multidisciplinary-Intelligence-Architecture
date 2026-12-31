@@ -148,3 +148,50 @@ def test_restart_after_uncertain_external_effect_reuses_proposal_approval_and_id
     names = [event["event_type"] for event in store.read_events("vertical-session")]
     assert names.index("ACTION_INTENT_RECORDED") < names.index("ACTION_OUTCOME_UNKNOWN")
     assert names.index("ACTION_OUTCOME_UNKNOWN") < names.index("ACTION_COMPLETED")
+
+
+def test_repeated_action_failures_have_distinct_attempts_and_stable_idempotency_key(tmp_path):
+    store = ResearchEventStore(tmp_path / "multi-retry-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    authorization_calls = []
+    workflow, request, _, agent_calls, approval_calls, _ = _workflow(
+        tmp_path, store=store, action_calls=[],
+        authorization_calls=authorization_calls, signing_key=signing_key,
+    )
+    adapter_calls = []
+
+    def flaky_adapter(action, payload, key):
+        adapter_calls.append((action, dict(payload), key))
+        if len(adapter_calls) == 1:
+            raise ValueError("first transient failure")
+        if len(adapter_calls) == 2:
+            raise TimeoutError("second transient failure")
+        return {"accepted": True, "action": action}
+
+    workflow.execute_action = flaky_adapter
+    for _ in range(2):
+        with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+            workflow.run(request)
+
+    result = workflow.run(request)
+    assert result["status"] == "COMPLETED"
+    assert result["audit_valid"] is True
+    assert len(agent_calls) == 1
+    assert len(approval_calls) == 1
+    assert len(authorization_calls) == 3
+    assert len({call[2] for call in adapter_calls}) == 1
+
+    events = store.read_events("vertical-session")
+    intents = [event for event in events if event["event_type"] == "ACTION_INTENT_RECORDED"]
+    unknown = [event for event in events if event["event_type"] == "ACTION_OUTCOME_UNKNOWN"]
+    assert [event["payload"]["attempt_number"] for event in intents] == [1, 2, 3]
+    assert [event["payload"]["attempt_number"] for event in unknown] == [1, 2]
+    assert [event["payload"]["exception_type"] for event in unknown] == [
+        "ValueError", "TimeoutError",
+    ]
+    assert len({event["payload"]["atomic_identity"] for event in intents}) == 3
+    assert len({event["payload"]["atomic_identity"] for event in unknown}) == 2
+    assert all(event["payload"]["idempotency_key"] == adapter_calls[0][2]
+               for event in intents + unknown)
+    assert [event["payload"]["attempt_number"] for event in events
+            if event["event_type"] == "ACTION_COMPLETED"] == [3]
