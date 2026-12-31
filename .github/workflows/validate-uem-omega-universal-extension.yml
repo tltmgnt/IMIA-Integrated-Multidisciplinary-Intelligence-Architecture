@@ -16,6 +16,9 @@ on:
       - "docs/UEM_OMEGA_SEMANTIC_REVIEW_V1.md"
       - ".github/workflows/validate-uem-omega-universal-extension.yml"
       - "tools/uem_omega_signed_review_auth.py"
+      - "tools/uem_omega_review_submission.py"
+      - "tests/test_uem_omega_review_submission.py"
+      - "docs/UEM_OMEGA_SIGNED_REVIEW_SUBMISSION_V1.md"
       - "tests/test_uem_omega_signed_review_auth.py"
       - "docs/UEM_OMEGA_AUTHENTICATED_REVIEWER_V1.md"
       - "research/paper1/review/trusted-reviewer-keys.json"
@@ -59,3 +62,5 @@ jobs:
         run: python -m unittest discover -s tests -p "test_uem_omega_semantic_review.py"
       - name: Run authenticated reviewer authorization tests
         run: python -m unittest discover -s tests -p "test_uem_omega_signed_review_auth.py"
+      - name: Run signed review authorization receipt tests
+        run: python -m unittest discover -s tests -p "test_uem_omega_review_submission.py"
