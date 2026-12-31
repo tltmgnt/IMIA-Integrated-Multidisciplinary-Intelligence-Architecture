@@ -15,8 +15,8 @@ from typing import Any
 from uem_omega_semantic_review import SemanticReview, verify_review_digest
 
 DOMAIN = b"IMIA-UEM-OMEGA-SEMANTIC-REVIEW-V1\0"
-HEX_64 = re.compile(r"[0-9a-f]{64}\\Z")
-HEX_128 = re.compile(r"[0-9a-f]{128}\\Z")
+HEX_64 = re.compile(r"[0-9a-f]{64}\Z")
+HEX_128 = re.compile(r"[0-9a-f]{128}\Z")
 
 
 class ReviewerAuthorizationError(ValueError):
