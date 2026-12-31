@@ -270,7 +270,10 @@ mod tests {
         o.certificate = Some(b"not-a-record".to_vec());
         assert_eq!(ids(&o), vec!["E055"]);
         let mut o = observation();
-        o.dimacs = b"p cnf 1 1\n1 0\n".to_vec();
+        // The source formula is satisfiable and has no unit propagation
+        // conflict under the candidate clause's negation. Therefore -1 is
+        // not RUP and must be rejected as an invalid derivation step.
+        o.dimacs = b"p cnf 2 1\n1 2 0\n".to_vec();
         o.expected_formula_sha256 = digest(&o.dimacs);
         o.certificate = Some(b"-1 0\n0\n".to_vec());
         assert_eq!(ids(&o), vec!["E057"]);
