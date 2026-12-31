@@ -30,10 +30,10 @@ class SemanticReviewTests(unittest.TestCase):
         self.assertTrue(verify_review_digest(r))
         self.assertEqual(r.coverage_status, "NOT_ASSESSED")
         self.assertFalse(r.canonical_catalog_mutated)
-        self.assertIsNone(r.proposed_canonical_event_id)
+        self.assertEqual(r.proposed_canonical_event_id, "E001")
 
     def test_accept_is_review_only_not_catalog_mutation(self):
-        r = self.review(decision="ACCEPT")
+        r = self.review(decision="ACCEPT", proposed_canonical_event_id="E001")
         self.assertEqual(r.mapping_status, "HUMAN_REVIEW_APPROVED_PROPOSED_MAPPING")
         self.assertIsNone(r.proposed_canonical_event_id)
         self.assertFalse(r.canonical_catalog_mutated)
