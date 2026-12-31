@@ -20,11 +20,11 @@ BASE = {
     "scope": "one declared finite instance",
 }
 CASES = [
-    ("E126", {"instance_sha256": "b" * 64, "sat_witness_artifact_id": "witness-1", "solver_identity": "solver-1"}, "SUPPORTED_BOUNDED"),
-    ("E127", {"instance_sha256": "b" * 64, "proof_certificate_artifact_id": "proof-1", "certificate_format": "DRAT", "verifier_identity": "checker-1"}, "SUPPORTED_BOUNDED"),
+    ("E126", {"instance_sha256": "b" * 64, "sat_witness_artifact_id": "witness-1", "solver_identity": "solver-1", "witness_verifier_identity": "witness-checker-1", "witness_verification_result": "PASS"}, "SUPPORTED_BOUNDED"),
+    ("E127", {"instance_sha256": "b" * 64, "proof_certificate_artifact_id": "proof-1", "certificate_format": "DRAT", "verifier_identity": "checker-1", "certificate_verification_result": "PASS"}, "SUPPORTED_BOUNDED"),
     ("E128", {"instance_sha256": "b" * 64, "solver_status": "UNSAT", "solver_identity": "solver-1"}, "UNVERIFIED"),
-    ("E129", {"benchmark_id": "bench-1", "metric_name": "runtime_ms", "baseline_value": 10.0, "observed_value": 8.0, "dataset_artifact_id": "dataset-1"}, "SUPPORTED_BOUNDED"),
-    ("E130", {"benchmark_id": "bench-1", "metric_name": "runtime_ms", "baseline_value": 8.0, "observed_value": 10.0, "dataset_artifact_id": "dataset-1"}, "SUPPORTED_BOUNDED"),
+    ("E129", {"benchmark_id": "bench-1", "metric_name": "runtime_ms", "baseline_value": 10.0, "observed_value": 8.0, "metric_direction": "lower_is_better", "dataset_artifact_id": "dataset-1"}, "SUPPORTED_BOUNDED"),
+    ("E130", {"benchmark_id": "bench-1", "metric_name": "runtime_ms", "baseline_value": 8.0, "observed_value": 10.0, "metric_direction": "lower_is_better", "dataset_artifact_id": "dataset-1"}, "SUPPORTED_BOUNDED"),
     ("E131", {"claim_reference": "claim-1", "claimed_bound": "O(n^2)", "proof_gap": "no asymptotic argument"}, "UNPROVEN"),
     ("E132", {"claim_reference": "claim-2", "claimed_bound": "2^n", "proof_gap": "missing reduction"}, "UNPROVEN"),
     ("E133", {"claim_reference": "claim-3", "counterexample_artifact_id": "counterexample-1"}, "REJECTED"),
