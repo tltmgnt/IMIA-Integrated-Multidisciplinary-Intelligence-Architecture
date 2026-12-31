@@ -13,6 +13,7 @@ on:
     branches: [main]
     paths:
       - "src/imia/ueee_operations_lifecycle_events.py"
+      - "src/imia/research_event_store.py"
       - "tests/test_ueee_operations_lifecycle_events.py"
       - "research/p-vs-np/eventuality/E145_E160_OPERATIONS_LIFECYCLE_IMPLEMENTATION.md"
       - ".github/workflows/ueee-operations-lifecycle.yml"
