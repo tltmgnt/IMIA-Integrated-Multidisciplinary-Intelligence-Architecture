@@ -12,6 +12,16 @@ on:
       - 'docs/assurance/UEM_100_DOMAIN_TAXONOMY.schema.json'
       - 'tools/validate_uem_100_domain_taxonomy.py'
       - 'tests/test_uem_100_domain_taxonomy.py'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.json'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.md'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.schema.json'
+      - 'tools/validate_uem_crosswalk.py'
+      - 'tests/test_uem_crosswalk.py'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.json'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.md'
+      - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.schema.json'
+      - 'tools/validate_uem_crosswalk.py'
+      - 'tests/test_uem_crosswalk.py'
       - '.github/workflows/uee-eventuality-matrix.yml'
   push:
     branches:
@@ -48,3 +58,7 @@ jobs:
         run: python tools/validate_uem_100_domain_taxonomy.py
       - name: Run UEM 100-domain regression tests
         run: python -m unittest discover -s tests -p 'test_uem_100_domain_taxonomy.py' -v
+      - name: Validate UEM review-gated crosswalk
+        run: python tools/validate_uem_crosswalk.py
+      - name: Run UEM crosswalk regression tests
+        run: python -m unittest discover -s tests -p 'test_uem_crosswalk.py' -v
