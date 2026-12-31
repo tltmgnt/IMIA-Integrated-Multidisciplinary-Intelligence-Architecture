@@ -1,0 +1,39 @@
+name: UEEE E145-E160 operations lifecycle
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/imia/ueee_operations_lifecycle_events.py"
+      - "tests/test_ueee_operations_lifecycle_events.py"
+      - "research/p-vs-np/eventuality/E145_E160_OPERATIONS_LIFECYCLE_IMPLEMENTATION.md"
+      - ".github/workflows/ueee-operations-lifecycle.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/imia/ueee_operations_lifecycle_events.py"
+      - "tests/test_ueee_operations_lifecycle_events.py"
+      - "research/p-vs-np/eventuality/E145_E160_OPERATIONS_LIFECYCLE_IMPLEMENTATION.md"
+      - ".github/workflows/ueee-operations-lifecycle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  operations-lifecycle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint E145-E160 adapter and tests
+        run: ruff check src/imia/ueee_operations_lifecycle_events.py tests/test_ueee_operations_lifecycle_events.py
+      - name: Test E145-E160 lifecycle contracts
+        run: python -m pytest -q tests/test_ueee_operations_lifecycle_events.py

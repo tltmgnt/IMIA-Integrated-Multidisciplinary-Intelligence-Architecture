@@ -1178,3 +1178,11 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Authority boundary:** adapters are caller-supplied and must be independently configured. This runtime does not itself provide model inference, credentials, sandbox isolation, GitHub writes, approvals, merges, or scientific truth. A review-ready dossier is only ready for independent human review, not TECT-X acceptance.
 - **Storage boundary:** single writer per journal path. Hash chaining detects edits relative to the stored chain but does not prevent full-chain rewrite, authenticate the writer, or provide trusted time. External protected anchors and backup controls remain future work.
 - **Verification:** source port prepared; exact-head Ruff, focused tests, and aggregate CI pending. No PASS or merge is claimed until current-head results are inspected.
+
+
+### E145-E160 — Operations concurrency and lifecycle event adapter (IMPLEMENTED; EXACT-HEAD VALIDATION PENDING)
+
+- **Implementation:** `src/imia/ueee_operations_lifecycle_events.py` adds a strict observation adapter for the canonical E145-E160 contracts, reusing the existing append-only `ResearchEventStore`.
+- **Coverage added in tests:** all sixteen catalog event dispositions; E145 stable-key/input idempotency; E145 conflicting input rejection with E146 handoff; E147 optimistic version conflicts; E151 quota boundary; E152 digest mismatch; E157 schema-version distinction; orphan fail-closed behavior; E159 retention non-execution; E160 incident persistence and dependent-claim blocking.
+- **Governance:** no claim-state transition, scientific-truth assertion, autonomous deletion, external-store repair, schema migration, or evidence restoration. Retention and recovery remain host-authorized operations. E156-E158 request revalidation/reassessment; they do not auto-promote or invalidate scientific claims.
+- **Validation status:** implementation and regression tests are committed to the PR branch. Exact-head Ruff, focused pytest, aggregate CI, and post-merge reproduction have not yet been observed. Event coverage remains NOT_ACCEPTED pending those gates and operational evidence.
