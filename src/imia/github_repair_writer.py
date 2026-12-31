@@ -192,8 +192,12 @@ class AuthorizedGitHubBranchWriter:
             raise GitHubWriteError("cross-repository PR heads require a separately authorized fork writer")
         if pr_head != expected_head_sha:
             raise GitHubWriteError("PR head changed; re-observe and re-authorize")
+        repository_info = self._request("GET", f"/repos/{repo}")
+        default_branch = repository_info.get("default_branch")
         if not isinstance(branch, str) or not branch or branch.lower() in _FORBIDDEN_BRANCH:
             raise GitHubWriteError("refusing to write a protected/default branch")
+        if branch == default_branch:
+            raise GitHubWriteError("refusing to write the repository default branch")
         if branch == base_branch:
             raise GitHubWriteError("PR head branch cannot equal its base branch")
 
