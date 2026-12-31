@@ -19,6 +19,7 @@ class ReviewAuthorizationReceipt:
     reviewer_key_id: str
     decision: str
     tested_commit_sha: str
+    verification_time: str
     authorization_status: str
     canonical_catalog_mutated: bool
     tect_x_decision: str
@@ -51,6 +52,7 @@ def authorize_signed_review(
         reviewer_key_id=key_id,
         decision=review.decision,
         tested_commit_sha=review.tested_commit_sha,
+        verification_time=verification_time,
         authorization_status="AUTHENTICATED_ENROLLED_KEY",
         canonical_catalog_mutated=False,
         tect_x_decision="NOT_ISSUED",
