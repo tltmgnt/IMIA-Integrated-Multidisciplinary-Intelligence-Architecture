@@ -52,9 +52,9 @@ def create_condition_evidence(
             raise ValueError(f"{field} must be a lowercase SHA-256 digest")
     _nonempty(condition, "condition")
     _nonempty(evidence_ref, "evidence_ref")
-    if phase not in {"PRECONDITION", "POSTCONDITION"}:
+    if not isinstance(phase, str) or phase not in {"PRECONDITION", "POSTCONDITION"}:
         raise ValueError("phase must be PRECONDITION or POSTCONDITION")
-    if outcome not in _OUTCOMES:
+    if not isinstance(outcome, str) or outcome not in _OUTCOMES:
         raise ValueError(f"outcome must be one of {sorted(_OUTCOMES)}")
     record = {
         "schema": EVIDENCE_SCHEMA,
@@ -101,7 +101,7 @@ def validate_condition_evidence(
         errors.append("evidence condition does not match declared condition")
     if record.get("state_digest") != expected_state_digest:
         errors.append("evidence state digest does not match required plan state")
-    if record.get("outcome") not in _OUTCOMES:
+    if not isinstance(record.get("outcome"), str) or record.get("outcome") not in _OUTCOMES:
         errors.append("evidence outcome is invalid")
     try:
         payload = {key: value for key, value in record.items() if key != "evidence_digest"}
