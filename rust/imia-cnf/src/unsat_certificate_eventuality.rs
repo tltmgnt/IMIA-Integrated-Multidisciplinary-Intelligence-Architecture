@@ -214,7 +214,10 @@ pub fn classify_unsat_certificate_eventualities(
         );
     }
     if o.independent_reproduction_failed {
-        emit("E065", "An attempted independent reproduction failed.");
+        emit(
+            "E065",
+            "An attempted independent reproduction failed.",
+        );
     }
 
     Ok(events)
@@ -278,7 +281,7 @@ mod tests {
         o.certificate = Some(b"-1 0\n0\n".to_vec());
         assert_eq!(ids(&o), vec!["E057"]);
         let mut o = observation();
-        o.certificate = Some(b"1 0\n".to_vec());
+        o.certificate = Some(b"0\n1 0\n".to_vec());
         assert_eq!(ids(&o), vec!["E058"]);
     }
 
