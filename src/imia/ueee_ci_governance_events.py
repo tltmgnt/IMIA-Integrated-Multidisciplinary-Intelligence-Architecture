@@ -172,7 +172,12 @@ def record_ci_governance_event(
             raise CIGovernanceEvidenceError("skip_permitted must be explicitly boolean")
     elif event_id == "E103":
         required = _strings(observation.get("required_checks"), "required_checks")
-        observed = _strings(observation.get("observed_checks"), "observed_checks")
+        raw_observed = observation.get("observed_checks")
+        if not isinstance(raw_observed, (list, tuple)):
+            raise CIGovernanceEvidenceError("observed_checks must be a sequence")
+        observed = (
+            _strings(raw_observed, "observed_checks") if raw_observed else []
+        )
         missing = sorted(set(required) - set(observed))
         if not missing:
             raise CIGovernanceEvidenceError("E103 requires at least one missing required check")
