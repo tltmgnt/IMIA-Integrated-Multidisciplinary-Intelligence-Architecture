@@ -1,0 +1,61 @@
+"""Validate the six-campaign cycle's durable dossier and evidence manifest."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+EXPECTED_CAMPAIGNS = {
+    "riemann-hypothesis",
+    "navier-stokes",
+    "yang-mills-mass-gap",
+    "hodge-conjecture",
+    "birch-swinnerton-dyer",
+    "p-vs-np",
+}
+
+
+def validate_campaign_run(root: str | Path) -> dict[str, object]:
+    """Fail closed on missing, duplicate, promoted, or tampered campaign evidence."""
+    directory = Path(root)
+    result_path = directory / "results.json"
+    manifest_path = directory / "manifest.json"
+    if not result_path.is_file() or not manifest_path.is_file():
+        raise ValueError("campaign aggregate result or manifest is missing")
+    report = json.loads(result_path.read_text(encoding="utf-8"))
+    campaigns = report.get("campaigns")
+    if not isinstance(campaigns, list) or len(campaigns) != len(EXPECTED_CAMPAIGNS):
+        raise ValueError("expected exactly six campaign records")
+    actual = [item.get("problem_id") for item in campaigns]
+    if set(actual) != EXPECTED_CAMPAIGNS or len(set(actual)) != len(EXPECTED_CAMPAIGNS):
+        raise ValueError("campaign identity set is incomplete, duplicated, or unexpected")
+    for campaign in campaigns:
+        problem_id = campaign["problem_id"]
+        dossier = directory / f"{problem_id}.json"
+        if not dossier.is_file():
+            raise ValueError(f"campaign dossier missing: {problem_id}")
+        if json.loads(dossier.read_text(encoding="utf-8")) != campaign:
+            raise ValueError(f"campaign dossier disagrees with aggregate: {problem_id}")
+        if campaign.get("solution_claim") is not False or campaign.get("assurance") != "BLOCKED":
+            raise ValueError(f"unsupported evidence promotion: {problem_id}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or not manifest:
+        raise ValueError("manifest must be a non-empty object")
+    for name, expected_digest in manifest.items():
+        artifact = directory / name
+        if not artifact.is_file():
+            raise ValueError(f"manifest artifact missing: {name}")
+        actual_digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+        if actual_digest != expected_digest:
+            raise ValueError(f"manifest digest mismatch: {name}")
+    actual_files = {path.name for path in directory.glob("*.json")}
+    if set(manifest) != actual_files:
+        raise ValueError("manifest does not enumerate the complete JSON dossier set")
+    return {
+        "campaign_count": len(campaigns),
+        "dossier_count": len(campaigns),
+        "manifest_artifact_count": len(manifest),
+        "assurance": report.get("assurance"),
+        "solution_claim": report.get("solution_claim"),
+        "status": "PASS",
+    }
