@@ -89,7 +89,7 @@ def create_transformation_plan(
     deps = _string_list(dependencies, "dependencies", allow_empty=True)
     if plan_id in deps:
         raise ValueError("a plan cannot depend on itself")
-    if risk_level not in _RISK_LEVELS:
+    if not isinstance(risk_level, str) or risk_level not in _RISK_LEVELS:
         raise ValueError(f"risk_level must be one of {sorted(_RISK_LEVELS)}")
 
     plan = {
@@ -159,7 +159,7 @@ def validate_transformation_plan(plan: Any) -> list[str]:
         _validate_budget(plan.get("resource_budget"))
     except ValueError as exc:
         errors.append(str(exc))
-    if plan.get("risk_level") not in _RISK_LEVELS:
+    if not isinstance(plan.get("risk_level"), str) or plan.get("risk_level") not in _RISK_LEVELS:
         errors.append("risk_level is invalid")
     if plan.get("execution") != "NOT_AUTHORIZED":
         errors.append("execution must remain NOT_AUTHORIZED")
