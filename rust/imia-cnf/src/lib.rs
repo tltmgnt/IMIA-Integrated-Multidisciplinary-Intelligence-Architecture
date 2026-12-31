@@ -24,6 +24,7 @@ pub mod solver_output;
 pub mod solver_eventuality;
 pub mod sat_witness_eventuality;
 pub mod unsat_certificate_eventuality;
+pub mod formal_integration_eventuality;
 
 /// A CNF literal. `positive = true` denotes x_i; false denotes ¬x_i.
 #[derive(Clone, Debug, PartialEq, Eq)]
