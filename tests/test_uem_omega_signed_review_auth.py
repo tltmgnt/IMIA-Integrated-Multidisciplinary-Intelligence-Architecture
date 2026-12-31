@@ -49,13 +49,17 @@ class SignedReviewerAuthorizationTests(unittest.TestCase):
         self.temp.cleanup()
 
     def write_registry(self, keys):
+        for entry in keys:
+            entry.setdefault("valid_from", "2026-01-01T00:00:00Z")
+            entry.setdefault("valid_until", "2027-01-01T00:00:00Z")
         self.registry.write_text(json.dumps({
             "schema": "imia.trusted_reviewer_keys.v1", "keys": keys,
         }), encoding="utf-8")
 
     def verify(self, **overrides):
         args = dict(review=self.review, key_id=self.key_id,
-                    signature_hex=self.signature, registry_path=self.registry)
+                    signature_hex=self.signature, registry_path=self.registry,
+                    verification_time="2026-12-31T13:00:00Z")
         args.update(overrides)
         return verify_signed_review(**args)
 
@@ -98,6 +102,39 @@ class SignedReviewerAuthorizationTests(unittest.TestCase):
         self.write_registry([{
             "key_id": self.key_id, "reviewer_full_name": "Verified Test Reviewer",
             "public_key_hex": "11" * 32, "status": "ACTIVE",
+        }])
+        with self.assertRaises(ReviewerAuthorizationError): self.verify()
+
+    def test_key_not_yet_valid_rejected(self):
+        self.write_registry([{
+            "key_id": self.key_id, "reviewer_full_name": "Verified Test Reviewer",
+            "public_key_hex": self.public.hex(), "status": "ACTIVE",
+            "valid_from": "2027-01-01T00:00:00Z", "valid_until": "2028-01-01T00:00:00Z",
+        }])
+        with self.assertRaises(ReviewerAuthorizationError): self.verify()
+
+    def test_expired_key_rejected(self):
+        self.write_registry([{
+            "key_id": self.key_id, "reviewer_full_name": "Verified Test Reviewer",
+            "public_key_hex": self.public.hex(), "status": "ACTIVE",
+            "valid_from": "2025-01-01T00:00:00Z", "valid_until": "2026-01-01T00:00:00Z",
+        }])
+        with self.assertRaises(ReviewerAuthorizationError): self.verify()
+
+    def test_revocation_effective_at_and_after_timestamp(self):
+        self.write_registry([{
+            "key_id": self.key_id, "reviewer_full_name": "Verified Test Reviewer",
+            "public_key_hex": self.public.hex(), "status": "ACTIVE",
+            "valid_from": "2026-01-01T00:00:00Z", "valid_until": "2027-01-01T00:00:00Z",
+            "revoked_at": "2026-12-31T13:00:00Z",
+        }])
+        with self.assertRaises(ReviewerAuthorizationError): self.verify()
+
+    def test_malformed_validity_metadata_fails_closed(self):
+        self.write_registry([{
+            "key_id": self.key_id, "reviewer_full_name": "Verified Test Reviewer",
+            "public_key_hex": self.public.hex(), "status": "ACTIVE",
+            "valid_from": "not-a-time", "valid_until": "2027-01-01T00:00:00Z",
         }])
         with self.assertRaises(ReviewerAuthorizationError): self.verify()
 
