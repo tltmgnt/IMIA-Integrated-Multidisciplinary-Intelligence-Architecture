@@ -121,7 +121,8 @@ def validate_observation(item: PRObservation, repository: str, number: int) -> N
         raise CampaignPolicyError("observation target identity mismatch")
     if item.state not in {"open", "closed"}:
         raise CampaignPolicyError("unknown pull request state")
-    if (not isinstance(item.head_sha, str) or not _SHA.fullmatch(item.head_sha)\n            or not isinstance(item.base_sha, str) or not _SHA.fullmatch(item.base_sha)):
+    if (not isinstance(item.head_sha, str) or not _SHA.fullmatch(item.head_sha)
+            or not isinstance(item.base_sha, str) or not _SHA.fullmatch(item.base_sha)):
         raise CampaignPolicyError("PR head/base SHA is malformed")
     if item.merged_at is not None and (item.state != "closed" or item.merge_sha is None):
         raise CampaignPolicyError("merged PR metadata is inconsistent")
@@ -129,7 +130,8 @@ def validate_observation(item: PRObservation, repository: str, number: int) -> N
         raise CampaignPolicyError("merge commit SHA is malformed")
     seen: set[tuple[str, str, str | None, str | None]] = set()
     for check in item.checks:
-        if (not isinstance(check.name, str) or not check.name\n                or not isinstance(check.head_sha, str) or not _SHA.fullmatch(check.head_sha)):
+        if (not isinstance(check.name, str) or not check.name
+                or not isinstance(check.head_sha, str) or not _SHA.fullmatch(check.head_sha)):
             raise CampaignPolicyError("check name or head SHA is invalid")
         key = (check.name, check.head_sha, check.run_id, check.job_id)
         if key in seen:
