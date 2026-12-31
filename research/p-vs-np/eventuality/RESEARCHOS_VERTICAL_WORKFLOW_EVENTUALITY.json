@@ -246,6 +246,35 @@
         "recovery": "NOT_IMPLEMENTED",
         "governance": "NOT_IMPLEMENTED"
       }
+    },
+    {
+      "event_id": "RVO-010",
+      "trigger": "A session created by the pre-attempt-number workflow version is resumed after deployment of the retry ledger.",
+      "preconditions": [
+        "The append-only history uses the exact legacy per-event atomic identities and includes the stable idempotency key."
+      ],
+      "expected_behavior": "Interpret a single legacy intent/outcome pair as attempt 1 without rewriting historical records.",
+      "required_response": "Validate the exact legacy identity form and key agreement; reject malformed or ambiguous legacy histories.",
+      "state_transition": "LEGACY_ACTION_INTENT_RECORDED -> LEGACY_ACTION_OUTCOME_UNKNOWN (optional) -> ACTION_INTENT_RECORDED(2)",
+      "evidence_requirements": [
+        "Legacy intent/outcome event payloads and atomic identities",
+        "Stable idempotency key",
+        "Verified ResearchEventStore chain and exact current commit SHA"
+      ],
+      "failure_response": "Block recovery if the legacy identity, key, or one-attempt constraint is not satisfied.",
+      "recovery_path": "Preserve the legacy records and append a new numbered attempt only after successful validation and fresh host authorization.",
+      "terminal_disposition": "RESUMED_AS_ATTEMPT_2 or BLOCKED",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_legacy_intent_and_uncertain_outcome_resume_as_next_attempt",
+      "governance_requirement": "No legacy record is rewritten; adapter idempotency remains mandatory and human/host gates still apply.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
     }
   ]
 }
