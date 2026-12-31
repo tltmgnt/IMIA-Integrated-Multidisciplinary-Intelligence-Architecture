@@ -220,6 +220,48 @@ def decide_pr(target: PRTarget, item: PRObservation) -> CampaignDecision:
                             tuple(reasons + ["CI_AND_REVIEW_PASS"]),
                             ("Human-authorized merge only; re-fetch and compare head immediately before merge.",), ())
 
+@dataclass(frozen=True)
+class FailureDiagnosis:
+    failure_class: str
+    decision: str
+    matched_rule: str
+    root_cause: str | None
+    next_action: str
+
+
+_FAILURE_RULES = (
+    ("TIMEOUT", re.compile(r"timed out|timeout|deadline exceeded", re.IGNORECASE),
+     "Execution exceeded a declared time bound.", "Inspect timeout budget and the last completed step; retry only if transient."),
+    ("RESOURCE_EXHAUSTION", re.compile(r"out of memory|oom-kill|killed process|resource temporarily unavailable", re.IGNORECASE),
+     "The runner reports resource exhaustion.", "Inspect memory/CPU/process limits and runner telemetry before changing source."),
+    ("LINT", re.compile(r"ruff check|flake8|pylint|Found [0-9]+ errors|F[0-9]{3}|E[0-9]{3}", re.IGNORECASE),
+     "A static-analysis command reported a violation.", "Use the exact diagnostic and file/line to prepare a minimal lint repair."),
+    ("DEPENDENCY", re.compile(r"ModuleNotFoundError|ImportError|No matching distribution found|Could not find a version that satisfies", re.IGNORECASE),
+     "Python import or dependency resolution failed.", "Check declared dependencies, supported versions, and install logs."),
+    ("SYNTAX", re.compile(r"SyntaxError|IndentationError|invalid syntax", re.IGNORECASE),
+     "The interpreter rejected source syntax or indentation.", "Inspect the first traceback location and surrounding diff."),
+    ("TEST_ASSERTION", re.compile(r"AssertionError|FAILED .*::|assert .* failed", re.IGNORECASE),
+     "A test assertion failed.", "Reproduce the smallest failing test and compare expected contract with implementation."),
+    ("PERMISSION", re.compile(r"Permission denied|EACCES|403 Forbidden|Resource not accessible by integration", re.IGNORECASE),
+     "The runner or token lacks required access.", "Inspect least-privilege workflow permissions and repository policy; do not broaden access blindly."),
+    ("EXTERNAL_INFRASTRUCTURE", re.compile(r"Temporary failure in name resolution|Connection reset|502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout|Could not resolve host", re.IGNORECASE),
+     "An external service or network dependency failed.", "Inspect provider/runner status; retry only after classifying the event as transient."),
+)
+
+
+def diagnose_failure(log_text: str) -> FailureDiagnosis:
+    """Classify a supplied log by first matching deterministic signature; unknowns escalate."""
+    if not isinstance(log_text, str) or not log_text.strip():
+        return FailureDiagnosis("MISSING_LOG", "BLOCK", "EMPTY_LOG", None,
+                                "Fetch the complete failed-job log before diagnosing.")
+    for failure_class, pattern, root_cause, next_action in _FAILURE_RULES:
+        match = pattern.search(log_text)
+        if match:
+            return FailureDiagnosis(failure_class, "DIAGNOSE", match.group(0),
+                                    root_cause, next_action)
+    return FailureDiagnosis("UNKNOWN", "ESCALATE", "NO_KNOWN_SIGNATURE", None,
+                            "Preserve the log and request human root-cause review; do not guess.")
+
 
 class PRRepairCampaignAgent:
     """Read-only campaign agent with deterministic decisions and hash-bound report."""
