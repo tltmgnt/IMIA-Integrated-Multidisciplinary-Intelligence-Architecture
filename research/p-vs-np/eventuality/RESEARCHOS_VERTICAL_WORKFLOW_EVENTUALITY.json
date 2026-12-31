@@ -208,16 +208,16 @@
       "failure_response": "No automatic retry where duplicate side effects are possible.",
       "recovery_path": "Human reconciliation or approved adapter with atomic deduplication.",
       "terminal_disposition": "BLOCKED / MANUAL_RECONCILIATION_REQUIRED.",
-      "test_reference": "tests/test_researchos_vertical_workflow.py",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_adapter_capability_rejection_blocks_before_external_side_effect",
       "governance_requirement": "Explicit human/host authorization required.",
       "classification_status": "UNCLASSIFIED",
       "coverage": {
-        "detection": "NOT_IMPLEMENTED",
+        "detection": "NOT_TESTED",
         "classification": "NOT_IMPLEMENTED",
-        "handling": "NOT_IMPLEMENTED",
-        "evidence": "NOT_IMPLEMENTED",
-        "recovery": "NOT_IMPLEMENTED",
-        "governance": "NOT_IMPLEMENTED"
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
       }
     },
     {
@@ -235,16 +235,16 @@
       "failure_response": "If recording fails, surface evidence-loss failure and block.",
       "recovery_path": "Add reviewed catalog mapping and regression test as a superseding record.",
       "terminal_disposition": "BLOCKED until reviewed.",
-      "test_reference": "tests/test_researchos_vertical_workflow.py",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_unclassified_runtime_event_is_durable_and_blocks_dependent_execution",
       "governance_requirement": "Canonical E001-E160 mapping remains under taxonomy authority.",
       "classification_status": "UNCLASSIFIED",
       "coverage": {
-        "detection": "NOT_IMPLEMENTED",
+        "detection": "NOT_TESTED",
         "classification": "NOT_IMPLEMENTED",
-        "handling": "NOT_IMPLEMENTED",
-        "evidence": "NOT_IMPLEMENTED",
-        "recovery": "NOT_IMPLEMENTED",
-        "governance": "NOT_IMPLEMENTED"
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
       }
     },
     {
@@ -266,6 +266,64 @@
       "terminal_disposition": "RESUMED_AS_ATTEMPT_2 or BLOCKED",
       "test_reference": "tests/test_researchos_vertical_workflow.py::test_legacy_intent_and_uncertain_outcome_resume_as_next_attempt",
       "governance_requirement": "No legacy record is rewritten; adapter idempotency remains mandatory and human/host gates still apply.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
+    },
+    {
+      "event_id": "RVO-011",
+      "trigger": "The adapter capability descriptor changes across restart or its host verifier rejects the declared contract.",
+      "preconditions": [
+        "A session has a durable adapter capability verification or a capability policy check is attempted."
+      ],
+      "expected_behavior": "Reject capability drift or failed host attestation before writing a new action intent or invoking the adapter.",
+      "required_response": "Append a rejection receipt where possible and require manual reconciliation.",
+      "state_transition": "CAPABILITY_VERIFIED -> CAPABILITY_DRIFT_BLOCKED.",
+      "evidence_requirements": [
+        "Canonical capability descriptor digest",
+        "Host verifier outcome and exception class where applicable",
+        "Exact session/request/proposal digests"
+      ],
+      "failure_response": "No adapter invocation; preserve existing action intent/outcome history.",
+      "recovery_path": "Use an approved stable adapter contract and human-governed reconciliation of any uncertain external effect.",
+      "terminal_disposition": "BLOCKED / MANUAL_RECONCILIATION_REQUIRED.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_adapter_capability_descriptor_cannot_change_during_recovery",
+      "governance_requirement": "Capability attestation must be supplied by host-controlled policy; descriptor claims alone are not trusted.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
+    },
+    {
+      "event_id": "RVO-012",
+      "trigger": "The append-only store fails while an unclassified runtime event is being recorded.",
+      "preconditions": [
+        "An unknown runtime event has been observed and its evidence must be persisted."
+      ],
+      "expected_behavior": "Surface evidence loss explicitly and block dependent execution; never silently drop the event.",
+      "required_response": "Raise a fail-closed workflow block and preserve the storage failure as an external diagnostic.",
+      "state_transition": "UNCLASSIFIED_OBSERVED -> EVIDENCE_RECORDING_FAILED -> BLOCKED.",
+      "evidence_requirements": [
+        "Raw event and diagnostic held by caller",
+        "Storage exception class and message",
+        "Session identity and current commit"
+      ],
+      "failure_response": "No dependent action execution; retry recording only after storage recovery and operator review.",
+      "recovery_path": "Restore durable storage service, re-submit the same observation under governed controls, and verify the append-only chain.",
+      "terminal_disposition": "BLOCKED / EVIDENCE_LOSS.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_unclassified_event_recording_failure_surfaces_evidence_loss_and_blocks",
+      "governance_requirement": "Never promote unrecorded runtime observations to accepted evidence.",
       "classification_status": "UNCLASSIFIED",
       "coverage": {
         "detection": "NOT_TESTED",

@@ -88,3 +88,25 @@ Obtain an actionable run for the exact current PR head, inspect the ALR focused 
 - **Regression tests:** legacy intent/outcome pair resumes as attempt 2; lone legacy intent also resumes as attempt 2.
 - **Catalog:** added RVO-010 for legacy attempt-history migration. The local overlay now contains ten event classes. RVO-001–RVO-007 and RVO-010 remain NOT_TESTED pending exact-head CI; classification remains NOT_IMPLEMENTED. RVO-008 and RVO-009 remain NOT_IMPLEMENTED.
 - **Validation:** exact head after this source change was `dc0d648ca4968f33aca9a0b5e30c34fe930c310c`; 14 PR checks were queued when inspected. No result is promoted from an earlier head.
+
+
+## PR increment — Host-enforced adapter capabilities and unclassified runtime events
+
+- **Branch:** `researchos/adapter-capability-unclassified-event-recorder`; based on main commit `43d10821a168777ab81eaa8184c4b93e04a45140`.
+- **Prior accepted increment:** PR #1227 merged after all 14 exact-head workflows completed successfully at `96111761b1494b4c84e84e23bf976269101bb1b7`.
+- **New implementation:** require a versioned adapter capability descriptor and a host-controlled verifier returning exactly `True`; require atomic idempotency and original-result replay; revalidate on every attempt/restart; fail closed on verifier exceptions, rejection, missing capability, or descriptor drift before adapter invocation.
+- **New runtime recorder:** append raw unclassified event evidence with source, diagnostic, exact commit SHA, optional artifact digest, prior/proposed state, and explicitly untrusted host observation time. Any session with such an observation is blocked from dependent execution. Storage failure surfaces an evidence-loss block.
+- **Ω∞ overlay:** expand local RVO catalog to RVO-001–RVO-012. RVO-008/009 now have executable focused test references; RVO-011 covers adapter capability drift/attestation rejection; RVO-012 covers failure to durably record unknown events. All classifications remain UNCLASSIFIED and no coverage is promoted to PASS before exact-head CI.
+- **Security limitation:** a host verifier is an authorization gate, not proof of adapter behavior. Adapter conformance requires separate contract testing and operational audit. A plain capability declaration is not accepted as authority.
+- **Validation:** implementation and regression tests committed to the feature branch; exact-head workflow results pending. Independent reproduction and formal refinement proof not performed. No theorem or scientific-truth claim is made.
+
+
+### PR #1229 addendum — exact-head failures retained and repairs (VALIDATION PENDING)
+
+- **Initial exact PR head:** `6e923433a013273042dfd457f7a3974f02358e9d`.
+- **Full-suite run:** run `53020125069`, job `164170996822`; Ruff passed. Pytest reported 3,271 passed, 43 skipped, 22 failed. All 22 failures shared one root cause: the literal capability schema identifier was mistakenly treated as a Python type in descriptor validation. Corrected by validating the schema value separately from the required field types in commit `46fa352a9675166610a42dac06f6763d021849ad`.
+- **Next exact-head M51 run:** run `53020322337`, job `164171652913`; focused M51 tests passed (11); full suite had one failure in `test_adapter_capability_descriptor_cannot_change_during_recovery`. The test constructed the restarted workflow with a new signing key, causing an existing append-only SIGNED_EVIDENCE_VERIFIED identity conflict before the intended capability-drift gate. The test now reuses the original signing key so the restart fixture isolates adapter descriptor drift.
+- **Eventuality validation run:** run `53020322221`, job `164171652849`; all Python schema/catalog/reconciliation checks passed, but actionlint rejected `.github/workflows/researchos-vertical-workflow.yml` because a literal backslash-n was inserted into the paths list. Repaired to an actual YAML line break in commit `081609b931e0281e388e6ee69efe868f411677ae`.
+- **Latest source head at this addendum:** `081609b931e0281e388e6ee69efe868f411677ae`; a fresh 24-check set was queued/in progress at inspection. The current set supersedes neither prior failures nor incomplete checks; no current-head result is promoted to PASS here.
+- **Coverage correction:** RVO-008 and RVO-009 have executable test references, but their taxonomy-classification dimensions remain NOT_IMPLEMENTED. The other dimensions remain NOT_TESTED until exact-head evidence is reviewed. RVO-011/RVO-012 also remain UNCLASSIFIED; no local class is assigned to canonical E001–E160.
+- **Disposition:** PR #1229 remains open and unmerged. Next action is to inspect all 24 checks on the latest head, including the dedicated vertical-workflow acceptance and actionlint/catalog workflow, and repair any demonstrated failures before considering merge. Independent reproduction and formal refinement proof remain NOT PERFORMED.
