@@ -1,5 +1,3 @@
-import copy
-
 import pytest
 
 from imia.tga_dependency_graph import assess_transformation_dependencies
@@ -109,3 +107,26 @@ def test_graph_result_never_promotes_plan_authority():
     assert result["execution"] == "NOT_AUTHORIZED"
     assert result["authorization"] == "NOT_REQUESTED"
     assert result["gap_closure"] == "NOT_AUTHORIZED"
+
+
+def test_deep_dependency_chain_does_not_hit_recursion_limit():
+    count = 1100
+    graph = [plan(f"node-{index:04d}", [f"node-{index - 1:04d}"])
+             for index in range(1, count)]
+    graph.append(plan("node-0000"))
+    result = assess_transformation_dependencies(graph)
+    assert result["status"] == "VALID"
+    assert len(result["topological_order"]) == count
+    assert result["topological_order"][0] == "node-0000"
+    assert result["topological_order"][-1] == f"node-{count - 1:04d}"
+
+
+def test_deep_blocked_chain_propagates_without_repeated_full_graph_scans():
+    count = 1100
+    graph = [plan(f"node-{index:04d}", [f"node-{index - 1:04d}"])
+             for index in range(1, count)]
+    graph.append(plan("node-0000", ["missing-root"]))
+    result = assess_transformation_dependencies(graph)
+    assert result["status"] == "BLOCKED"
+    assert len(result["plan_results"]) == count
+    assert all(row["status"] == "BLOCKED" for row in result["plan_results"])
