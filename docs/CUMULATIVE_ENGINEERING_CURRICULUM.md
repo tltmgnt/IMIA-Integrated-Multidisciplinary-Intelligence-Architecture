@@ -1156,3 +1156,14 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Assurance boundary:** SQLite is durable local state, not rollback-resistant storage. The external pin must be retained and advanced by a separately protected host mechanism. Root-owner identity, trusted time, KMS/TPM custody, distributed consensus, and scientific truth are not established.
 - **Verification status:** CI initially exposed and drove two repairs; later exact-head focused CI is queued. No tests are marked PASS and PR is not merged until final exact-head results and logs are reviewed.
 - **Next:** inspect latest focused CI logs; fix any newly exposed root cause; run all required checks; independently review the policy-state code and external-pin update protocol.
+
+
+### E12 — Read-only exact-head PR repair evidence intake (IMPLEMENTED; VALIDATION PENDING)
+
+- **Work item:** successor integration of the PR #1188 evidence collector on current mainline.
+- **Implementation:** `scripts/collect_pr_repair_evidence.py`, `.github/workflows/pr-repair-evidence-agent.yml`, and focused regression tests. The curriculum intake workflow now tracks the new workflow.
+- **Security correction during port:** restricted API calls to relative paths on the configured GitHub API origin. This prevents an absolute URL in API response data from receiving the collector's bearer token. A regression test asserts that an attacker-controlled absolute URL is rejected before any network call.
+- **Evidence semantics:** exact-head check/workflow/job/step collection; stale-run, pending, successful-scope-limited, failed-job, and missing-job states remain distinct. The collector is read-only and cannot patch, approve, or merge.
+- **Preserved boundary:** workflow success is not independent review or scientific acceptance. Missing job evidence is NOT_ESTABLISHED, not a diagnosed test failure.
+- **Source lineage:** the original PR #1188 branch remains unchanged; this integration branch is based on current main after PR #1199 merge. Historical PR #1188 documentation is not copied wholesale because it contains stale status claims about other PRs.
+- **Status:** source port and focused security regression implemented; exact-head CI, full suite, and review pending.

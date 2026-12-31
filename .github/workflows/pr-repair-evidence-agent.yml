@@ -1,0 +1,57 @@
+name: PR Repair Evidence Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Pull request number to inspect
+        required: true
+        type: number
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/collect_pr_repair_evidence.py"
+      - "tests/test_pr_repair_evidence.py"
+      - ".github/workflows/pr-repair-evidence-agent.yml"
+      - "docs/AGENTIC_ENGINEERING_PROCESS.md"
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+
+jobs:
+  test-collector:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test read-only evidence collector
+        run: python -m unittest discover -s tests -p 'test_pr_repair_evidence.py'
+
+  collect:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Collect exact-HEAD PR and workflow evidence
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pull_request }}
+        run: |
+          python scripts/collect_pr_repair_evidence.py \
+            --repo "${{ github.repository }}" \
+            --pr "$PR_NUMBER" \
+            --output pr-repair-evidence/manifest.json
+      - name: Upload evidence packet
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-repair-evidence-${{ inputs.pull_request }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: pr-repair-evidence/manifest.json
+          if-no-files-found: error
+          retention-days: 30

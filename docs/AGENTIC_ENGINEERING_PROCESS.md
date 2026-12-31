@@ -169,3 +169,12 @@ A PASS record is metadata about a result. The controller does not fetch or indep
 ### Current implementation boundary
 
 The current foundation provides repository audit, canonical catalog audit, local task journaling, commit-bound evidence metadata, a transition graph, and an external reasoning adapter. It does not yet perform autonomous source edits, spawn independently isolated model agents, run sandboxed commands with resource limits, directly write to ResearchEventStore/CampaignEvidenceRegistry, or independently verify GitHub workflow/job diagnostics. These remain explicit follow-on gates.
+
+
+## PR repair evidence intake — read-only boundary
+
+The repository includes `scripts/collect_pr_repair_evidence.py` and the manually dispatched `PR Repair Evidence Agent` workflow. The collector binds check runs, workflow runs, jobs, and steps to the PR's exact current head SHA. It distinguishes pending, stale, successful-but-scope-limited, failed-with-job-evidence, and failed-without-job-evidence states. Missing job evidence is not a diagnosed code failure.
+
+The collector is read-only. It cannot generate patches, authorize writes, approve, merge, or establish scientific truth. API requests are constrained to relative paths on the configured GitHub API origin so bearer credentials are not forwarded to URLs supplied by API response data. The workflow grants read-only repository, pull-request, checks, and Actions permissions and uploads a per-run evidence packet.
+
+Operating sequence: inspect the exact PR head; collect the evidence packet; diagnose only actionable job/step failures; compare competing hypotheses; propose a minimal patch and regression; obtain human authorization before write-capable changes; rerun focused and relevant aggregate checks on the new exact head; independently review the resulting dossier. Keep missing or stale evidence INCONCLUSIVE/BLOCKED.
