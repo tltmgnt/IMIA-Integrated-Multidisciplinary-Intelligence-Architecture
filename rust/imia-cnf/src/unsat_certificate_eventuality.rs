@@ -4,7 +4,8 @@
 //! A successful local checker result is not independent reproduction or a
 //! general proof of solver correctness.
 
-use crate::drat::{verify_drat_adjudicated, ProofOutcome};
+use crate::drat::verify_drat_adjudicated;
+use crate::drat_adjudication::ProofOutcome;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 
@@ -116,7 +117,10 @@ pub fn classify_unsat_certificate_eventualities(
     if match o.certificate.as_ref() { None => true, Some(bytes) => bytes.is_empty() } {
         emit("E054", "UNSAT certificate bytes are absent or empty.");
     } else if o.unsupported_certificate_format {
-        emit("E062", "Certificate format is explicitly identified as unsupported by this checker.");
+        emit(
+            "E062",
+            "Certificate format is explicitly identified as unsupported by this checker.",
+        );
     } else if formula_hash != o.expected_formula_sha256 {
         emit("E059", "Exact DIMACS bytes do not match the expected formula digest.");
     } else {
@@ -130,7 +134,10 @@ pub fn classify_unsat_certificate_eventualities(
                     emit("E058", "Certificate did not establish a complete adjudicated refutation.");
                 }
                 ProofOutcome::InvalidSyntax => {
-                    emit("E055", "Certificate failed the bounded text-DRAT syntax grammar.");
+                    emit(
+                        "E055",
+                        "Certificate failed the bounded text-DRAT syntax grammar.",
+                    );
                 }
                 ProofOutcome::InvalidDerivation => {
                     emit("E057", "Certificate contains an invalid DRAT derivation step.");
@@ -167,7 +174,10 @@ pub fn classify_unsat_certificate_eventualities(
         emit("E064", "Upstream provenance validation explicitly reported missing provenance.");
     }
     if o.independent_reproduction_failed {
-        emit("E065", "An attempted independent reproduction failed.");
+        emit(
+            "E065",
+            "An attempted independent reproduction failed.",
+        );
     }
 
     Ok(events)
