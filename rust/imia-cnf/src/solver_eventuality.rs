@@ -167,13 +167,13 @@ pub fn classify_solver_eventualities(
                 "Solver execution exceeded its declared wall-time limit.",
             );
         }
-        SolverRunDisposition::MalformedOutput(_) => {
-            if !observation.stdout.is_empty() || !observation.stderr.is_empty() {
-                emit(
-                    "E033",
-                    "Solver output could not be parsed under the strict status-record contract.",
-                );
-            }
+        SolverRunDisposition::MalformedOutput(_)
+            if !observation.stdout.is_empty() || !observation.stderr.is_empty() =>
+        {
+            emit(
+                "E033",
+                "Solver output could not be parsed under the strict status-record contract.",
+            );
         }
         _ => {}
     }
