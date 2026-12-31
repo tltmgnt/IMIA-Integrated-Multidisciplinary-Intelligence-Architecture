@@ -134,7 +134,10 @@ def record_operations_lifecycle_event(
     observation_id = _required(observation.get("observation_id"), "observation_id")
     scope = _required(observation.get("scope"), "scope")
 
-    details: dict[str, Any] = {}
+    details: dict[str, Any] = {
+        "diagnostic": diagnostic,
+        "raw_evidence_artifact_id": raw_artifact,
+    }
     for field in required_fields:
         value = observation.get(field)
         if field in _NUMERIC_FIELDS:
@@ -151,7 +154,7 @@ def record_operations_lifecycle_event(
                 not isinstance(item, str) or not item.strip() for item in value
             ):
                 raise OperationsLifecycleEvidenceError(f"{field} must be a list of non-empty strings")
-            details[field] = sorted(set(item.strip() for item in value))
+            details[field] = sorted({item.strip() for item in value})
         else:
             details[field] = _required(value, field)
 
