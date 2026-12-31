@@ -20,6 +20,7 @@ pub mod e25_status;
 pub mod eventuality;
 pub mod eventuality_journal;
 pub mod experiment;
+pub mod formal_integration_eventuality;
 pub mod sat_witness_eventuality;
 pub mod solver_eventuality;
 pub mod solver_output;
