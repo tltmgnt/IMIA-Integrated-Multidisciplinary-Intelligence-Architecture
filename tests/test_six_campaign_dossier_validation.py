@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,6 +29,20 @@ class SixCampaignDossierValidationTests(unittest.TestCase):
         self.assertEqual(result["dossier_count"], 6)
         self.assertIs(result["solution_claim"], False)
         self.assertEqual(result["assurance"], "BLOCKED")
+
+    def test_output_parent_resolves_single_immutable_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self._run(tmp)
+            result = validate_campaign_run(tmp)
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["campaign_count"], 6)
+
+    def test_output_parent_rejects_ambiguous_multiple_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._run(tmp)
+            shutil.copytree(root, Path(tmp) / "second-run")
+            with self.assertRaisesRegex(ValueError, "exactly one campaign run"):
+                validate_campaign_run(tmp)
 
     def test_missing_campaign_dossier_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
