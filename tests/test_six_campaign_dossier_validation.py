@@ -1,6 +1,7 @@
 """Adversarial regression tests for six-campaign dossier validation."""
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,11 +16,17 @@ class SixCampaignDossierValidationTests(unittest.TestCase):
 
     def test_valid_six_campaign_run_and_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = validate_campaign_run(self._run(tmp))
+            root = self._run(tmp)
+            result = validate_campaign_run(root)
+            manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+            self.assertNotIn("manifest.json", manifest)
+            self.assertEqual(set(manifest), {
+                path.name for path in root.glob("*.json") if path.name != "manifest.json"
+            })
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(result["campaign_count"], 6)
         self.assertEqual(result["dossier_count"], 6)
-        self.assertEqual(result["solution_claim"], False)
+        self.assertIs(result["solution_claim"], False)
         self.assertEqual(result["assurance"], "BLOCKED")
 
     def test_missing_campaign_dossier_is_rejected(self):
@@ -32,7 +39,6 @@ class SixCampaignDossierValidationTests(unittest.TestCase):
     def test_tampered_dossier_is_rejected_by_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self._run(tmp)
-            import json
             path = root / "manifest.json"
             manifest = json.loads(path.read_text(encoding="utf-8"))
             manifest["navier-stokes.json"] = "0" * 64
@@ -40,10 +46,29 @@ class SixCampaignDossierValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "digest mismatch"):
                 validate_campaign_run(root)
 
+    def test_manifest_self_reference_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._run(tmp)
+            path = root / "manifest.json"
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            manifest["manifest.json"] = "0" * 64
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid artifact name"):
+                validate_campaign_run(root)
+
+    def test_manifest_path_traversal_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._run(tmp)
+            path = root / "manifest.json"
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            manifest["../outside.json"] = "0" * 64
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid artifact name"):
+                validate_campaign_run(root)
+
     def test_unsupported_claim_promotion_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self._run(tmp)
-            import json
             result_path = root / "results.json"
             report = json.loads(result_path.read_text(encoding="utf-8"))
             report["campaigns"][0]["solution_claim"] = True
