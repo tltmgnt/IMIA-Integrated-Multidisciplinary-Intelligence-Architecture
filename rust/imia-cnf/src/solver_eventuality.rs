@@ -76,7 +76,10 @@ fn validate_observation(observation: &SolverExecutionObservation) -> Result<(), 
         let digest = reference
             .strip_prefix("artifact:sha256:")
             .or_else(|| reference.strip_prefix("sha256:"));
-        if !digest.is_some_and(|value| valid_hex(value, 64) && value.bytes().all(|b| !b.is_ascii_uppercase())) {
+        let Some(digest) = digest else {
+            return Err("evidence references must be lowercase content-addressed SHA-256 artifacts".into());
+        };
+        if !valid_hex(digest, 64) || digest.bytes().any(|byte| byte.is_ascii_uppercase()) {
             return Err("evidence references must be lowercase content-addressed SHA-256 artifacts".into());
         }
         if !unique.insert(reference) {
@@ -124,12 +127,11 @@ pub fn classify_solver_eventualities(
         &observation.stdout,
     );
 
-    if matches!(
-        observation.termination,
-        ProcessTermination::Signaled { .. }
-            | ProcessTermination::Unknown
-            | ProcessTermination::Exited { code: code } if code != 0
-    ) {
+    let abnormal_termination = match observation.termination {
+        ProcessTermination::Signaled { .. } | ProcessTermination::Unknown => true,
+        ProcessTermination::Exited { code } => code != 0,
+    };
+    if abnormal_termination {
         emit("E023", "Solver process terminated abnormally; retain exit/signal and raw output evidence.");
     }
 
