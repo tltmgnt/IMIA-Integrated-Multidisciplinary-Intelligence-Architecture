@@ -14,6 +14,7 @@ from typing import Any
 
 from imia.research_event_store import (
     ZERO_DIGEST,
+    ResearchEventIdentityConflictError,
     ResearchEventIntegrityError,
     ResearchEventStore,
     canonical_json,
@@ -76,31 +77,51 @@ def _timestamp(value: Any) -> str:
 def _append(
     store: ResearchEventStore, session_id: str, payload: dict[str, Any],
 ) -> dict[str, Any]:
-    history = store.read_events(session_id)
-    fingerprint = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
-    stable_payload = {**payload, "record_fingerprint": fingerprint}
-    matches = [
-        event for event in history
-        if event.get("event_type") == "UEEE_" + payload["event_id"]
-        and event.get("payload", {}).get("observation_id") == payload["observation_id"]
-    ]
-    if len(matches) > 1:
-        raise ResearchEventIntegrityError("duplicate observation identifiers in event history")
-    if matches:
-        if matches[0]["payload"].get("record_fingerprint") != fingerprint:
-            raise OperationsLifecycleEvidenceError(
-                "observation_id reused with conflicting evidence"
-            )
-        return {**matches[0], "idempotent_replay": True}
+    event_id = payload["event_id"]
+    if event_id == "E145":
+        identity_material = {
+            "event_id": event_id,
+            "experiment_id": payload.get("experiment_id"),
+            "idempotency_key": payload["details"]["idempotency_key"],
+        }
+        fingerprint_material = {
+            "event_id": event_id,
+            "experiment_id": payload.get("experiment_id"),
+            "idempotency_key": payload["details"]["idempotency_key"],
+            "input_sha256": payload["details"]["input_sha256"],
+        }
+    else:
+        identity_material = {
+            "event_id": event_id,
+            "observation_id": payload["observation_id"],
+        }
+        fingerprint_material = payload
+    stable_payload = {
+        **payload,
+        "atomic_identity": hashlib.sha256(
+            canonical_json(identity_material).encode("utf-8")
+        ).hexdigest(),
+        "record_fingerprint": hashlib.sha256(
+            canonical_json(fingerprint_material).encode("utf-8")
+        ).hexdigest(),
+    }
     event = {
-        "sequence": len(history),
-        "event_type": "UEEE_" + payload["event_id"],
+        "sequence": 0,
+        "event_type": "UEEE_" + event_id,
         "payload": stable_payload,
-        "previous_digest": history[-1]["event_digest"] if history else ZERO_DIGEST,
+        "previous_digest": ZERO_DIGEST,
     }
     event["event_digest"] = event_digest(event)
-    store.append_event(session_id, event)
-    return {**event, "idempotent_replay": False}
+    try:
+        stored, replayed = store.append_event_once(session_id, event)
+    except ResearchEventIdentityConflictError as exc:
+        message = (
+            "experiment/idempotency key already exists with different input; record E146"
+            if event_id == "E145"
+            else "observation_id reused with conflicting evidence"
+        )
+        raise OperationsLifecycleEvidenceError(message) from exc
+    return {**stored, "idempotent_replay": replayed}
 
 
 def record_operations_lifecycle_event(
