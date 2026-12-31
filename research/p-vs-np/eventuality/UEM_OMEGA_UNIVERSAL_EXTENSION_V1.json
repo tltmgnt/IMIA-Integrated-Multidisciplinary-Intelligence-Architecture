@@ -1,0 +1,370 @@
+{
+  "schema_version": "imia.uem_omega.universal_extension.v1",
+  "registry_id": "imia.omega.uem_universal_extension",
+  "version": "1.0.0",
+  "status": "PROPOSED_TAXONOMY_EXTENSION_NOT_COVERAGE_EVIDENCE",
+  "scope": "Open-world discovery taxonomy extending the existing P-vs-NP eventuality catalog; not an exhaustive enumeration and not proof of detection, handling, testing or coverage.",
+  "compatibility": {
+    "canonical_catalog": "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json",
+    "canonical_event_id_range": "E001-E160",
+    "operational_matrix": "docs/UEE_EVENTUALITY_MATRIX_V1.json",
+    "operational_scenario_count": 140,
+    "existing_ids_are_immutable": true,
+    "extension_domains_do_not_allocate_canonical_event_ids": true,
+    "lexical_or_taxonomic_relationships_are_not_approved_semantic_mappings": true
+  },
+  "discovery_classes": [
+    "KNOWN",
+    "UNKNOWN",
+    "COMPOUND",
+    "EMERGENT",
+    "ADVERSARIAL",
+    "TEMPORAL",
+    "DISTRIBUTED",
+    "EPISTEMIC",
+    "GOVERNANCE",
+    "META_ASSURANCE"
+  ],
+  "lifecycle_dimensions": [
+    "detection",
+    "classification",
+    "handling",
+    "evidence_persistence",
+    "recovery",
+    "governance"
+  ],
+  "tga_dimensions": [
+    "structural",
+    "functional",
+    "temporal",
+    "dependency",
+    "constraint",
+    "causal",
+    "evidence",
+    "recovery",
+    "governance",
+    "learning"
+  ],
+  "domain_count": 30,
+  "domains": [
+    {
+      "domain_id": "D01",
+      "label": "Requirements and intent",
+      "scope": "Ambiguous, incomplete, conflicting, changing, unauthorized or stale requirements.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D02",
+      "label": "Identity and trust",
+      "scope": "Unknown identities, impersonation, credential expiry, revocation and trust-policy conflicts.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D03",
+      "label": "Input and interface data",
+      "scope": "Malformed, missing, oversized, inconsistent, corrupted or adversarial inputs.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D04",
+      "label": "Data lifecycle and quality",
+      "scope": "Loss, duplication, corruption, leakage, poisoning, stale records and retention failures.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D05",
+      "label": "Knowledge and epistemic state",
+      "scope": "Unknown, false, contradictory, incomplete, superseded or unsupported knowledge.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D06",
+      "label": "Models and inference",
+      "scope": "Drift, hallucination, degradation, nondeterminism, version mismatch and invalid inference.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D07",
+      "label": "Agents and delegation",
+      "scope": "Agent failure, looping, deadlock, collusion, conflicting outputs and unauthorized delegation.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D08",
+      "label": "Orchestration and scheduling",
+      "scope": "Misrouting, starvation, race conditions, dependency cycles and scheduling failures.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D09",
+      "label": "Tools and external capabilities",
+      "scope": "Unavailable, compromised, misconfigured, unauthorized or inconsistent tools.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D10",
+      "label": "Execution and side effects",
+      "scope": "Crash, timeout, partial completion, duplicate action and uncertain external effects.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D11",
+      "label": "Distributed systems",
+      "scope": "Network partition, split-brain, message loss, clock skew and consensus failure.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D12",
+      "label": "Cybersecurity",
+      "scope": "Privilege escalation, prompt injection, exfiltration, tampering and supply-chain compromise.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D13",
+      "label": "Privacy and confidentiality",
+      "scope": "Unauthorized disclosure, excessive retention, improper access and re-identification.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D14",
+      "label": "Evidence and provenance",
+      "scope": "Missing, forged, stale, contradictory, incomplete or unverifiable evidence.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D15",
+      "label": "Verification and validation",
+      "scope": "False positives, false negatives, verifier compromise and checker disagreement.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D16",
+      "label": "Formal reasoning and specification",
+      "scope": "Invalid inference, missing assumptions, incomplete proof and model/specification mismatch.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D17",
+      "label": "Governance and authorization",
+      "scope": "Missing approval, policy conflict, expired authorization and improper override.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D18",
+      "label": "Recovery and continuity",
+      "scope": "Failed rollback, corrupted checkpoint, replay inconsistency and unrecoverable state.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D19",
+      "label": "Resources and budgets",
+      "scope": "CPU, memory, storage, network, concurrency, quota or financial budget exhaustion.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D20",
+      "label": "Time and temporal semantics",
+      "scope": "Missed deadlines, clock rollback, expired leases, delayed events and ordering errors.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D21",
+      "label": "Schemas and interfaces",
+      "scope": "Schema mismatch, API incompatibility, serialization failure and contract violation.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D22",
+      "label": "Integration and dependencies",
+      "scope": "Cross-component disagreement, broken dependency and incompatible versions.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D23",
+      "label": "Deployment and configuration",
+      "scope": "Failed rollout, partial deployment, configuration drift and rollback failure.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D24",
+      "label": "Monitoring and observability",
+      "scope": "Missing telemetry, alert failure, false alerts and silent degradation.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D25",
+      "label": "Learning and adaptation",
+      "scope": "Poisoned feedback, catastrophic forgetting, invalid updates and feedback loops.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D26",
+      "label": "Scientific research",
+      "scope": "Failed replication, unsupported hypotheses, invalid experiments and scope overclaim.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D27",
+      "label": "Mathematical research",
+      "scope": "Counterexamples, proof gaps, unstated assumptions and incorrect formalization.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D28",
+      "label": "Human interaction and oversight",
+      "scope": "Conflicting instructions, mistaken approval, reviewer unavailability and ambiguous intent.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D29",
+      "label": "External environment and providers",
+      "scope": "Provider outage, dependency changes, external data failure and regulatory change.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    },
+    {
+      "domain_id": "D30",
+      "label": "Meta-assurance and self-monitoring",
+      "scope": "Failure of event detection, evidence ledger, verifier, policy engine or orchestrator.",
+      "examples_are_noncanonical": true,
+      "canonical_event_ids": [],
+      "operational_scenario_ids": [],
+      "mapping_status": "NOT_ASSESSED",
+      "coverage_status": "NOT_ASSESSED"
+    }
+  ],
+  "governance": {
+    "canonical_id_allocation": "Only a separately reviewed catalog change may allocate canonical event IDs.",
+    "mapping_approval": [
+      "human semantic review",
+      "reviewer identity",
+      "non-empty rationale",
+      "evidence references",
+      "exact tested commit SHA"
+    ],
+    "unknown_event_policy": "Preserve raw observation, assign a candidate UUID outside the canonical E### namespace, quarantine when trust or semantics are unresolved, and block dependent promotion.",
+    "coverage_policy": "Taxonomy membership, lexical similarity and candidate mappings never advance lifecycle coverage.",
+    "fail_closed_conditions": [
+      "untrusted source",
+      "missing required evidence",
+      "ambiguous authority",
+      "unresolved integrity conflict",
+      "unknown critical state"
+    ]
+  }
+}
