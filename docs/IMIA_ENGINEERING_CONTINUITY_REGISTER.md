@@ -78,3 +78,13 @@ Obtain an actionable run for the exact current PR head, inspect the ALR focused 
 - **Exact-head CI at time of source-head inspection:** PR-event workflows were queued on the preceding head; they are stale after this append. Earlier branch-push workflow runs concluded failure but exposed zero jobs, so their cause is UNKNOWN and they are not treated as assertion failures or passes. New exact-head PR runs are required.
 - **Assurance boundaries:** at-least-once adapter invocation only; exactly-once effects depend on adapter atomic idempotency. TECT remains UNDER_REVIEW. Independent reproduction and formal Lean refinement proof are NOT PERFORMED. No mathematical claim is verified.
 - **Next action:** inspect the newly triggered exact-head ResearchOS acceptance, Eventuality catalog validation, M1–M12 curriculum acceptance and repository-wide required workflows; repair any failures before merge. Keep PR open and unmerged until all required exact-head gates pass.
+
+
+### PR #1227 addendum — legacy attempt-history compatibility
+
+- **Source head before this addendum:** `dc0d648ca4968f33aca9a0b5e30c34fe930c310c`.
+- **New eventuality discovered:** sessions created before per-attempt numbering contain legacy intent and outcome records with the original per-event atomic identities and no `attempt_number`. Treating only legacy intent as attempt 1 would have blocked recovery when a legacy outcome record was also present.
+- **Correction:** accept only the exact pre-upgrade intent/outcome identity forms, infer the single legacy attempt as 1, require the same stable idempotency key, and resume as attempt 2 without rewriting history. Ambiguous or malformed legacy records remain blocked.
+- **Regression tests:** legacy intent/outcome pair resumes as attempt 2; lone legacy intent also resumes as attempt 2.
+- **Catalog:** added RVO-010 for legacy attempt-history migration. The local overlay now contains ten event classes. RVO-001–RVO-007 and RVO-010 remain NOT_TESTED pending exact-head CI; classification remains NOT_IMPLEMENTED. RVO-008 and RVO-009 remain NOT_IMPLEMENTED.
+- **Validation:** exact head after this source change was `dc0d648ca4968f33aca9a0b5e30c34fe930c310c`; 14 PR checks were queued when inspected. No result is promoted from an earlier head.
