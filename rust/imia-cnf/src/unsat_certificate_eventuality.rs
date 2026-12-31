@@ -114,7 +114,7 @@ pub fn classify_unsat_certificate_eventualities(
         });
     };
 
-    if o.certificate.as_ref().is_none_or(Vec::is_empty) {
+    if match o.certificate.as_ref() { None => true, Some(bytes) => bytes.is_empty() } {
         emit("E054", "UNSAT certificate bytes are absent or empty.");
     } else if o.unsupported_certificate_format {
         emit(
@@ -239,7 +239,7 @@ mod tests {
         o.certificate = Some(b"not-a-record".to_vec());
         assert_eq!(ids(&o), vec!["E055"]);
         let mut o = observation();
-        o.dimacs = b"p cnf 2 2\n1 2 0\n-1 -2 0\n".to_vec();
+        o.dimacs = b"p cnf 3 2\n1 2 0\n-2 3 0\n".to_vec();
         o.expected_formula_sha256 = digest(&o.dimacs);
         o.certificate = Some(b"2 0\n0\n".to_vec());
         assert_eq!(ids(&o), vec!["E057"]);
