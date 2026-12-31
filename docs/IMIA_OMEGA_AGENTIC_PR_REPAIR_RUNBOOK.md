@@ -16,6 +16,24 @@ Repair and validate https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary
 
 The agent must inspect the live target first. A merged/closed PR is immutable. Follow-up work requires a new branch/PR and explicit scope.
 
+## Execute a real read-only GitHub observation
+
+The repository now includes a concrete REST adapter and CLI. Use a read-only GitHub token; this command observes the live PR, enumerates exact-head check runs, resolves failed jobs, fetches bounded job logs without forwarding the API bearer token across redirects, and appends the observations to ResearchEventStore. It does not post comments or mutate GitHub.
+
+```bash
+export GITHUB_TOKEN=... # read-only repository and Actions permissions
+python scripts/run_github_pr_repair_observation.py \\
+  --repo tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture \\
+  --pr 1228 \\
+  --required-check check \\
+  --required-check real-lean \\
+  --session pr-1228-repair \\
+  --workflow-id pr-1228-observation-001 \\
+  --event-store .researchos/pr-repair-events.sqlite
+```
+
+Repeat `--required-check` for the repository's complete required-check policy. A BLOCKED report is a valid observation outcome, not a successful repair. Keep the SQLite database and any retained log artifacts under the host's approved evidence-retention policy; do not commit credentials or sensitive logs.
+
 ## Existing components
 
 | Component | Responsibility |
@@ -60,7 +78,7 @@ Merging and other consequential GitHub actions remain separate human-authorized 
 
 ```bash
 ruff check src/imia/pr_repair_agent.py src/imia/pr_repair_orchestrator.py src/imia/pr_repair_runtime.py src/imia/tect_pr_repair.py src/imia/github_repair_workflow.py
-pytest -q tests/test_pr_repair_agent.py tests/test_pr_repair_orchestrator.py tests/test_pr_repair_runtime.py tests/test_tect_pr_repair.py tests/test_github_repair_workflow.py tests/test_ueee_ci_governance_events.py
+pytest -q tests/test_pr_repair_agent.py tests/test_pr_repair_orchestrator.py tests/test_pr_repair_runtime.py tests/test_tect_pr_repair.py tests/test_github_repair_workflow.py tests/test_github_repair_adapter.py tests/test_ueee_ci_governance_events.py
 ```
 
 The real bubblewrap integration must execute on a host where bubblewrap is installed. A skipped integration is NOT PASS. Then inspect fresh GitHub Actions for the exact candidate head and a separate review receipt.
