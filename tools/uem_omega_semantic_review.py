@@ -6,8 +6,8 @@ from typing import Any
 from uem_omega_event_intake import EventCandidate, verify_record_digest
 
 DECISIONS = {"ACCEPT", "REJECT", "REVALIDATE", "ESCALATE"}
-CANONICAL_ID = re.compile(r"E[0-9]{3}\\Z")
-COMMIT_SHA = re.compile(r"[0-9a-f]{40}\\Z")
+CANONICAL_ID = re.compile(r"E[0-9]{3}\Z")
+COMMIT_SHA = re.compile(r"[0-9a-f]{40}\Z")
 
 class SemanticReviewError(ValueError):
     """Raised when a review request fails its governance contract."""
