@@ -336,6 +336,7 @@ class ResearchOSVerticalWorkflow:
             raise WorkflowBlocked("action adapter must return a mapping result")
         result = json.loads(_canonical(dict(raw_result)))
         self._record("ACTION_COMPLETED", {
+            "attempt_number": attempt_number,
             "request_digest": request_digest,
             "proposal_digest": proposal_digest,
             "action": action,
