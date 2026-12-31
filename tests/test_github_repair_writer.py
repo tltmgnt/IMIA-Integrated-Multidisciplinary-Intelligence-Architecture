@@ -52,6 +52,8 @@ class FakeTransport:
                                "repo": {"full_name": "org/repo"}},
                 "base": {"ref": "main"},
             }).encode()
+        if url == f"{root}/repos/org/repo":
+            return 200, {}, json.dumps({"default_branch": "main"}).encode()
         if url == f"{root}/repos/org/repo/git/ref/heads/feature-fix":
             return 200, {}, json.dumps({"object": {"sha": self.ref_sha}}).encode()
         if url == f"{root}/repos/org/repo/contents/{PATH}?ref={HEAD}":
@@ -177,6 +179,32 @@ def test_writer_rejects_cross_repository_pr_head():
 
     writer = AuthorizedGitHubBranchWriter("host-token", transport=fork)
     with pytest.raises(GitHubWriteError, match="cross-repository"):
+        writer.apply(
+            repository="org/repo", pr_number=7, expected_head_sha=HEAD,
+            proposal=proposal, authorization=authorization,
+            file_contents={PATH: AFTER}, now=NOW, commit_message="Fix regression",
+        )
+
+
+def test_writer_rejects_custom_repository_default_branch():
+    proposal, authorization = setup_objects()
+    transport = FakeTransport()
+    original = transport.__call__
+
+    def custom_default(*, method, url, headers, body, timeout):
+        if url == "https://api.github.com/repos/org/repo":
+            return 200, {}, json.dumps({"default_branch": "trunk"}).encode()
+        if url.endswith("/pulls/7"):
+            return 200, {}, json.dumps({
+                "state": "open",
+                "head": {"ref": "trunk", "sha": HEAD,
+                         "repo": {"full_name": "org/repo"}},
+                "base": {"ref": "release"},
+            }).encode()
+        return original(method=method, url=url, headers=headers, body=body, timeout=timeout)
+
+    writer = AuthorizedGitHubBranchWriter("host-token", transport=custom_default)
+    with pytest.raises(GitHubWriteError, match="repository default branch"):
         writer.apply(
             repository="org/repo", pr_number=7, expected_head_sha=HEAD,
             proposal=proposal, authorization=authorization,
