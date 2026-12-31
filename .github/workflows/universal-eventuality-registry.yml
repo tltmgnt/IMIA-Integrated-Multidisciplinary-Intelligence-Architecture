@@ -136,10 +136,7 @@ jobs:
           set -euo pipefail
           temp_dir="$(mktemp -d)"
           trap 'rm -rf "$temp_dir"' EXIT
-          printf 'p cnf 2 2
-1 1 0
-2 0
-' > "$temp_dir/input.cnf"
+          printf '%s\n' 'p cnf 2 2' '1 1 0' '2 0' > "$temp_dir/input.cnf"
           cargo run --manifest-path rust/imia-cnf/Cargo.toml --bin imia-cnf-assess -- \
             "$temp_dir/input.cnf" "$temp_dir/assessment.json"
           PYTHONPATH=src python - "$temp_dir" <<'PY'
