@@ -83,3 +83,5 @@ adapter and exact-head fault-injection/replay tests remain open work.
 | RVO-FI-06 | Tampered event-store row | Integrity failure; no adapter call | `test_corrupt_event_store_quarantines_restart_before_adapter_call`; exact-head pending |
 
 The component overlay also identifies unavailable adapter idempotency and unclassified runtime events as NOT_IMPLEMENTED. A missing handler is not counted as a passing injection.
+
+| RVO-FI-07 | Mutate the persisted idempotency key across attempts | Block before adapter call; preserve both records | `test_idempotency_key_drift_in_attempt_history_blocks_adapter`; exact-head pending |
