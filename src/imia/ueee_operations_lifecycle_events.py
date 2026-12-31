@@ -15,7 +15,6 @@ from typing import Any
 from imia.research_event_store import (
     ZERO_DIGEST,
     ResearchEventIdentityConflictError,
-    ResearchEventIntegrityError,
     ResearchEventStore,
     canonical_json,
     event_digest,
