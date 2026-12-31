@@ -26,7 +26,7 @@
     },
     "events": {
       "type": "array",
-      "minItems": 9,
+      "minItems": 10,
       "items": {
         "$ref": "#/$defs/event"
       }
