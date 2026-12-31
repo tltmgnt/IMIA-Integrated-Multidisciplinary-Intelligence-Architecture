@@ -57,6 +57,22 @@ class UEM100DomainTaxonomyTests(unittest.TestCase):
         value["domains"][0] = None
         self.assertTrue(validate_taxonomy(value))
 
+    def test_malformed_unhashable_identity_and_family_do_not_raise(self):
+        value = copy.deepcopy(self.taxonomy)
+        value["domains"][0]["id"] = []
+        value["domains"][1]["family"] = []
+        self.assertTrue(validate_taxonomy(value))
+
+    def test_schema_declares_fixed_domain_bounds_and_closed_objects(self):
+        schema_path = ROOT / "docs/assurance/UEM_100_DOMAIN_TAXONOMY.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        self.assertEqual(schema["properties"]["domain_count"]["const"], 100)
+        domain_schema = schema["properties"]["domains"]
+        self.assertEqual(domain_schema["minItems"], 100)
+        self.assertEqual(domain_schema["maxItems"], 100)
+        self.assertFalse(schema["additionalProperties"])
+        self.assertFalse(domain_schema["items"]["additionalProperties"])
+
     def test_non_object_root_is_rejected(self):
         self.assertEqual(validate_taxonomy([]), ["taxonomy must be an object"])
 
