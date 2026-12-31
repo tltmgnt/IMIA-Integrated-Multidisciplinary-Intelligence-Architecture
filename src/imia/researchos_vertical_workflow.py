@@ -110,7 +110,7 @@ class ResearchOSVerticalWorkflow:
             None,
         )
 
-    def _next_action_attempt(self) -> int:
+    def _next_action_attempt(self, expected_idempotency_key: str) -> int:
         """Validate the attempt ledger and return its next monotonic number."""
         intents: dict[int, str] = {}
         outcomes: dict[int, str] = {}
@@ -121,6 +121,8 @@ class ResearchOSVerticalWorkflow:
             payload = event["payload"]
             number = payload.get("attempt_number", 1) if event_type == "ACTION_INTENT_RECORDED" else payload.get("attempt_number")
             identity = payload.get("atomic_identity")
+            if payload.get("idempotency_key") != expected_idempotency_key:
+                raise WorkflowBlocked("persisted action idempotency key changed across attempts")
             if isinstance(number, bool) or not isinstance(number, int) or number < 1:
                 raise WorkflowBlocked("persisted action attempt number is malformed")
             if not isinstance(identity, str) or not identity:
@@ -319,7 +321,7 @@ class ResearchOSVerticalWorkflow:
             "action": action,
         })
         # Each retry has its own audit identity; the external idempotency key stays stable.
-        attempt_number = self._next_action_attempt()
+        attempt_number = self._next_action_attempt(idempotency_key)
         attempt_identity = f"attempt-{attempt_number:06d}"
         # Durable intent is committed before crossing the external side-effect boundary.
         self._record("ACTION_INTENT_RECORDED", {
