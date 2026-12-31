@@ -32,7 +32,7 @@ Run:
 
 ```bash
 python tools/validate_uem_omega_universal_extension.py
-python -m unittest tests.test_uem_omega_universal_extension
+python -m unittest discover -s tests -p 'test_uem_omega_universal_extension.py'
 ```
 
 The validator checks the extension structure and confirms that the existing E001-E160 and 140 operational scenario IDs remain intact. It does not claim runtime coverage, semantic crosswalk approval or exhaustive enumeration.
