@@ -95,7 +95,7 @@ def _persist_result(result: AgentNetworkResult, journal) -> AgentNetworkResult:
         raise TypeError("journal must implement append(payload)")
     try:
         journal.append(result.to_dict())
-    except Exception as exc:  # noqa: BLE001 - provider failures are recorded as incomplete runs  # noqa: BLE001 - journal/provider failures must fail closed
+    except Exception as exc:  # noqa: BLE001 - provider and journal failures are recorded as incomplete runs
         error = f"journal: {type(exc).__name__}"
         if result.error:
             error = f"{result.error}; {error}"
