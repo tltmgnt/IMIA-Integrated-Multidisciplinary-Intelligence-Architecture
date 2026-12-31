@@ -117,7 +117,11 @@ def analyze_interface_compatibility(components, bindings):
 
     def contract_index(component, field):
         result = {}
-        for contract in getattr(component, field):
+        records = getattr(component, field)
+        if not isinstance(records, (tuple, list)):
+            errors.append(f"{component.component_id}: {field} must be a list or tuple")
+            return result
+        for contract in records:
             if not isinstance(contract, InterfaceContract):
                 errors.append(f"{component.component_id}: {field} entries must be InterfaceContract records")
                 continue
@@ -140,6 +144,9 @@ def analyze_interface_compatibility(components, bindings):
     for binding in bindings:
         if not isinstance(binding, InterfaceBinding):
             errors.append("binding entries must be InterfaceBinding records")
+            continue
+        if not isinstance(binding.consumer, str) or not isinstance(binding.provider, str):
+            errors.append("binding consumer and provider IDs must be strings")
             continue
         if binding.consumer not in indexed or binding.provider not in indexed:
             errors.append(f"binding has unknown component: {binding.consumer} -> {binding.provider}")
