@@ -125,3 +125,33 @@ def test_closed_pr_and_bad_adapter_identity_fail_closed(tmp_path):
             github=github, event_store=store, session_id="s", repository=REPO,
             pr_number=7, workflow_id="wf-closed", policy=WorkflowPolicy(("unit",)),
         )
+
+
+def test_workflow_observation_replay_is_append_only_and_idempotent(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
+    github = FakeGitHub([CheckSnapshot("unit", "completed", "success", HEAD, "run-1")])
+    kwargs = {
+        "github": github, "event_store": store, "session_id": "s",
+        "repository": REPO, "pr_number": 7, "workflow_id": "wf-replay",
+        "policy": WorkflowPolicy(("unit",), allow_status_comments=True),
+    }
+    first = run_github_repair_observation(**kwargs)
+    first_count = len(store.read_events("s"))
+    second = run_github_repair_observation(**kwargs)
+    assert first.status == second.status == "READY_FOR_REPAIR_REVIEW"
+    assert len(store.read_events("s")) == first_count
+    assert first.event_count > 0
+    assert second.event_count == 0
+
+
+def test_unknown_mergeability_fails_closed(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
+    github = FakeGitHub(
+        [], snapshots=[PullRequestSnapshot(REPO, 7, "open", BASE, HEAD, "feature", None)]
+    )
+    with pytest.raises(GitHubWorkflowError, match="false or unknown"):
+        run_github_repair_observation(
+            github=github, event_store=store, session_id="s", repository=REPO,
+            pr_number=7, workflow_id="wf-unknown-mergeability",
+            policy=WorkflowPolicy(("unit",)),
+        )
