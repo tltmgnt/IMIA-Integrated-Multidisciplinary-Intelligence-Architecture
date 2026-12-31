@@ -7,12 +7,13 @@ merges, or declares scientific truth.
 """
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass
 import hashlib
 import json
 import re
-from typing import Callable, Mapping, Protocol
+from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import asdict, dataclass
+from typing import Protocol
 
 
 REQUIRED_ROLES = (
@@ -103,7 +104,7 @@ class TECTRepairOrchestrator:
     def __init__(self, agents: Mapping[str, RepairAgent | Callable[[RepairTask], AgentReport]],
                  max_workers: int = 7):
         if not isinstance(agents, Mapping):
-            raise ValueError("agents must be a role-to-adapter mapping")
+            raise TypeError("agents must be a role-to-adapter mapping")
         if type(max_workers) is not int or not 1 <= max_workers <= 7:
             raise ValueError("max_workers must be an integer from 1 through 7")
         self._agents = dict(agents)
@@ -135,7 +136,7 @@ class TECTRepairOrchestrator:
 
     def run(self, task: RepairTask) -> RepairDossier:
         if not isinstance(task, RepairTask):
-            raise ValueError("task must be RepairTask")
+            raise TypeError("task must be RepairTask")
         if not isinstance(task.repository, str) or "/" not in task.repository:
             raise ValueError("repository must be owner/name")
         if type(task.pull_request) is not int or task.pull_request <= 0:
@@ -160,7 +161,7 @@ class TECTRepairOrchestrator:
                 role = futures[future]
                 try:
                     reports.append(future.result())
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - isolate and record each adapter failure
                     errors.append(f"{role}: {type(exc).__name__}")
                     missing += (role,)
 
