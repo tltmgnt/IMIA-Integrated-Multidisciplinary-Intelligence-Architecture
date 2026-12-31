@@ -17,12 +17,16 @@ on:
       - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.schema.json'
       - 'tools/validate_uem_crosswalk.py'
       - 'tests/test_uem_crosswalk.py'
+      - 'tools/report_uem_topological_gaps.py'
+      - 'tests/test_uem_topological_gaps.py'
+      - 'docs/assurance/UEM_TOPOLOGICAL_GAP_REPORTING.md'
       - '.github/workflows/uee-eventuality-matrix.yml'
   push:
     branches:
       - 'feat/uee-eventuality-matrix-v1'
       - 'feat/imia-omega-uem-100-domain-overlay'
       - 'feat/imia-omega-uem-crosswalk-governance'
+      - 'feat/imia-omega-uem-topological-gap-report'
     paths:
       - 'docs/UEE_EVENTUALITY_MATRIX_V1.json'
       - 'docs/UEE_EVENTUALITY_MATRIX_V1.md'
@@ -38,6 +42,9 @@ on:
       - 'docs/assurance/UEM_100_DOMAIN_CROSSWALK.schema.json'
       - 'tools/validate_uem_crosswalk.py'
       - 'tests/test_uem_crosswalk.py'
+      - 'tools/report_uem_topological_gaps.py'
+      - 'tests/test_uem_topological_gaps.py'
+      - 'docs/assurance/UEM_TOPOLOGICAL_GAP_REPORTING.md'
       - '.github/workflows/uee-eventuality-matrix.yml'
 
 permissions:
@@ -63,3 +70,7 @@ jobs:
         run: python tools/validate_uem_crosswalk.py
       - name: Run UEM crosswalk regression tests
         run: python -m unittest discover -s tests -p 'test_uem_crosswalk.py' -v
+      - name: Report UEM topological gaps
+        run: python tools/report_uem_topological_gaps.py
+      - name: Run UEM topological gap regression tests
+        run: python -m unittest discover -s tests -p 'test_uem_topological_gaps.py' -v
