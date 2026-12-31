@@ -1,6 +1,6 @@
 import json
-import unittest
 import tempfile
+import unittest
 
 from imia.agent_network import SPECIALISTS, run_agent_network
 from imia.agent_run_journal import AgentRunJournal
