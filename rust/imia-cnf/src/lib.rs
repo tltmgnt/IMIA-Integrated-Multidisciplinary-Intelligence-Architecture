@@ -21,6 +21,7 @@ pub mod eventuality;
 pub mod eventuality_journal;
 pub mod experiment;
 pub mod solver_output;
+pub mod solver_eventuality;
 
 /// A CNF literal. `positive = true` denotes x_i; false denotes ¬x_i.
 #[derive(Clone, Debug, PartialEq, Eq)]
