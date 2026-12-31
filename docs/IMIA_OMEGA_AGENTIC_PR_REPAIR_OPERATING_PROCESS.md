@@ -125,3 +125,77 @@ A green CI run does not prove a theorem, scientific result, security property ou
 | A9 | Release gate | All failure-injection cases pass; independent security review; human approval |
 
 **Current deployment status:** A1–A2 are present from PR #1230; A7 now has an initial host-authorized branch-writer implementation. The writer has not yet passed repository CI or independent security review. A4–A6 and A8–A9 remain separate deployment gates. The adapter is a controlled PR-branch mutation capability, not an unattended agent service; approval and merge remain human-controlled.
+
+
+## 7. Active runbook — PR #1233 authorized branch writer
+
+**Target:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture#1233`  
+**Branch:** `feat/imia-omega-authorized-pr-branch-writer`  
+**Known checkpoint SHA:** `f6ef26007c9d033537fa053ae9603f1e29321b78`  
+**Disposition:** BLOCKED until current-head CI, writer hardening, and independent review are complete.
+
+### 7.1 First execution actions
+1. Re-fetch PR #1233 and record live state, base/head refs and SHAs, changed files, review threads, and required checks.
+2. Re-fetch all workflow runs for the exact live head. Retrieve jobs, steps, annotations, and full logs; queued/skipped/cancelled/missing checks are not passes.
+3. Verify the original UP035 and I001 lint findings are absent on that exact SHA.
+4. Inspect the complete writer diff and existing test suite before changing code.
+5. Generate a TGA-Ω failure graph and a SHA-bound repair dossier before implementation.
+
+### 7.2 Writer security acceptance matrix
+
+| ID | Eventuality | Required expected behavior |
+|---|---|---|
+| W01 | Closed or merged PR | Refuse mutation |
+| W02 | PR head SHA drift | Refuse; re-observe and re-authorize |
+| W03 | Branch ref drift | Refuse; no force update |
+| W04 | Fork head | Refuse unless separately authorized fork policy exists |
+| W05 | Default branch or base branch target | Refuse |
+| W06 | Custom repository default branch | Discover from repository metadata and refuse |
+| W07 | Traversal, encoded traversal, malformed path | Refuse before GitHub write |
+| W08 | Symlink, submodule, special file | Refuse unless explicitly supported and tested |
+| W09 | Executable or nonstandard Git mode | Preserve exact original tree mode |
+| W10 | Invalid Base64 / invalid UTF-8 | Strict decode and fail closed |
+| W11 | Before/after digest mismatch | Refuse before tree/commit/ref mutation |
+| W12 | Duplicate operation/retry | Durable operation ID and idempotency record; no duplicate commit |
+| W13 | Untrusted API origin or redirect | Refuse; never forward token |
+| W14 | Oversized or malformed API response | Bounded read and schema validation |
+| W15 | HTTP 401/403/404 | Fail closed; no blind retry |
+| W16 | HTTP 409/422 | Treat as conflict/rejection; re-observe |
+| W17 | HTTP 429/5xx/timeout | Mark outcome uncertain; inspect ref before any retry |
+| W18 | Concurrent branch update | Non-force update; reconcile observed ref |
+| W19 | Lost response after PATCH | Read ref; candidate SHA means committed, old SHA means retry only after reauthorization, any other SHA means escalate |
+| W20 | Secret in exception/log/report | Redact and fail; token never enters model/sandbox/artifacts |
+| W21 | Candidate commit created but ref update rejected | Report orphan candidate; do not claim branch changed |
+| W22 | CI queued/skipped/stale after write | Remain BLOCKED/REVALIDATE |
+| W23 | New commit after successful checks | Invalidate prior receipts and rerun all required checks |
+| W24 | Independent reviewer missing/self-review | No ACCEPT |
+| W25 | Partial suite or local-only tests | Report partial; no VERIFIED claim |
+
+### 7.3 Required repair and test order
+- **R1 — Exact-head evidence:** PR snapshot, diff, workflow/job/step logs, and current check conclusions.
+- **R2 — Static correctness:** resolve only observed lint/type/schema failures; preserve tests and workflow protections.
+- **R3 — Writer hardening:** strict Base64; mode preservation; API origin/redirect trust; response limits/schema; durable idempotency; ambiguous-write reconciliation.
+- **R4 — Regression and adversarial tests:** cover W01–W25 with explicit non-applicability rationale where necessary.
+- **R5 — Local verification:** use actual pyproject/workflow commands, exact environment and exit codes.
+- **R6 — Branch write:** explicit host/human authorization bound to the latest head and path scope; never force.
+- **R7 — Remote verification:** re-fetch new head; fresh CI on that SHA; independent clean-checkout reproduction.
+- **R8 — TECT-X decision:** ACCEPT only for the software repair scope after every required evidence gate passes; otherwise REVALIDATE, REJECT, ESCALATE, or BLOCKED.
+
+### 7.4 Safety caveat
+A preflight GET followed by a non-forced Git ref update is not a true compare-and-swap expected-SHA operation. It protects against non-fast-forward history rewrites but does not eliminate every race. The implementation must document and test this limitation; do not overstate it as atomic concurrency control.
+
+### 7.5 PR #1233 roadmap
+
+| Milestone | Status |
+|---|---|
+| P0 — Universal agent profile and role contracts | Existing foundation; PR-specific assignment added |
+| P1 — Exact-head GitHub evidence | Revalidation required |
+| P2 — Two original lint corrections | Committed at checkpoint; latest-head CI confirmation pending |
+| P3 — Strict parsing and Git mode preservation | Pending |
+| P4 — Idempotency and ambiguous-write recovery | Pending |
+| P5 — W01–W25 adversarial regression coverage | Pending |
+| P6 — Full local/remote validation | Pending |
+| P7 — Independent security review/reproduction | Pending |
+| P8 — TECT-X acceptance dossier | BLOCKED |
+
+Do not merge PR #1233. This agent can prepare and validate a repair, but merge remains a separate human-controlled decision.

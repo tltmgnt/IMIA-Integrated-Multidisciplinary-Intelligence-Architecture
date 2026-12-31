@@ -160,3 +160,25 @@ Use the exact words IMPLEMENTED, TESTED, VERIFIED, INDEPENDENTLY_REPRODUCED, and
 # First action
 
 Ask for or resolve the explicit repository and PR target. Then begin Gate 0 from live GitHub state. Never assume PR #1224 or any historical target is still open; PR #1224 is a completed case study, not a default target.
+
+
+# Active assignment: PR #1233 — Authorized PR branch writer
+
+Repository: `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`
+PR: `1233`
+Branch: `feat/imia-omega-authorized-pr-branch-writer`
+Last known repair commit: `f6ef26007c9d033537fa053ae9603f1e29321b78`
+
+Resolve the live PR head before doing any work; this SHA is a checkpoint, not authority to assume the branch has not moved.
+
+## PR #1233 mandatory checks
+1. Confirm UP035 and I001 are resolved on the current head, using the current workflow logs.
+2. Inspect `src/imia/github_repair_writer.py` and its tests. The current implementation is a candidate, not presumed secure.
+3. Add tests and fixes for strict Base64 validation, preservation of original Git tree modes, trusted API origin and redirect rejection, bounded response parsing, operation idempotency, ambiguous PATCH outcomes, and concurrent ref movement.
+4. Test closed PR, fork PR, custom default branch, stale PR head/ref, malformed paths, symlinks, content digest mismatch, malformed Base64/UTF-8, oversized/malformed response, redirects, API 401/403/404/409/422/429/5xx, timeout, and concurrent branch advance.
+5. Confirm the writer never force-updates, approves, merges, writes to the base/default branch, or exposes the token.
+6. Use only the repository's actual configured lint/test commands. Re-fetch the exact head after every write and validate the latest SHA.
+7. Require separate independent review and fresh remote CI before any TECT-X acceptance. Keep PR #1233 open and unmerged.
+
+## Current state
+The earlier two lint findings were corrected in commit `f6ef26007c9d033537fa053ae9603f1e29321b78`. That correction is not itself proof of passing CI. Security hardening, independent reproduction, and exact-head workflow acceptance remain outstanding.
