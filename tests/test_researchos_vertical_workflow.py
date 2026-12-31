@@ -154,10 +154,8 @@ def test_repeated_action_failures_have_distinct_attempts_and_stable_idempotency_
     store = ResearchEventStore(tmp_path / "multi-retry-events.sqlite3")
     signing_key = Ed25519PrivateKey.generate()
     authorization_calls = []
-    workflow, request, _, agent_calls, approval_calls, _ = _workflow(
-        tmp_path, store=store, action_calls=[],
-        authorization_calls=authorization_calls, signing_key=signing_key,
-    )
+    agent_calls = []
+    approval_calls = []
     adapter_calls = []
 
     def flaky_adapter(action, payload, key):
@@ -168,12 +166,19 @@ def test_repeated_action_failures_have_distinct_attempts_and_stable_idempotency_
             raise TimeoutError("second transient failure")
         return {"accepted": True, "action": action}
 
-    workflow.execute_action = flaky_adapter
-    for _ in range(2):
-        with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
-            workflow.run(request)
-
-    result = workflow.run(request)
+    request = {"question": "Evaluate a bounded research proposal", "scope": "local-only"}
+    for attempt in range(3):
+        workflow, _, _, _, _, _ = _workflow(
+            tmp_path, store=store, action_calls=[],
+            agent_calls=agent_calls, approval_calls=approval_calls,
+            authorization_calls=authorization_calls, signing_key=signing_key,
+        )
+        workflow.execute_action = flaky_adapter
+        if attempt < 2:
+            with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+                workflow.run(request)
+        else:
+            result = workflow.run(request)
     assert result["status"] == "COMPLETED"
     assert result["audit_valid"] is True
     assert len(agent_calls) == 1
