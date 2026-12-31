@@ -30,7 +30,7 @@ _RULES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
     "E129": ("SUPPORTED_BOUNDED", "SUPPORTED", "benchmark_performance_improved",
              ("benchmark_id", "metric_name", "baseline_value", "observed_value", "metric_direction", "dataset_artifact_id")),
     "E130": ("SUPPORTED_BOUNDED", "SUPPORTED", "benchmark_performance_worsened",
-             ("benchmark_id", "metric_name", "baseline_value", "observed_value", "dataset_artifact_id")),
+             ("benchmark_id", "metric_name", "baseline_value", "observed_value", "metric_direction", "dataset_artifact_id")),
     "E131": ("UNPROVEN", "UNPROVEN", "asymptotic_improvement_without_proof",
              ("claim_reference", "claimed_bound", "proof_gap")),
     "E132": ("UNPROVEN", "UNPROVEN", "lower_bound_without_proof",
