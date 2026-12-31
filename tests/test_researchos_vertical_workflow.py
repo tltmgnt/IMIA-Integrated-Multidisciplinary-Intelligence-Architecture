@@ -380,3 +380,28 @@ def test_idempotency_key_drift_in_attempt_history_blocks_adapter(tmp_path):
     with pytest.raises(WorkflowBlocked, match="idempotency key changed"):
         restarted.run(request)
     assert calls == []
+
+
+def test_legacy_intent_and_uncertain_outcome_resume_as_next_attempt(tmp_path):
+    store = ResearchEventStore(tmp_path / "legacy-attempt-events.sqlite3")
+    workflow, _, _, *_ = _workflow(tmp_path, store=store)
+    # Model the exact pre-PR-1227 event identity/payload contract.
+    workflow._record(
+        "ACTION_INTENT_RECORDED",
+        {"idempotency_key": "legacy-stable-key"},
+    )
+    workflow._record(
+        "ACTION_OUTCOME_UNKNOWN",
+        {"idempotency_key": "legacy-stable-key"},
+    )
+    assert workflow._next_action_attempt("legacy-stable-key") == 2
+
+
+def test_legacy_intent_without_outcome_resumes_as_next_attempt(tmp_path):
+    store = ResearchEventStore(tmp_path / "legacy-intent-events.sqlite3")
+    workflow, _, _, *_ = _workflow(tmp_path, store=store)
+    workflow._record(
+        "ACTION_INTENT_RECORDED",
+        {"idempotency_key": "legacy-stable-key"},
+    )
+    assert workflow._next_action_attempt("legacy-stable-key") == 2
