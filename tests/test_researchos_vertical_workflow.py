@@ -472,8 +472,16 @@ def test_adapter_capability_descriptor_cannot_change_during_recovery(tmp_path):
     workflow.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
     with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
         workflow.run(request)
-    restarted, _, retry_calls, *_ = _workflow(tmp_path, store=workflow.store)
-    restarted.adapter_capabilities["adapter_id"] = "different-adapter"
+    restarted, _, retry_calls, *_ = _workflow(
+        tmp_path, store=workflow.store,
+        adapter_capabilities={
+            "schema": "researchos.action-adapter-capabilities.v1",
+            "adapter_id": "different-adapter",
+            "contract_version": "1",
+            "atomic_idempotency": True,
+            "original_result_replay": True,
+        },
+    )
     with pytest.raises(WorkflowBlocked, match="descriptor changed across recovery"):
         restarted.run(request)
     assert retry_calls == []
