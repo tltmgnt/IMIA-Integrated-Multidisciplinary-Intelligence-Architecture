@@ -64,8 +64,9 @@ def validate(extension: Any, catalog: Any, matrix: Any) -> list[str]:
         errors.append("domains must be a list")
         domains = []
     ids = [d.get("domain_id") for d in domains if isinstance(d, dict)]
-    if (len(domains) != 30 or len(ids) != len(domains)
-            or set(ids) != EXPECTED_DOMAIN_IDS or len(ids) != len(set(ids))):
+    valid_ids = [item for item in ids if isinstance(item, str)]
+    if (len(domains) != 30 or len(ids) != len(domains) or len(valid_ids) != len(ids)
+            or set(valid_ids) != EXPECTED_DOMAIN_IDS or len(valid_ids) != len(set(valid_ids))):
         errors.append("extension must contain exactly the unique domain IDs D01-D30")
 
     for index, domain in enumerate(domains):
@@ -103,8 +104,10 @@ def validate(extension: Any, catalog: Any, matrix: Any) -> list[str]:
         errors.append("canonical catalog events must be a list")
         events = []
     event_ids = [e.get("event_id") for e in events if isinstance(e, dict)]
-    if (len(events) != 160 or len(event_ids) != len(events)
-            or set(event_ids) != EXPECTED_EVENT_IDS or len(event_ids) != len(set(event_ids))):
+    valid_event_ids = [item for item in event_ids if isinstance(item, str)]
+    if (len(events) != 160 or len(event_ids) != len(events) or len(valid_event_ids) != len(event_ids)
+            or set(valid_event_ids) != EXPECTED_EVENT_IDS
+            or len(valid_event_ids) != len(set(valid_event_ids))):
         errors.append("canonical catalog must preserve exactly E001-E160")
 
     scenarios = matrix.get("scenarios")
@@ -112,9 +115,10 @@ def validate(extension: Any, catalog: Any, matrix: Any) -> list[str]:
         errors.append("operational matrix scenarios must be a list")
         scenarios = []
     scenario_ids = [s.get("id") for s in scenarios if isinstance(s, dict)]
+    valid_scenario_ids = [item for item in scenario_ids if isinstance(item, str) and item]
     if (len(scenarios) != 140 or len(scenario_ids) != len(scenarios)
-            or any(not isinstance(item, str) or not item for item in scenario_ids)
-            or len(scenario_ids) != len(set(scenario_ids))):
+            or len(valid_scenario_ids) != len(scenario_ids)
+            or len(valid_scenario_ids) != len(set(valid_scenario_ids))):
         errors.append("operational matrix must preserve 140 unique scenario IDs")
 
     scope = extension.get("scope")
@@ -145,7 +149,7 @@ def main() -> int:
         return 2
     errors = validate(extension, catalog, matrix)
     if errors:
-        print("\\n".join(f"ERROR: {error}" for error in errors), file=sys.stderr)
+        print("\n".join(f"ERROR: {error}" for error in errors), file=sys.stderr)
         return 1
     print("PASS: 30 universal taxonomy domains; canonical E001-E160 and 140 operational IDs preserved")
     print("PASS: taxonomy remains proposed; no semantic mapping or runtime coverage promoted")
