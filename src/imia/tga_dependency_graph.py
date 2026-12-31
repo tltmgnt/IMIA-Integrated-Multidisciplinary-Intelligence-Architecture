@@ -19,7 +19,7 @@ def assess_transformation_dependencies(plans: Sequence[Mapping[str, Any]]) -> di
     its contract is invalid, a prerequisite is missing, it participates in a
     cycle, or any prerequisite is blocked. A topological order is returned only
     when every supplied plan is structurally valid and the graph is complete
-    and acyclic.
+    and acyclic. Iterative traversal avoids recursion-limit failures on deep DAGs.
     """
     if isinstance(plans, (str, bytes)) or not isinstance(plans, Sequence):
         raise ValueError("plans must be a sequence of transformation-plan objects")
@@ -55,28 +55,38 @@ def assess_transformation_dependencies(plans: Sequence[Mapping[str, Any]]) -> di
         if absent:
             missing[plan_id] = absent
 
-    # Three-colour DFS identifies the actual cycle members, not merely nodes
-    # downstream of a cycle.
+    # Iterative three-colour DFS reports actual cycle members without relying
+    # on Python's recursion limit.
     colour: dict[str, int] = {node: 0 for node in by_id}
-    stack: list[str] = []
+    path: list[str] = []
+    path_positions: dict[str, int] = {}
     cycle_nodes: set[str] = set()
-
-    def visit(node: str) -> None:
-        colour[node] = 1
-        stack.append(node)
-        for prerequisite in dependencies[node]:
+    for root in sorted(by_id):
+        if colour[root] != 0:
+            continue
+        colour[root] = 1
+        path_positions[root] = len(path)
+        path.append(root)
+        frames: list[tuple[str, Any]] = [(root, iter(dependencies[root]))]
+        while frames:
+            node, neighbours = frames[-1]
+            try:
+                prerequisite = next(neighbours)
+            except StopIteration:
+                frames.pop()
+                colour[node] = 2
+                path.pop()
+                path_positions.pop(node, None)
+                continue
             if prerequisite not in by_id:
                 continue
             if colour[prerequisite] == 0:
-                visit(prerequisite)
+                colour[prerequisite] = 1
+                path_positions[prerequisite] = len(path)
+                path.append(prerequisite)
+                frames.append((prerequisite, iter(dependencies[prerequisite])))
             elif colour[prerequisite] == 1:
-                cycle_nodes.update(stack[stack.index(prerequisite):])
-        stack.pop()
-        colour[node] = 2
-
-    for node in sorted(by_id):
-        if colour[node] == 0:
-            visit(node)
+                cycle_nodes.update(path[path_positions[prerequisite]:])
 
     reasons: dict[str, list[str]] = {node: [] for node in by_id}
     for node, errors in contract_errors.items():
@@ -86,18 +96,6 @@ def assess_transformation_dependencies(plans: Sequence[Mapping[str, Any]]) -> di
     for node in sorted(cycle_nodes):
         reasons[node].append("DEPENDENCY_CYCLE")
 
-    # Propagate blocking transitively from invalid/missing/cyclic prerequisites.
-    changed = True
-    while changed:
-        changed = False
-        for node in sorted(by_id):
-            for prerequisite in dependencies[node]:
-                if prerequisite in by_id and reasons[prerequisite]:
-                    reason = f"BLOCKED_DEPENDENCY: {prerequisite}"
-                    if reason not in reasons[node]:
-                        reasons[node].append(reason)
-                        changed = True
-
     indegree = {node: 0 for node in by_id}
     dependents: dict[str, list[str]] = {node: [] for node in by_id}
     for node, prereqs in dependencies.items():
@@ -105,6 +103,22 @@ def assess_transformation_dependencies(plans: Sequence[Mapping[str, Any]]) -> di
             if prerequisite in by_id:
                 indegree[node] += 1
                 dependents[prerequisite].append(node)
+
+    # Propagate blocking once through reverse edges (linear in V + E).
+    blocked_queue = [node for node, node_reasons in reasons.items() if node_reasons]
+    blocked_seen = set(blocked_queue)
+    cursor = 0
+    while cursor < len(blocked_queue):
+        prerequisite = blocked_queue[cursor]
+        cursor += 1
+        for dependent in dependents[prerequisite]:
+            reason = f"BLOCKED_DEPENDENCY: {prerequisite}"
+            if reason not in reasons[dependent]:
+                reasons[dependent].append(reason)
+            if dependent not in blocked_seen:
+                blocked_seen.add(dependent)
+                blocked_queue.append(dependent)
+
     ready = [node for node, degree in indegree.items() if degree == 0]
     heapq.heapify(ready)
     order: list[str] = []
