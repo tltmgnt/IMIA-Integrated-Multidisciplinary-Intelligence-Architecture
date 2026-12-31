@@ -34,16 +34,16 @@ def _valid_mapping(mapping: Any, prefix: str, scenario_ids: set[str],
         if not _nonempty(mapping.get(field)):
             errors.append(f"{prefix}.{field} must be a non-empty string")
     kind = mapping.get("target_kind")
-    if kind not in KINDS:
+    if not isinstance(kind, str) or kind not in KINDS:
         errors.append(f"{prefix}.target_kind is invalid")
     elif _nonempty(mapping.get("target_id")):
         valid_ids = scenario_ids if kind == "operational_scenario" else event_ids
         if mapping["target_id"] not in valid_ids:
             errors.append(f"{prefix}.target_id does not exist in its declared source inventory")
-    if mapping.get("relationship") not in RELATIONSHIPS:
+    if not isinstance(mapping.get("relationship"), str) or mapping["relationship"] not in RELATIONSHIPS:
         errors.append(f"{prefix}.relationship is invalid")
     status = mapping.get("status")
-    if status not in STATUSES:
+    if not isinstance(status, str) or status not in STATUSES:
         errors.append(f"{prefix}.status is invalid")
     refs = mapping.get("evidence_refs")
     if not isinstance(refs, list) or any(not _nonempty(ref) for ref in refs):
@@ -141,10 +141,13 @@ def validate_crosswalk(value: Any, taxonomy: Any, matrix: Any, catalog: Any) -> 
                 if mid in mapping_ids:
                     errors.append(f"{mprefix}.mapping_id must be globally unique")
                 mapping_ids.add(mid)
-            target = (mapping.get("target_kind"), mapping.get("target_id"))
-            if target in local_targets:
-                errors.append(f"{mprefix} duplicates a target within its domain")
-            local_targets.add(target)
+            target_kind = mapping.get("target_kind")
+            target_id = mapping.get("target_id")
+            if isinstance(target_kind, str) and isinstance(target_id, str):
+                target = (target_kind, target_id)
+                if target in local_targets:
+                    errors.append(f"{mprefix} duplicates a target within its domain")
+                local_targets.add(target)
             if mapping.get("status") == "APPROVED":
                 approved += 1
         expected_status = "UNMAPPED" if not mappings else (
