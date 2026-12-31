@@ -1,5 +1,12 @@
 import pytest
-from imia.dependency_impact import (\n    ComponentContract,\n    DependencyGraph,\n    InterfaceBinding,\n    InterfaceContract,\n    analyze_interface_compatibility,\n    reopen_dependents,\n)
+from imia.dependency_impact import (
+    ComponentContract,
+    DependencyGraph,
+    InterfaceBinding,
+    InterfaceContract,
+    analyze_interface_compatibility,
+    reopen_dependents,
+)
 from imia.tect_controller import Controller
 
 
@@ -174,3 +181,26 @@ def test_interface_contracts_reject_duplicate_component_and_invalid_contract():
     assert report["status"] == "INCOMPATIBLE"
     assert any("duplicate component" in error for error in report["errors"])
     assert any("interface_id must be nonempty" in error for error in report["errors"])
+
+
+
+def test_interface_analyzer_fails_closed_on_malformed_contract_collections():
+    components = [ComponentContract("worker", provides=None, requires=None)]
+    report = analyze_interface_compatibility(components, [])
+    assert report["status"] == "INCOMPATIBLE"
+    assert any("provides must be a list or tuple" in error for error in report["errors"])
+    assert any("requires must be a list or tuple" in error for error in report["errors"])
+
+
+def test_interface_analyzer_fails_closed_on_unhashable_binding_endpoints():
+    components = [
+        ComponentContract("provider", provides=(InterfaceContract("api", "1"),)),
+        ComponentContract("consumer", requires=(InterfaceContract("api", "1"),)),
+    ]
+    report = analyze_interface_compatibility(
+        components,
+        [InterfaceBinding(["consumer"], "provider", "api", "1")],
+    )
+    assert report["status"] == "INCOMPATIBLE"
+    assert any("binding consumer and provider IDs must be strings" in error
+               for error in report["errors"])
