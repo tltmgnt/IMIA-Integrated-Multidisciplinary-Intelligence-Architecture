@@ -213,7 +213,7 @@
       "classification_status": "UNCLASSIFIED",
       "coverage": {
         "detection": "NOT_TESTED",
-        "classification": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
         "handling": "NOT_TESTED",
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
@@ -240,7 +240,7 @@
       "classification_status": "UNCLASSIFIED",
       "coverage": {
         "detection": "NOT_TESTED",
-        "classification": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
         "handling": "NOT_TESTED",
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
