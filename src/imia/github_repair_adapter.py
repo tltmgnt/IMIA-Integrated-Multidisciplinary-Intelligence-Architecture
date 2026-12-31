@@ -149,7 +149,8 @@ class GitHubRESTReadOnlyAdapter:
                 match = _RUN_ID.search(details) if isinstance(details, str) else None
                 if match:
                     run_id = int(match.group(1))
-                    cache.setdefault(run_id, self._jobs_for_run(repo, run_id))
+                    if run_id not in cache:
+                        cache[run_id] = self._jobs_for_run(repo, run_id)
                     failed = [job for job in cache[run_id] if job.get("conclusion") == "failure"]
                     named = [job for job in failed if job.get("name") == name]
                     candidates = named or (failed if len(failed) == 1 else [])
