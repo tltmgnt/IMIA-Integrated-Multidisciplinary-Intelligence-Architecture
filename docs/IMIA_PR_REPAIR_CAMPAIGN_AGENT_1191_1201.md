@@ -4,7 +4,7 @@
 
 ## Mission and current lineage
 
-Coordinate the lifecycle and evidence audit for PRs #1191 through #1201. The campaign agent observes each PR, binds check evidence to its exact head SHA, applies deterministic TECT gates, and emits a hash-bound decision report. Model output is advisory only.
+Coordinate the lifecycle and evidence audit for PRs #1191 through #1201. The campaign agent observes each PR, binds check evidence to its exact head SHA, applies deterministic TECT gates, and emits a hash-bound decision report. Model output is advisory only. A non-author GitHub approval is not proof that the reviewer is independent of the patch worker; the trusted host must establish that identity separation before review status can be PASS.
 
 | PR | Purpose | Campaign treatment |
 |---|---|---|
@@ -29,7 +29,7 @@ This catalog describes PR intent and lineage. It does not imply that each compon
 3. **Validate identity:** require repository and PR number to match the requested target. Validate commit SHAs and merged/closed metadata. Reject malformed or inconsistent observations.
 4. **Freshness filter:** only check-runs whose head SHA equals the currently observed PR head can contribute to success. Stale evidence is ignored.
 5. **Lifecycle decision:**
-   - Merged: verify exact-head checks and distinct independent review. Missing evidence becomes a gap, not a success.
+   - Merged: verify exact-head checks and a distinct independent review. A non-author PR approval is only an approval signal, not proof of reviewer/worker separation. Missing evidence becomes a gap, not a success.
    - Closed, unmerged: preserve closure; audit disposition; never auto-reopen.
    - Open, superseded: recommend human-confirmed closure; never merge the stale alternative.
    - Open, no exact-head checks: wait for evidence.
