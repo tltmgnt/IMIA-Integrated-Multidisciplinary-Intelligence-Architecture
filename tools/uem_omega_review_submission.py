@@ -34,13 +34,14 @@ def authorize_signed_review(
     key_id: str,
     signature_hex: str,
     registry_path: str | Path,
+    verification_time: str,
 ) -> ReviewAuthorizationReceipt:
     """Verify an enrolled-key signature and emit a digest-bound authorization receipt."""
     if not verify_review_digest(review):
         raise ValueError("review must be an untampered semantic review")
     verify_signed_review(
         review, key_id=key_id, signature_hex=signature_hex,
-        registry_path=registry_path,
+        registry_path=registry_path, verification_time=verification_time,
     )
     receipt = ReviewAuthorizationReceipt(
         schema="imia.uem_omega.review_authorization_receipt.v1",
