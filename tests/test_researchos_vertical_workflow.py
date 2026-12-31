@@ -15,6 +15,7 @@ def _workflow(
     tmp_path, *, approved=True, authorized=True, action_calls=None,
     store=None, session_id="vertical-session", agent_calls=None,
     approval_calls=None, authorization_calls=None, signing_key=None,
+    adapter_capabilities=None, capability_verifier=None,
 ):
     key = signing_key or Ed25519PrivateKey.generate()
     calls = action_calls if action_calls is not None else []
@@ -43,20 +44,23 @@ def _workflow(
         calls.append((action, dict(payload), idempotency_key))
         return {"accepted": True, "action": action}
 
+    capabilities = adapter_capabilities or {
+        "schema": "researchos.action-adapter-capabilities.v1",
+        "adapter_id": "test-idempotent-adapter",
+        "contract_version": "1",
+        "atomic_idempotency": True,
+        "original_result_replay": True,
+    }
+    verifier = capability_verifier or (
+        lambda descriptor: descriptor["atomic_idempotency"] is True
+        and descriptor["original_result_replay"] is True
+    )
     workflow = ResearchOSVerticalWorkflow(
         event_store=store or ResearchEventStore(tmp_path / "events.sqlite3"),
         session_id=session_id, agent=agent,
         human_approval=human_approval, authorize=authorize,
-        execute_action=execute,
-        adapter_capabilities={
-            "schema": "researchos.action-adapter-capabilities.v1",
-            "adapter_id": "test-idempotent-adapter",
-            "contract_version": "1",
-            "atomic_idempotency": True,
-            "original_result_replay": True,
-        },
-        verify_adapter_capabilities=lambda descriptor: descriptor["atomic_idempotency"] is True
-            and descriptor["original_result_replay"] is True,
+        execute_action=execute, adapter_capabilities=capabilities,
+        verify_adapter_capabilities=verifier,
         signing_key=key, trusted_public_key=key.public_key(), key_id="test-runner-key",
     )
     return workflow, request, calls, agent_history, approval_history, authorization_history
@@ -522,3 +526,24 @@ def test_unclassified_event_recording_failure_surfaces_evidence_loss_and_blocks(
     workflow.store.append_event_once = original
     assert calls == []
     assert workflow.store.read_events("vertical-session") == []
+
+
+def test_adapter_without_required_capabilities_is_blocked_even_if_verifier_returns_true(tmp_path):
+    workflow, request, calls, *_ = _workflow(
+        tmp_path,
+        adapter_capabilities={
+            "schema": "researchos.action-adapter-capabilities.v1",
+            "adapter_id": "unsafe-adapter",
+            "contract_version": "1",
+            "atomic_idempotency": False,
+            "original_result_replay": True,
+        },
+        capability_verifier=lambda _descriptor: True,
+    )
+    with pytest.raises(WorkflowBlocked, match="does not declare required"):
+        workflow.run(request)
+    assert calls == []
+    assert any(
+        e["event_type"] == "ACTION_ADAPTER_CAPABILITY_REJECTED"
+        for e in workflow.store.read_events("vertical-session")
+    )
