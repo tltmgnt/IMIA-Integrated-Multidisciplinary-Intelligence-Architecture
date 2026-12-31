@@ -100,7 +100,7 @@
       "failure_response": "Fail closed; preserve diagnostics and do not rewrite records.",
       "recovery_path": "Operator investigation and versioned correction/supersession; no destructive repair.",
       "terminal_disposition": "BLOCKED pending reconciliation.",
-      "test_reference": "tests/test_researchos_vertical_workflow.py (attempt-ledger validation tests pending)",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_duplicate_attempt_number_in_verified_event_history_blocks_retry",
       "governance_requirement": "Human/operator governance required before resumption.",
       "classification_status": "UNCLASSIFIED",
       "coverage": {
@@ -127,7 +127,7 @@
       "failure_response": "Quarantine the session; preserve both records.",
       "recovery_path": "Investigate and append a governed reconciliation record; never rewrite history.",
       "terminal_disposition": "BLOCKED pending review.",
-      "test_reference": "tests/test_researchos_vertical_workflow.py (identity mismatch test pending)",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_outcome_identity_mismatch_blocks_retry",
       "governance_requirement": "No automatic evidence or action-state promotion.",
       "classification_status": "UNCLASSIFIED",
       "coverage": {
@@ -154,7 +154,7 @@
       "failure_response": "No writes claimed if the store is unavailable/corrupt.",
       "recovery_path": "Restore only from a separately verified copy under operator governance.",
       "terminal_disposition": "QUARANTINED.",
-      "test_reference": "tests/test_researchos_vertical_workflow.py (store corruption regression coverage pending)",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_corrupt_event_store_quarantines_restart_before_adapter_call",
       "governance_requirement": "Human review; no automated history repair.",
       "classification_status": "UNCLASSIFIED",
       "coverage": {
@@ -208,7 +208,7 @@
       "failure_response": "No automatic retry where duplicate side effects are possible.",
       "recovery_path": "Human reconciliation or approved adapter with atomic deduplication.",
       "terminal_disposition": "BLOCKED / MANUAL_RECONCILIATION_REQUIRED.",
-      "test_reference": "tests/test_researchos_vertical_workflow.py (adapter contract enforcement test pending)",
+      "test_reference": "tests/test_researchos_vertical_workflow.py",
       "governance_requirement": "Explicit human/host authorization required.",
       "classification_status": "UNCLASSIFIED",
       "coverage": {
@@ -235,7 +235,7 @@
       "failure_response": "If recording fails, surface evidence-loss failure and block.",
       "recovery_path": "Add reviewed catalog mapping and regression test as a superseding record.",
       "terminal_disposition": "BLOCKED until reviewed.",
-      "test_reference": "tests/test_researchos_vertical_workflow.py (unknown-event runtime adapter not implemented)",
+      "test_reference": "tests/test_researchos_vertical_workflow.py",
       "governance_requirement": "Canonical E001-E160 mapping remains under taxonomy authority.",
       "classification_status": "UNCLASSIFIED",
       "coverage": {
