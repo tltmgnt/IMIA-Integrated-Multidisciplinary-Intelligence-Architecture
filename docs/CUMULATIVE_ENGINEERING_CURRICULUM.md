@@ -1167,3 +1167,12 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Preserved boundary:** workflow success is not independent review or scientific acceptance. Missing job evidence is NOT_ESTABLISHED, not a diagnosed test failure.
 - **Source lineage:** the original PR #1188 branch remains unchanged; this integration branch is based on current main after PR #1199 merge. Historical PR #1188 documentation is not copied wholesale because it contains stale status claims about other PRs.
 - **Status:** source port and focused security regression implemented; exact-head CI, full suite, and review pending.
+
+
+### E13 — Durable agent-run journal and TECT repair orchestration (IMPLEMENTED; EXACT-HEAD CI PENDING)
+
+- **Source lineage:** selective port of useful #1187 changes onto a fresh branch based on current `main`; original stale branch remains unchanged.
+- **Implementation:** append-only JSONL run journal with sequence/hash-chain validation; optional persistence for successful and partial agent-network runs; fail-closed reporting when persistence fails; structured seven-role TECT repair review orchestration; head-SHA-bound reports and digest-bound dossier; focused runtime workflow and tests.
+- **Authority boundary:** adapters are caller-supplied and must be independently configured. This runtime does not itself provide model inference, credentials, sandbox isolation, GitHub writes, approvals, merges, or scientific truth. A review-ready dossier is only ready for independent human review, not TECT-X acceptance.
+- **Storage boundary:** single writer per journal path. Hash chaining detects edits relative to the stored chain but does not prevent full-chain rewrite, authenticate the writer, or provide trusted time. External protected anchors and backup controls remain future work.
+- **Verification:** source port prepared; exact-head Ruff, focused tests, and aggregate CI pending. No PASS or merge is claimed until current-head results are inspected.

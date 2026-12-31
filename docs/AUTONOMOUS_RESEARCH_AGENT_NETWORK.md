@@ -48,3 +48,27 @@ pytest -q tests/test_agent_network.py tests/test_agent_runtime.py
 ```
 
 A passing test suite validates software behavior only; it does not establish scientific correctness or agent capability.
+
+
+## Durable run journal and TECT repair orchestration
+
+`imia.agent_run_journal.AgentRunJournal` stores caller-supplied run snapshots in
+append-only JSONL records. Sequence numbers, prior-record hashes, and canonical
+payload hashes are replay-validated; malformed, reordered, duplicated, or
+modified records fail closed. The implementation requires one writer per
+journal path. A hash chain does not authenticate writers or prevent a privileged
+actor from rewriting the complete file; use protected backups and external
+integrity anchors for stronger rollback resistance.
+
+Pass a journal to `run_agent_network(..., journal=journal)` to persist both
+successful and partial runs. Persistence is opt-in. If journal append fails,
+the returned result is marked incomplete while retaining in-memory proposals
+and TECT-X history. Avoid storing credentials or secrets in payloads.
+
+`imia.tect_pr_repair.TECTRepairOrchestrator` coordinates supplied read-only
+review adapters for repository reconnaissance, CI triage, root-cause review,
+patch review, test design, adversarial audit, and evidence control. Reports
+must bind to the requested head SHA and include evidence references for a
+review-ready dossier. The runtime does not supply an LLM, GitHub credentials,
+sandbox, source-writing capability, approval, merge, or scientific acceptance.
+A `READY_FOR_INDEPENDENT_REVIEW` dossier is not TECT-X ACCEPT.

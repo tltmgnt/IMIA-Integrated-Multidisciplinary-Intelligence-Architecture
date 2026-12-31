@@ -1,7 +1,9 @@
 import json
+import tempfile
 import unittest
 
 from imia.agent_network import SPECIALISTS, run_agent_network
+from imia.agent_run_journal import AgentRunJournal
 from imia.tect_controller import Controller
 
 
@@ -90,6 +92,47 @@ class AgentNetworkTests(unittest.TestCase):
         self.assertEqual(result.proposals[0].role, "mathematics")
         self.assertEqual(result.claim_ids, ())
         self.assertIn("mathematics", result.error)
+
+
+    def test_persists_successful_run_and_partial_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            journal = AgentRunJournal(f"{directory}/runs.jsonl")
+            successful = run_agent_network(
+                DeterministicProvider(), "Question", "journal-run-1",
+                journal=journal,
+            )
+            self.assertTrue(successful.completed)
+            self.assertTrue(journal.get("journal-run-1")["completed"])
+            self.assertEqual(len(journal.get("journal-run-1")["tect_events"]), 8)
+
+            class FailingProvider(DeterministicProvider):
+                def generate(self, role, context):
+                    if role == "chemistry":
+                        raise RuntimeError("provider failed")
+                    return super().generate(role, context)
+
+            partial = run_agent_network(
+                FailingProvider(), "Question", "journal-run-2", journal=journal
+            )
+            self.assertFalse(partial.completed)
+            stored = journal.get("journal-run-2")
+            self.assertEqual(stored["error"], "chemistry: RuntimeError")
+            self.assertEqual(len(stored["tect_events"]), 3)
+            self.assertEqual(len(journal.read_all()), 2)
+
+    def test_journal_failure_fails_closed_without_losing_proposals(self):
+        class BrokenJournal:
+            def append(self, payload):
+                raise OSError("storage unavailable")
+
+        result = run_agent_network(
+            DeterministicProvider(), "Question", "journal-failure",
+            journal=BrokenJournal(),
+        )
+        self.assertFalse(result.completed)
+        self.assertEqual(len(result.proposals), 8)
+        self.assertEqual(len(result.controller.history()), 8)
+        self.assertEqual(result.error, "journal: OSError")
 
 
 if __name__ == "__main__":
