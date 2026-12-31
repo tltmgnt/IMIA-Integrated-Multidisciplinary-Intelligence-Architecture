@@ -138,3 +138,8 @@ def test_failure_diagnosis_is_deterministic_and_unknowns_escalate(log, failure_c
     assert result.decision == decision
     if failure_class in {"UNKNOWN", "MISSING_LOG"}:
         assert result.root_cause is None
+
+
+def test_unknown_required_check_policy_blocks_acceptance():
+    result = decide_pr(TARGETS[0], observation(required_checks=(), checks=(check(),)))
+    assert result.decision == "WAIT_FOR_REQUIRED_CHECK_POLICY"
