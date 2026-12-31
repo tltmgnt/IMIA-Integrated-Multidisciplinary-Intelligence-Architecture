@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from imia.pr_repair_orchestrator import HostAuthorization, PatchFile, PatchProposal
 from imia.github_repair_writer import AuthorizedGitHubBranchWriter, GitHubWriteError
+from imia.pr_repair_orchestrator import HostAuthorization, PatchFile, PatchProposal
 
 HEAD = "a" * 40
 CANDIDATE = "b" * 40
