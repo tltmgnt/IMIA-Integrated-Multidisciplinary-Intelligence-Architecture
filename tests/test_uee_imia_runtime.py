@@ -1,20 +1,24 @@
 import hashlib
 import json
 from types import SimpleNamespace
+
 import pytest
+
 from imia.research_event_store import ResearchEventStore
 from imia.uee_imia_runtime import (
-    RUNTIME_EVENT_RECORDED, RuntimeBridgeError, record_uee_runtime_event,
+    RUNTIME_EVENT_RECORDED,
+    RuntimeBridgeError,
+    record_uee_runtime_event,
     validate_uee_snapshots,
 )
 
 
 def snapshots():
-    fields = dict(domain="test", trigger="observed", precondition="known",
-                  eventuality="observed condition", required_response="record",
-                  proposed_transition="CONTINUE", evidence_required=["raw output"],
-                  failure_response="quarantine", recovery_action="retry safely",
-                  terminal_disposition="CONTINUE")
+    fields = {"domain": "test", "trigger": "observed", "precondition": "known",
+              "eventuality": "observed condition", "required_response": "record",
+              "proposed_transition": "CONTINUE", "evidence_required": ["raw output"],
+              "failure_response": "quarantine", "recovery_action": "retry safely",
+              "terminal_disposition": "CONTINUE"}
     catalog_events = [{"event_id": f"E{i:03d}", **fields} for i in range(1, 161)]
     registry_events = [{**item, "mapping_status": "NOT_MAPPED",
                         "dependencies": {"status": "NOT_MAPPED", "upstream_event_ids": [],
