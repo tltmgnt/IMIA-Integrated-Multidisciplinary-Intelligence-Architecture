@@ -74,7 +74,8 @@ def test_failure_requires_retained_log_identity_and_diagnostic(tmp_path):
 ])
 def test_non_success_outcomes_are_distinguished(tmp_path, status, conclusion, event_type):
     store = ResearchEventStore(tmp_path / "events.sqlite")
-    github = FakeGitHub([CheckSnapshot("unit", status, conclusion, HEAD, "run-1")])
+    kwargs = {"timeout_seconds": 60} if conclusion == "timed_out" else {}
+    github = FakeGitHub([CheckSnapshot("unit", status, conclusion, HEAD, "run-1", **kwargs)])
     run_github_repair_observation(
         github=github, event_store=store, session_id="s", repository=REPO,
         pr_number=7, workflow_id=f"wf-{event_type}", policy=WorkflowPolicy(("unit",)),
