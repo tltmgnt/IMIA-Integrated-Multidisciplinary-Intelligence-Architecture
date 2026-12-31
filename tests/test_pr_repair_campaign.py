@@ -1,5 +1,3 @@
-from dataclasses import replace
-
 import pytest
 
 from imia.pr_repair_campaign import (
