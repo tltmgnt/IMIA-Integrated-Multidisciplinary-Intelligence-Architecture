@@ -198,5 +198,65 @@ def test_repeated_action_failures_have_distinct_attempts_and_stable_idempotency_
     assert len({event["payload"]["atomic_identity"] for event in unknown}) == 2
     assert all(event["payload"]["idempotency_key"] == adapter_calls[0][2]
                for event in intents + unknown)
-    assert [event["payload"]["attempt_number"] for event in events
-            if event["event_type"] == "ACTION_COMPLETED"] == [3]
+    completed = [event for event in events if event["event_type"] == "ACTION_COMPLETED"]
+    assert [event["payload"]["attempt_number"] for event in completed] == [3]
+    assert completed[0]["payload"]["idempotency_key"] == adapter_calls[0][2]
+
+
+def test_malformed_adapter_result_is_durable_uncertain_outcome_and_retryable(tmp_path):
+    store = ResearchEventStore(tmp_path / "malformed-result-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    first, request, _, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        first.execute_action = lambda *_: ["not", "a", "mapping"]
+        first.run(request)
+
+    events = store.read_events("vertical-session")
+    intent = next(e for e in events if e["event_type"] == "ACTION_INTENT_RECORDED")
+    unknown = next(e for e in events if e["event_type"] == "ACTION_OUTCOME_UNKNOWN")
+    assert unknown["payload"]["attempt_number"] == 1
+    assert unknown["payload"]["failure_stage"] == "result_validation"
+    assert unknown["payload"]["exception_type"] == "TypeError"
+    assert unknown["payload"]["atomic_identity"].endswith("attempt-000001")
+    assert intent["payload"]["idempotency_key"] == unknown["payload"]["idempotency_key"]
+    assert not any(e["event_type"] == "ACTION_COMPLETED" for e in events)
+
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    result = restarted.run(request)
+    assert result["status"] == "COMPLETED"
+    assert len(calls) == 1
+    final_events = store.read_events("vertical-session")
+    completed = next(e for e in final_events if e["event_type"] == "ACTION_COMPLETED")
+    assert completed["payload"]["attempt_number"] == 2
+    assert completed["payload"]["idempotency_key"] == intent["payload"]["idempotency_key"]
+
+
+def test_process_interrupt_after_intent_is_recovered_as_new_attempt(tmp_path):
+    store = ResearchEventStore(tmp_path / "interrupted-attempt-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    first, request, *_ = _workflow(tmp_path, store=store, signing_key=signing_key)
+    first.execute_action = lambda *_: (_ for _ in ()).throw(KeyboardInterrupt())
+    with pytest.raises(KeyboardInterrupt):
+        first.run(request)
+
+    events = store.read_events("vertical-session")
+    assert [e["payload"]["attempt_number"] for e in events
+            if e["event_type"] == "ACTION_INTENT_RECORDED"] == [1]
+    assert not any(e["event_type"] == "ACTION_OUTCOME_UNKNOWN" for e in events)
+    assert not any(e["event_type"] == "ACTION_COMPLETED" for e in events)
+
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    result = restarted.run(request)
+    assert result["status"] == "COMPLETED"
+    assert len(calls) == 1
+    events = store.read_events("vertical-session")
+    assert [e["payload"]["attempt_number"] for e in events
+            if e["event_type"] == "ACTION_INTENT_RECORDED"] == [1, 2]
+    assert [e["payload"]["attempt_number"] for e in events
+            if e["event_type"] == "ACTION_COMPLETED"] == [2]
