@@ -39,6 +39,6 @@ The component-local overlay is `research/p-vs-np/eventuality/RESEARCHOS_VERTICAL
 
 Each caught adapter exception and each invalid/non-canonical adapter result is recorded as ACTION_OUTCOME_UNKNOWN under the same attempt identity as its durable intent. Every retry receives a monotonically increasing attempt number and a distinct append-only identity. ACTION_COMPLETED carries the attempt number and stable idempotency key. A hard interruption may leave an intent without an outcome; the next attempt preserves that original record.
 
-Before retry, the workflow validates contiguous unique intent attempt numbers and requires each uncertain outcome to match its corresponding intent identity. Malformed, duplicate, gapped, orphaned, or mismatched attempt history blocks execution. ResearchEventStore hash-chain corruption fails closed before any adapter call.
+Before retry, the workflow validates contiguous unique intent attempt numbers, requires each uncertain outcome to match its corresponding intent identity, and rejects any idempotency-key drift across attempts. Malformed, duplicate, gapped, orphaned, mismatched, or key-drifted attempt history blocks execution. ResearchEventStore hash-chain corruption fails closed before any adapter call.
 
 This remains at-least-once adapter invocation. Exactly-once external effects require the adapter to atomically deduplicate the stable key and return the original result. Adapter capability is not inferred from a successful test.
