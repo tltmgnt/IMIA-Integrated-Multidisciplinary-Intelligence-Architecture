@@ -140,10 +140,16 @@ pub fn classify_unsat_certificate_eventualities(
                     );
                 }
                 ProofOutcome::InvalidDerivation => {
-                    emit("E057", "Certificate contains an invalid DRAT derivation step.");
+                    emit(
+                        "E057",
+                        "Certificate contains an invalid DRAT derivation step.",
+                    );
                 }
                 ProofOutcome::UnsupportedProfileFeature => {
-                    emit("E062", "Certificate requires an unsupported DRAT profile feature.");
+                    emit(
+                        "E062",
+                        "Certificate requires an unsupported DRAT profile feature.",
+                    );
                 }
             },
             Err(error) => {
@@ -151,7 +157,10 @@ pub fn classify_unsat_certificate_eventualities(
                 if message.contains("outside dimacs variable range")
                     || message.contains("variable range")
                 {
-                    emit("E056", "Certificate references a variable or clause literal outside the formula range.");
+                    emit(
+                        "E056",
+                        "Certificate references a variable or clause literal outside the formula range.",
+                    );
                 } else if message.contains("not utf-8")
                     || message.contains("malformed")
                     || message.contains("missing zero")
@@ -159,31 +168,46 @@ pub fn classify_unsat_certificate_eventualities(
                     || message.contains("duplicate literal")
                     || message.contains("no terminating zero")
                 {
-                    emit("E055", "Certificate is malformed under the supported bounded text-DRAT grammar.");
+                    emit(
+                        "E055",
+                        "Certificate is malformed under the supported bounded text-DRAT grammar.",
+                    );
                 } else {
-                    emit("E057", "Certificate checker rejected a derivation or source-bound verification step.");
+                    emit(
+                        "E057",
+                        "Certificate checker rejected a derivation or source-bound verification step.",
+                    );
                 }
             }
         }
     }
 
     if o.checker_crashed {
-        emit("E060", "Supervisor evidence records a certificate-checker crash.");
+        emit(
+            "E060",
+            "Supervisor evidence records a certificate-checker crash.",
+        );
     }
     if o.checker_version_disagreement {
-        emit("E061", "Actual checker-version comparison produced conflicting outcomes.");
+        emit(
+            "E061",
+            "Actual checker-version comparison produced conflicting outcomes.",
+        );
     }
     if o.independent_checker_unavailable || o.independent_checker_identity.is_none() {
-        emit("E063", "No available independent checker identity is bound to this observation.");
+        emit(
+            "E063",
+            "No available independent checker identity is bound to this observation.",
+        );
     }
     if o.provenance_missing {
-        emit("E064", "Upstream provenance validation explicitly reported missing provenance.");
+        emit(
+            "E064",
+            "Upstream provenance validation explicitly reported missing provenance.",
+        );
     }
     if o.independent_reproduction_failed {
-        emit(
-            "E065",
-            "An attempted independent reproduction failed.",
-        );
+        emit("E065", "An attempted independent reproduction failed.");
     }
 
     Ok(events)
