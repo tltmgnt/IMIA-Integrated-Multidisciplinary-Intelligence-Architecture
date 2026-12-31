@@ -2,6 +2,7 @@ import pytest
 
 from imia.pr_repair_campaign import (
     CampaignPolicyError,
+    diagnose_failure,
     CheckObservation,
     PRObservation,
     PRRepairCampaignAgent,
@@ -118,3 +119,22 @@ def test_campaign_report_is_deterministic_and_hash_bound():
     assert report.verified_merged_count == 11
     assert len(report.report_sha256) == 64
     assert report.report_sha256 == PRRepairCampaignAgent(REPO, FakeObserver(values)).run().report_sha256
+
+
+@pytest.mark.parametrize(
+    ("log", "failure_class", "decision"),
+    [
+        ("ruff check src/module.py\nF401 unused import", "LINT", "DIAGNOSE"),
+        ("pytest: AssertionError: expected 2, got 1", "TEST_ASSERTION", "DIAGNOSE"),
+        ("ModuleNotFoundError: No module named 'example'", "DEPENDENCY", "DIAGNOSE"),
+        ("Temporary failure in name resolution", "EXTERNAL_INFRASTRUCTURE", "DIAGNOSE"),
+        ("unrecognized CI output", "UNKNOWN", "ESCALATE"),
+        ("", "MISSING_LOG", "BLOCK"),
+    ],
+)
+def test_failure_diagnosis_is_deterministic_and_unknowns_escalate(log, failure_class, decision):
+    result = diagnose_failure(log)
+    assert result.failure_class == failure_class
+    assert result.decision == decision
+    if failure_class in {"UNKNOWN", "MISSING_LOG"}:
+        assert result.root_cause is None
