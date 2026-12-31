@@ -130,6 +130,19 @@ class SignedReviewerAuthorizationTests(unittest.TestCase):
         }])
         with self.assertRaises(ReviewerAuthorizationError): self.verify()
 
+    def test_revocation_not_yet_effective_allows_verification(self):
+        self.write_registry([{
+            "key_id": self.key_id, "reviewer_full_name": "Verified Test Reviewer",
+            "public_key_hex": self.public.hex(), "status": "ACTIVE",
+            "valid_from": "2026-01-01T00:00:00Z", "valid_until": "2027-01-01T00:00:00Z",
+            "revoked_at": "2026-12-31T13:01:00Z",
+        }])
+        self.assertTrue(self.verify())
+
+    def test_non_utc_verification_time_rejected(self):
+        with self.assertRaises(ReviewerAuthorizationError):
+            self.verify(verification_time="2026-12-31T13:00:00+01:00")
+
     def test_malformed_validity_metadata_fails_closed(self):
         self.write_registry([{
             "key_id": self.key_id, "reviewer_full_name": "Verified Test Reviewer",
