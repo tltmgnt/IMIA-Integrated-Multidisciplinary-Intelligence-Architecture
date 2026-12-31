@@ -84,7 +84,7 @@ class GitHubRESTObserver:
             merge_sha=merge_sha,
             draft=bool(pr.get("draft", False)),
             checks=tuple(checks),
-            independent_review="PASS" if approved else "NOT_PROVIDED",
+            independent_review=("APPROVAL_PRESENT_NOT_INDEPENDENCE_PROVEN" if approved else "NOT_PROVIDED"),
         )
 
 
