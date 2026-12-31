@@ -14,7 +14,8 @@
 | Repair policy | `pr_repair_orchestrator.py` | Validate path scope, authorization, checks, independent review, and event-chain records | Host supplies authorization |
 | Multi-role review | `tect_pr_repair.py` | Coordinate seven source-SHA-bound review reports | In-process adapters are not security-isolated |
 | Campaign triage | `pr_repair_campaign.py` | Classify bounded PR campaigns and preserve report digest | Not a GitHub write executor |
-| GitHub evidence | `github_repair_workflow.py` and `github_repair_adapter.py` | Normalize workflow evidence and observe exact-head PR/check/job/log state | Read-only observer; logs are bounded and redacted |\n| Authorized branch writer | `github_repair_writer.py` | Apply host-authorized UTF-8 replacements to an existing open PR head branch | Fast-forward-only ref update; no default-branch writes, PR creation, approval, or merge |
+| GitHub evidence | `github_repair_workflow.py` and `github_repair_adapter.py` | Normalize workflow evidence and observe exact-head PR/check/job/log state | Read-only observer; logs are bounded and redacted |
+| Authorized branch writer | `github_repair_writer.py` | Apply host-authorized UTF-8 replacements to an existing open PR head branch | Fast-forward-only ref update; no default-branch writes, PR creation, approval, or merge |
 | CI | `.github/workflows/agentic-repair-runtime.yml` | Test planner, sandbox, policy, and adapter contracts | CI success is software evidence only |
 | Agent instructions | `.github/agents/imia-omega-universal-pr-repair.agent.md` | Govern the operator/agent execution sequence | Requires a compatible agent host and configured tools |
 
