@@ -5,8 +5,8 @@ verify scientific truth, or promote claims beyond PROPOSED.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
 import json
+from dataclasses import asdict, dataclass, field
 from typing import Protocol
 
 from imia.agent_runtime import Proposal, parse_proposal
@@ -92,10 +92,10 @@ def _persist_result(result: AgentNetworkResult, journal) -> AgentNetworkResult:
     if journal is None:
         return result
     if not callable(getattr(journal, "append", None)):
-        raise ValueError("journal must implement append(payload)")
+        raise TypeError("journal must implement append(payload)")
     try:
         journal.append(result.to_dict())
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - provider failures are recorded as incomplete runs  # noqa: BLE001 - journal/provider failures must fail closed
         error = f"journal: {type(exc).__name__}"
         if result.error:
             error = f"{result.error}; {error}"
@@ -112,7 +112,7 @@ def _validate_request(question: str, run_id: str, evidence_ids: tuple[str, ...])
     if not isinstance(run_id, str) or not run_id.strip() or len(run_id) > 128:
         raise ValueError("run_id must be nonempty bounded text")
     if not isinstance(evidence_ids, tuple):
-        raise ValueError("evidence_ids must be a tuple")
+        raise TypeError("evidence_ids must be a tuple")
     if any(not isinstance(item, str) or not item.strip() for item in evidence_ids):
         raise ValueError("invalid evidence ID")
     if len(evidence_ids) != len(set(evidence_ids)):
