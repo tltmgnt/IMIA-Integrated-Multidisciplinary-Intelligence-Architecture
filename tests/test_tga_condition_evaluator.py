@@ -1,4 +1,3 @@
-import copy
 import hashlib
 import json
 
@@ -67,10 +66,24 @@ def test_declared_negative_outcome_is_preserved():
 
 def test_unknown_outcome_is_not_promoted():
     plan = make_plan()
-    condition = plan["preconditions"][0]
-    record = evidence(plan, "PRECONDITION", condition, "a" * 64, "UNKNOWN")
-    result = evaluate_plan_conditions(plan, precondition_evidence={condition: record})
+    first, second = plan["preconditions"]
+    records = {
+        first: evidence(plan, "PRECONDITION", first, "a" * 64, "UNKNOWN"),
+        second: evidence(plan, "PRECONDITION", second, "a" * 64, "SATISFIED"),
+    }
+    result = evaluate_plan_conditions(plan, precondition_evidence=records)
     assert result["preconditions"]["status"] == "UNKNOWN"
+    assert result["preconditions"]["conditions"][0]["status"] == "UNKNOWN"
+
+
+def test_unknown_plus_missing_evidence_remains_not_assessed():
+    plan = make_plan()
+    first = plan["preconditions"][0]
+    record = evidence(plan, "PRECONDITION", first, "a" * 64, "UNKNOWN")
+    result = evaluate_plan_conditions(plan, precondition_evidence={first: record})
+    assert result["preconditions"]["conditions"][0]["status"] == "UNKNOWN"
+    assert result["preconditions"]["conditions"][1]["status"] == "NOT_ASSESSED"
+    assert result["preconditions"]["status"] == "NOT_ASSESSED"
 
 
 @pytest.mark.parametrize("field,value", [
