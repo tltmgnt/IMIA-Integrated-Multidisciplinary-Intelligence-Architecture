@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Read-only GitHub observer and runner for the IMIA PR 1191–1201 campaign."""
 from __future__ import annotations
 
