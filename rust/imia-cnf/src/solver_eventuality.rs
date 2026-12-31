@@ -83,7 +83,9 @@ fn validate_observation(observation: &SolverExecutionObservation) -> Result<(), 
             );
         };
         if !valid_hex(digest, 64) || digest.bytes().any(|byte| byte.is_ascii_uppercase()) {
-            return Err("evidence references must be lowercase content-addressed SHA-256 artifacts".into());
+            return Err(
+                "evidence references must be lowercase content-addressed SHA-256 artifacts".into(),
+            );
         }
         if !unique.insert(reference) {
             return Err("duplicate evidence reference".into());
