@@ -185,6 +185,13 @@ pub fn classify_unsat_certificate_eventualities(
                         "E055",
                         "Certificate is malformed under the supported bounded text-DRAT grammar.",
                     );
+                } else if message.contains("incomplete drat proof")
+                    || message.contains("final empty clause not derived")
+                {
+                    emit(
+                        "E058",
+                        "Certificate contains a valid or parseable derivation prefix but no terminal empty clause.",
+                    );
                 } else {
                     emit(
                         "E057",
