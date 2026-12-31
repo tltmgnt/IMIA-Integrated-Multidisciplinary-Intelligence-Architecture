@@ -1,0 +1,53 @@
+"""Adversarial regression tests for six-campaign dossier validation."""
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from imia.six_campaign_cycle import run_cycle, write_cycle
+from scripts.validate_six_campaign_dossiers import validate_campaign_run
+
+
+class SixCampaignDossierValidationTests(unittest.TestCase):
+    def _run(self, directory: str) -> Path:
+        return write_cycle(run_cycle(), directory)
+
+    def test_valid_six_campaign_run_and_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = validate_campaign_run(self._run(tmp))
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["campaign_count"], 6)
+        self.assertEqual(result["dossier_count"], 6)
+        self.assertEqual(result["solution_claim"], False)
+        self.assertEqual(result["assurance"], "BLOCKED")
+
+    def test_missing_campaign_dossier_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._run(tmp)
+            (root / "navier-stokes.json").unlink()
+            with self.assertRaisesRegex(ValueError, "dossier missing"):
+                validate_campaign_run(root)
+
+    def test_tampered_dossier_is_rejected_by_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._run(tmp)
+            path = root / "navier-stokes.json"
+            path.write_text(path.read_text(encoding="utf-8") + " ", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                validate_campaign_run(root)
+
+    def test_unsupported_claim_promotion_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._run(tmp)
+            import json
+            result_path = root / "results.json"
+            report = json.loads(result_path.read_text(encoding="utf-8"))
+            report["campaigns"][0]["solution_claim"] = True
+            result_path.write_text(json.dumps(report), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unsupported evidence promotion"):
+                validate_campaign_run(root)
+
+
+if __name__ == "__main__":
+    unittest.main()
