@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol
 
@@ -44,6 +44,7 @@ class CheckSnapshot:
     job_id: str | None = None
     log_artifact_id: str | None = None
     diagnostic: str | None = None
+    timeout_seconds: float | None = None
 
 
 class GitHubRepairPort(Protocol):
@@ -220,8 +221,16 @@ def run_github_repair_observation(
             }, "cancelled"
             blockers.append(f"{check.name}: cancelled")
         elif check.status == "completed" and check.conclusion == "timed_out":
+            if (
+                isinstance(check.timeout_seconds, bool)
+                or not isinstance(check.timeout_seconds, (int, float))
+                or check.timeout_seconds <= 0
+            ):
+                blockers.append(f"{check.name}: timeout duration is unavailable; E101 not recorded")
+                counts["timed_out"] += 1
+                continue
             event_id, extra, bucket = "E101", {
-                "status": "timed_out", "timeout_seconds": 1,
+                "status": "timed_out", "timeout_seconds": check.timeout_seconds,
             }, "timed_out"
             blockers.append(f"{check.name}: timed out")
         elif check.status == "completed" and check.conclusion == "skipped":
@@ -295,7 +304,6 @@ def run_github_repair_observation(
         )
         comment_id = github.upsert_pull_request_comment(repository, pr_number, marker, body)
 
-    after_count = len(event_store.read_events(session_id))
     _append_audit(event_store, session_id, "GITHUB_REPAIR_WORKFLOW_OBSERVED", {
         "workflow_id": workflow_id,
         "phase": "OBSERVE_AND_DIAGNOSE",
