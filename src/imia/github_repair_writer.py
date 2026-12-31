@@ -182,11 +182,14 @@ class AuthorizedGitHubBranchWriter:
             branch = pr["head"]["ref"]
             pr_head = pr["head"]["sha"]
             pr_state = pr["state"]
-            base_branch = pr["base"]["ref"]\n            head_repository = pr["head"]["repo"]["full_name"]
+            base_branch = pr["base"]["ref"]
+            head_repository = pr["head"]["repo"]["full_name"]
         except (KeyError, TypeError) as exc:
             raise GitHubWriteError("PR response omitted required head/base identity") from exc
         if pr_state != "open":
             raise GitHubWriteError("only open pull requests can receive repair commits")
+        if head_repository != repo:
+            raise GitHubWriteError("cross-repository PR heads require a separately authorized fork writer")
         if pr_head != expected_head_sha:
             raise GitHubWriteError("PR head changed; re-observe and re-authorize")
         if not isinstance(branch, str) or not branch or branch.lower() in _FORBIDDEN_BRANCH:
