@@ -10,8 +10,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
 from collections.abc import Callable, Mapping
+from datetime import datetime, timezone
 from typing import Any
 
 from imia.research_event_store import ResearchEventStore, event_digest
