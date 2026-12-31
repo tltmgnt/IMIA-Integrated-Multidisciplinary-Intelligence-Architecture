@@ -1,11 +1,11 @@
 import pytest
 
 from imia.pr_repair_campaign import (
+    TARGETS,
     CampaignPolicyError,
     CheckObservation,
     PRObservation,
     PRRepairCampaignAgent,
-    TARGETS,
     decide_pr,
     diagnose_failure,
     validate_observation,
