@@ -69,22 +69,51 @@ jobs:
           test -s /tmp/imia-run.json
           python benchmarks/evaluate_tic_bootstrap_coverage.py --trials 2 --replicates 5 --sample-sizes 4 --output /tmp/tic-bootstrap-coverage.json
           test -s /tmp/tic-bootstrap-coverage.json
-      - name: Execute six domain-faithful bounded campaigns
+      - name: Execute and validate six domain-faithful bounded campaigns
         run: |
           python -m imia.six_campaign_cycle --out /tmp/imia-six-campaigns
-          shopt -s nullglob
-          result_files=(/tmp/imia-six-campaigns/*/results.json)
-          if [[ "${#result_files[@]}" -ne 6 ]]; then
-            echo "::error::Expected exactly six campaign result files; found ${#result_files[@]}."
-            printf 'Discovered: %s\n' "${result_files[@]}"
-            exit 1
-          fi
-          for result_file in "${result_files[@]}"; do
-            if [[ ! -s "$result_file" ]]; then
-              echo "::error::Campaign result is missing or empty: $result_file"
-              exit 1
-            fi
-          done
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          roots = list(Path("/tmp/imia-six-campaigns").iterdir())
+          if len(roots) != 1 or not roots[0].is_dir():
+              raise SystemExit(f"expected one immutable campaign run directory; found {len(roots)}")
+          root = roots[0]
+          result_path = root / "results.json"
+          manifest_path = root / "manifest.json"
+          if not result_path.is_file() or not manifest_path.is_file():
+              raise SystemExit("campaign aggregate result or manifest is missing")
+          report = json.loads(result_path.read_text(encoding="utf-8"))
+          expected = {
+              "riemann-hypothesis", "navier-stokes", "yang-mills-mass-gap",
+              "hodge-conjecture", "birch-swinnerton-dyer", "p-vs-np",
+          }
+          campaigns = report.get("campaigns")
+          if not isinstance(campaigns, list) or len(campaigns) != 6:
+              raise SystemExit(f"expected six campaign records; found {len(campaigns) if isinstance(campaigns, list) else 'invalid'}")
+          actual = [item.get("problem_id") for item in campaigns]
+          if set(actual) != expected or len(set(actual)) != 6:
+              raise SystemExit(f"campaign identity mismatch: {actual!r}")
+          for campaign in campaigns:
+              dossier = root / f"{campaign['problem_id']}.json"
+              if not dossier.is_file() or json.loads(dossier.read_text(encoding="utf-8")) != campaign:
+                  raise SystemExit(f"missing or inconsistent campaign dossier: {dossier.name}")
+              if campaign.get("solution_claim") is not False or campaign.get("assurance") != "BLOCKED":
+                  raise SystemExit(f"unsupported campaign evidence promotion: {campaign['problem_id']}")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          for name, expected_digest in manifest.items():
+              artifact = root / name
+              if not artifact.is_file():
+                  raise SystemExit(f"manifest artifact missing: {name}")
+              actual_digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+              if actual_digest != expected_digest:
+                  raise SystemExit(f"manifest digest mismatch: {name}")
+          if set(manifest) != {path.name for path in root.glob("*.json")}:
+              raise SystemExit("manifest does not enumerate the complete JSON dossier set")
+          print("Validated six campaign records, six dossiers, blocked assurance, and manifest digests.")
+          PY
       - name: Retain six-campaign dossiers
         uses: actions/upload-artifact@v4
         with:
