@@ -1,0 +1,62 @@
+name: UEE topology and curriculum integrity
+
+on:
+  pull_request:
+    paths:
+      - "scripts/validate_uee_topology.py"
+      - "tests/test_uee_topology.py"
+      - "docs/IMIA_OMEGA_UEE_TOPOLOGY_ENGINE.md"
+      - "curriculum/imia_omega_uee_36w.json"
+      - "docs/UEE_EVENTUALITY_MATRIX_V1.json"
+      - "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json"
+      - "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json"
+      - ".github/workflows/uee-topology-assurance.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/validate_uee_topology.py"
+      - "tests/test_uee_topology.py"
+      - "docs/IMIA_OMEGA_UEE_TOPOLOGY_ENGINE.md"
+      - "curriculum/imia_omega_uee_36w.json"
+      - "docs/UEE_EVENTUALITY_MATRIX_V1.json"
+      - "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json"
+      - "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json"
+      - ".github/workflows/uee-topology-assurance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  topology-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate existing UEE topology and curriculum inventories
+        run: |
+          python scripts/validate_uee_topology.py --report /tmp/imia-uee-topology-report.json
+          python -m unittest tests.test_uee_topology -v
+      - name: Publish bounded topology summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("/tmp/imia-uee-topology-report.json")
+          if path.exists():
+              report = json.loads(path.read_text())
+              print(json.dumps({
+                  "assurance_disposition": report.get("assurance_disposition"),
+                  "scope": report.get("scope"),
+                  "verified_event_mappings": report.get("verified_event_mappings"),
+                  "lifecycle_pass_cells": report.get("lifecycle_pass_cells"),
+                  "tga_assessed_events": report.get("tga_assessed_events"),
+                  "errors": report.get("errors"),
+              }, indent=2))
+          else:
+              print("Topology report was not produced; see validation step.")
+          PY
