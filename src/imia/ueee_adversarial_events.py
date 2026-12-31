@@ -141,7 +141,7 @@ def record_adversarial_event(
         details["granted_permission"] = _required(observation.get("granted_permission"), "granted_permission")
     elif event_id == "E121":
         details["secret_type"] = _required(observation.get("secret_type"), "secret_type")
-        details["secret_value_recorded"] = False
+        details["credential_material_captured"] = False
         details["containment_required"] = True
     elif event_id == "E122":
         details["verifier_path"] = _required(observation.get("verifier_path"), "verifier_path")
