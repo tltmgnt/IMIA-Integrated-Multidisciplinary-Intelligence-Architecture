@@ -179,6 +179,8 @@ def record_operations_lifecycle_event(
         details["digest_relation"] = relation
         if relation == "MATCH":
             raise OperationsLifecycleEvidenceError("E152 requires a digest mismatch")
+    if event_id == "E156" and details["prior_verifier_version"] == details["new_verifier_version"]:
+        raise OperationsLifecycleEvidenceError("verifier revalidation requires distinct versions")
     if event_id == "E157" and details["source_schema_version"] == details["target_schema_version"]:
         raise OperationsLifecycleEvidenceError("schema migration requires distinct versions")
     if event_id == "E159":
@@ -225,7 +227,9 @@ def record_operations_lifecycle_event(
         "scientific_truth_established": False,
     }
 
-    if event_id == "E145" and event_store is not None and not orphan:
+    if event_store is not None and event_id in {"E145", "E146"} and not orphan:
+        if not isinstance(event_store, ResearchEventStore):
+            raise OperationsLifecycleEvidenceError("event_store must be a ResearchEventStore")
         history = event_store.read_events(_required(session_id, "session_id"))
         prior = [
             item.get("payload", {}) for item in history
@@ -233,7 +237,7 @@ def record_operations_lifecycle_event(
             and item.get("payload", {}).get("experiment_id") == experiment_id
             and item.get("payload", {}).get("details", {}).get("idempotency_key") == details["idempotency_key"]
         ]
-        if prior:
+        if event_id == "E145" and prior:
             if prior[-1].get("details", {}).get("input_sha256") == details["input_sha256"]:
                 return {
                     "event": prior[-1], "persisted": True, "idempotent_replay": True,
@@ -242,6 +246,11 @@ def record_operations_lifecycle_event(
             raise OperationsLifecycleEvidenceError(
                 "experiment/idempotency key already exists with different input; record E146"
             )
+        if event_id == "E146":
+            if not prior or prior[-1].get("details", {}).get("input_sha256") != details["input_sha256"]:
+                raise OperationsLifecycleEvidenceError(
+                    "E146 must reference the previously recorded E145 input digest"
+                )
 
     if event_store is None:
         return {"event": payload, "persisted": False}
