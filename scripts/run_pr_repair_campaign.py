@@ -23,7 +23,7 @@ class GitHubRESTObserver:
         self.repository = repository
         self.token = token
 
-    def _get(self, path: str):
+    def _get(self, path: str, *, optional: bool = False):
         if not path.startswith("/") or path.startswith("//") or "://" in path:
             raise ValueError("GitHub API path must be relative")
         request = Request(
@@ -38,7 +38,11 @@ class GitHubRESTObserver:
         try:
             with urlopen(request, timeout=30) as response:
                 raw = response.read(8_000_001)
-        except (HTTPError, URLError, TimeoutError) as exc:
+        except HTTPError as exc:
+            if optional and exc.code in {403, 404}:
+                return None
+            raise RuntimeError(f"GitHub read failed for {path}: HTTP {exc.code}") from exc
+        except (URLError, TimeoutError) as exc:
             raise RuntimeError(f"GitHub read failed for {path}: {type(exc).__name__}") from exc
         if len(raw) > 8_000_000:
             raise RuntimeError("GitHub API response exceeded size limit")
@@ -66,6 +70,14 @@ class GitHubRESTObserver:
                 log_digest=None,
             ))
         reviews = self._get(f"/repos/{repository}/pulls/{pr_number}/reviews?per_page=100")
+        protection = self._get(
+            f"/repos/{repository}/branches/{pr['base']['ref']}/protection/required_status_checks",
+            optional=True,
+        )
+        required_checks = () if not protection else tuple(sorted(set(
+            protection.get("contexts", [])
+            + [item.get("context", "") for item in protection.get("checks", []) if item.get("context")]
+        )))
         latest_by_reviewer = {}
         for review in sorted(reviews, key=lambda value: value.get("submitted_at") or ""):
             reviewer = review.get("user", {}).get("login")
@@ -89,6 +101,7 @@ class GitHubRESTObserver:
             merge_sha=merge_sha,
             draft=bool(pr.get("draft", False)),
             checks=tuple(checks),
+            required_checks=required_checks,
             independent_review=("APPROVAL_PRESENT_NOT_INDEPENDENCE_PROVEN" if approved else "NOT_PROVIDED"),
         )
 
