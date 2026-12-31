@@ -113,14 +113,14 @@ pub fn classify_unsat_certificate_eventualities(
         });
     };
 
-    if o.certificate.as_ref().is_none_or(|bytes| bytes.is_empty()) {
+    if match o.certificate.as_ref() { None => true, Some(bytes) => bytes.is_empty() } {
         emit("E054", "UNSAT certificate bytes are absent or empty.");
     } else if o.unsupported_certificate_format {
         emit("E062", "Certificate format is explicitly identified as unsupported by this checker.");
     } else if formula_hash != o.expected_formula_sha256 {
         emit("E059", "Exact DIMACS bytes do not match the expected formula digest.");
     } else {
-        let proof = o.certificate.as_ref().expect("checked Some above");
+        let proof = match o.certificate.as_ref() { Some(proof) => proof, None => unreachable!("missing certificate handled above") };
         match verify_drat_adjudicated(&o.dimacs, proof, Some(&o.expected_formula_sha256)) {
             Ok(report) => match report.adjudication.outcome {
                 ProofOutcome::ValidCompleteRefutation => {
