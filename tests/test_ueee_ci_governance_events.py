@@ -118,3 +118,11 @@ def test_e110_rejects_unchanged_or_malformed_config_digest():
             event_id="E110", context=CONTEXT,
             observation=observation(previous_workflow_config_digest="b" * 64,
                                     current_workflow_config_digest="b" * 64))
+
+
+def test_e103_all_required_checks_missing_accepts_empty_observed_set():
+    result = record_ci_governance_event(
+        event_id="E103", context=CONTEXT,
+        observation=observation(required_checks=["unit", "lint"], observed_checks=[]),
+    )
+    assert result["event"]["details"]["missing_required_checks"] == ["lint", "unit"]
