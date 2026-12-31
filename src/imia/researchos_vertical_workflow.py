@@ -80,9 +80,16 @@ class ResearchOSVerticalWorkflow:
         self.key_id = key_id
         self.tect = Controller()
 
-    def _record(self, event_type: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+    def _record(
+        self, event_type: str, payload: Mapping[str, Any], *, identity_suffix: str | None = None,
+    ) -> dict[str, Any]:
         stable_payload = dict(payload)
-        stable_payload["atomic_identity"] = f"{self.session_id}:{event_type}"
+        identity = f"{self.session_id}:{event_type}"
+        if identity_suffix is not None:
+            if not identity_suffix or ":" in identity_suffix:
+                raise ValueError("identity_suffix must be a non-empty token")
+            identity = f"{identity}:{identity_suffix}"
+        stable_payload["atomic_identity"] = identity
         stable_payload["record_fingerprint"] = _digest(stable_payload)
         event = {
             "sequence": 0,
@@ -102,6 +109,18 @@ class ResearchOSVerticalWorkflow:
             (event for event in self._events() if event["event_type"] == event_type),
             None,
         )
+
+    def _next_action_attempt(self) -> int:
+        """Return the next append-only attempt number, including legacy intent rows."""
+        attempts = []
+        for event in self._events():
+            if event["event_type"] != "ACTION_INTENT_RECORDED":
+                continue
+            number = event["payload"].get("attempt_number", 1)
+            if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+                raise WorkflowBlocked("persisted action attempt number is malformed")
+            attempts.append(number)
+        return max(attempts, default=0) + 1
 
     def run(self, request: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(request, Mapping) or not request:
@@ -284,27 +303,32 @@ class ResearchOSVerticalWorkflow:
             "proposal_digest": proposal_digest,
             "action": action,
         })
+        # Each retry has its own audit identity; the external idempotency key stays stable.
+        attempt_number = self._next_action_attempt()
+        attempt_identity = f"attempt-{attempt_number:06d}"
         # Durable intent is committed before crossing the external side-effect boundary.
         self._record("ACTION_INTENT_RECORDED", {
+            "attempt_number": attempt_number,
             "request_digest": request_digest,
             "proposal_digest": proposal_digest,
             "action": action,
             "idempotency_key": idempotency_key,
             "approval_digest": _digest(approval),
             "authorization_revalidated": True,
-        })
+        }, identity_suffix=attempt_identity)
         try:
             raw_result = self.execute_action(action, action_payload, idempotency_key)
         except Exception as exc:
             # This records a known adapter exception. A hard process/host crash may
             # leave only ACTION_INTENT_RECORDED; both cases resume with the same key.
             self._record("ACTION_OUTCOME_UNKNOWN", {
+                "attempt_number": attempt_number,
                 "request_digest": request_digest,
                 "proposal_digest": proposal_digest,
                 "action": action,
                 "idempotency_key": idempotency_key,
                 "exception_type": type(exc).__name__,
-            })
+            }, identity_suffix=attempt_identity)
             raise WorkflowBlocked(
                 "action outcome is uncertain; retry requires adapter idempotency"
             ) from exc
