@@ -86,3 +86,6 @@ adapter and exact-head fault-injection/replay tests remain open work.
 For the ResearchOS vertical workflow, preserve each ACTION_INTENT_RECORDED event and link ACTION_OUTCOME_UNKNOWN to the same attempt identity. On restart, validate the event-store hash chain and semantic attempt ledger before any callback or side effect. Revalidate host authorization, reuse the exact proposal/approval, and retain the deterministic idempotency key while assigning a new attempt number.
 
 A caught adapter exception or malformed result is uncertain, not failure-free. Record its exception class and failure stage. A process interruption may leave only the intent record; do not synthesize a success or outcome. Duplicate/gapped attempt numbers, orphan outcomes, identity mismatch, or corrupt storage block recovery. If adapter idempotency cannot be guaranteed, require manual reconciliation rather than retrying an unsafe side effect. Never rewrite or truncate historical events.
+
+
+Legacy ResearchOS action histories from before per-attempt numbering are accepted only when their original per-event atomic identities and stable idempotency key match the pre-upgrade contract. A single legacy intent/outcome pair is interpreted as attempt 1; a lone legacy intent is also attempt 1. No historical record is rewritten. Ambiguous or malformed legacy histories block recovery.
