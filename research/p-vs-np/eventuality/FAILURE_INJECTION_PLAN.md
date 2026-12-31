@@ -70,3 +70,20 @@ runtime handlers, event persistence, recovery, or governance paths work.
 The Rust `assurance::eventuality::EventJournal` remains the existing lifecycle
 and append-only journal primitive. A direct GTP Python-to-Rust event-emission
 adapter and exact-head fault-injection/replay tests remain open work.
+
+## ResearchOS vertical action recovery injections
+
+| ID | Injection | Required result | Test reference / status |
+|---|---|---|---|
+| RVO-FI-01 | Two adapter failures with different exception classes | Distinct intent/outcome identities, stable key, monotonic attempts | `test_repeated_action_failures_have_distinct_attempts_and_stable_idempotency_key`; exact-head pending |
+| RVO-FI-02 | Hard process interruption after intent | Preserve intent; restart under new attempt; no fabricated outcome | `test_process_interrupt_after_intent_is_recovered_as_new_attempt`; exact-head pending |
+| RVO-FI-03 | Non-mapping adapter result | Durable uncertain outcome and safe retry | `test_malformed_adapter_result_is_durable_uncertain_outcome_and_retryable`; exact-head pending |
+| RVO-FI-04 | Duplicate attempt number | Block before adapter call | `test_duplicate_attempt_number_in_verified_event_history_blocks_retry`; exact-head pending |
+| RVO-FI-05 | Outcome/intent identity mismatch | Block before adapter call | `test_outcome_identity_mismatch_blocks_retry`; exact-head pending |
+| RVO-FI-06 | Tampered event-store row | Integrity failure; no adapter call | `test_corrupt_event_store_quarantines_restart_before_adapter_call`; exact-head pending |
+
+The component overlay also identifies unavailable adapter idempotency and unclassified runtime events as NOT_IMPLEMENTED. A missing handler is not counted as a passing injection.
+
+| RVO-FI-07 | Mutate the persisted idempotency key across attempts | Block before adapter call; preserve both records | `test_idempotency_key_drift_in_attempt_history_blocks_adapter`; exact-head pending |
+
+| RVO-FI-08 | Resume pre-attempt-number legacy intent/outcome records | Interpret exact legacy pair as attempt 1 and continue with attempt 2 without rewriting history | `test_legacy_intent_and_uncertain_outcome_resume_as_next_attempt`; exact-head pending |

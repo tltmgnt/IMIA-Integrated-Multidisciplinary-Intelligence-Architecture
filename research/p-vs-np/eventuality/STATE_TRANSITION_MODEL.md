@@ -98,3 +98,15 @@ runtime handlers, event persistence, recovery, or governance paths work.
 The Rust `assurance::eventuality::EventJournal` remains the existing lifecycle
 and append-only journal primitive. A direct GTP Python-to-Rust event-emission
 adapter and exact-head fault-injection/replay tests remain open work.
+
+## ResearchOS action attempt substate
+
+The host-governed vertical workflow uses an append-only action substate distinct from the theorem experiment lifecycle:
+
+`AUTHORIZED → ACTION_INTENT_RECORDED(n) → {ACTION_COMPLETED(n), ACTION_OUTCOME_UNKNOWN(n), INTERRUPTED(n)}`
+
+A retry is permitted only after verified history and fresh host authorization:
+
+`ACTION_OUTCOME_UNKNOWN(n) | INTERRUPTED(n) → ACTION_INTENT_RECORDED(n+1)`
+
+Guards: attempt numbers are contiguous and unique; each outcome identity must equal its intent identity; all attempts for one session/request/action retain the same deterministic idempotency key; completed records bind the successful attempt number. A malformed ledger or invalid event-store chain transitions to RECOVERY_REQUIRED/QUARANTINED and blocks adapter invocation. These records do not promote TECT claim status or scientific evidence.

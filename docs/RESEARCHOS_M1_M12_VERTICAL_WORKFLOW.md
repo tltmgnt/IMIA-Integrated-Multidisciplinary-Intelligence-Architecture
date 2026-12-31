@@ -10,14 +10,14 @@
 6. Re-evaluate host authorization on every execution attempt, including after restart.
 7. Commit ACTION_INTENT_RECORDED before crossing the external side-effect boundary.
 8. Execute through an adapter using a deterministic idempotency key.
-9. Record ACTION_COMPLETED, or ACTION_OUTCOME_UNKNOWN when the adapter raises.
-10. On restart, reuse the persisted proposal and approval, revalidate authorization, and retry with the same idempotency key.
+9. Record ACTION_COMPLETED, or ACTION_OUTCOME_UNKNOWN when the adapter raises; both records carry the same monotonically increasing attempt number.
+10. On restart, reuse the persisted proposal and approval, revalidate authorization, and retry with the same idempotency key while assigning a new append-only attempt identity.
 
 ## Recovery and delivery guarantees
 
 The workflow provides a durable intent record and at-least-once invocation of the action adapter after an uncertain outcome. It does **not** provide exactly-once external side effects by itself. The action adapter must atomically deduplicate the deterministic idempotency key and return the original result for repeated calls. If the external system cannot provide that contract, the workflow must remain operationally blocked for manual reconciliation rather than claiming exactly-once behavior.
 
-A hard process/host crash after an external side effect but before ACTION_COMPLETED may leave ACTION_INTENT_RECORDED without ACTION_OUTCOME_UNKNOWN. The next run retries the same adapter key. A caught adapter exception produces ACTION_OUTCOME_UNKNOWN. Both paths preserve the same proposal and approval and require fresh host authorization.
+A hard process/host crash after an external side effect but before ACTION_COMPLETED may leave ACTION_INTENT_RECORDED without ACTION_OUTCOME_UNKNOWN. The next run retries the same adapter key under a new attempt number. A caught adapter exception produces ACTION_OUTCOME_UNKNOWN linked to that attempt. Repeated failures retain separate intent/outcome records, even when exception classes differ. Both paths preserve the same proposal and approval and require fresh host authorization. Legacy pre-attempt-number intent and outcome records are accepted only with their exact original per-event identities and matching stable key; a single legacy intent/outcome pair is treated as attempt 1, and the next attempt is numbered 2. Historical records are never rewritten.
 
 Event history is verified before recovery. Corrupt or inconsistent history fails closed; this workflow does not rewrite, truncate, or repair append-only records.
 
@@ -31,4 +31,14 @@ Event history is verified before recovery. Corrupt or inconsistent history fails
 
 ## Validation
 
-Tests cover approval and authorization denial, signed evidence ordering, action intent ordering, completed-session replay, restart after uncertain external effect, stable idempotency-key reuse, proposal/approval reuse, and authorization revalidation.
+Tests cover approval and authorization denial, signed evidence ordering, action intent ordering, completed-session replay, restart after uncertain external effect, distinct audit identities for repeated failures, stable idempotency-key reuse, proposal/approval reuse, and authorization revalidation.
+
+## Action retry ledger invariants and local eventuality overlay
+
+The component-local overlay is `research/p-vs-np/eventuality/RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json`, validated by its adjacent Draft 2020-12 schema. Its RVO-001–RVO-009 identifiers are local occurrence classes, not canonical E001–E160 assignments. They remain UNCLASSIFIED pending taxonomy review.
+
+Each caught adapter exception and each invalid/non-canonical adapter result is recorded as ACTION_OUTCOME_UNKNOWN under the same attempt identity as its durable intent. Every retry receives a monotonically increasing attempt number and a distinct append-only identity. ACTION_COMPLETED carries the attempt number and stable idempotency key. A hard interruption may leave an intent without an outcome; the next attempt preserves that original record.
+
+Before retry, the workflow validates contiguous unique intent attempt numbers, requires each uncertain outcome to match its corresponding intent identity, and rejects any idempotency-key drift across attempts. Malformed, duplicate, gapped, orphaned, mismatched, or key-drifted attempt history blocks execution. ResearchEventStore hash-chain corruption fails closed before any adapter call.
+
+This remains at-least-once adapter invocation. Exactly-once external effects require the adapter to atomically deduplicate the stable key and return the original result. Adapter capability is not inferred from a successful test.

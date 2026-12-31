@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/research/p-vs-np/eventuality/RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.schema.json",
+  "title": "ResearchOS Vertical Workflow local eventuality overlay",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "scope",
+    "canonical_mapping",
+    "status",
+    "events"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.researchos.vertical_workflow.eventualities.v1"
+    },
+    "scope": {
+      "const": "host-governed ResearchOS action execution and restart recovery"
+    },
+    "canonical_mapping": {
+      "const": "UNCLASSIFIED_PENDING_TAXONOMY_REVIEW"
+    },
+    "status": {
+      "const": "identified_component_overlay_not_exhaustive"
+    },
+    "events": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "trigger",
+        "preconditions",
+        "expected_behavior",
+        "required_response",
+        "state_transition",
+        "evidence_requirements",
+        "failure_response",
+        "recovery_path",
+        "terminal_disposition",
+        "test_reference",
+        "governance_requirement",
+        "classification_status",
+        "coverage"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^RVO-[0-9]{3}$"
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preconditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "expected_behavior": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required_response": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state_transition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_requirements": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "failure_response": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "terminal_disposition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "governance_requirement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification_status": {
+          "const": "UNCLASSIFIED"
+        },
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "detection",
+            "classification",
+            "handling",
+            "evidence",
+            "recovery",
+            "governance"
+          ],
+          "properties": {
+            "detection": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "classification": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "handling": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "evidence": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "recovery": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "governance": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            }
+          }
+        },
+        "implementation_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tested_commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,280 @@
+{
+  "schema": "imia.researchos.vertical_workflow.eventualities.v1",
+  "scope": "host-governed ResearchOS action execution and restart recovery",
+  "canonical_mapping": "UNCLASSIFIED_PENDING_TAXONOMY_REVIEW",
+  "status": "identified_component_overlay_not_exhaustive",
+  "events": [
+    {
+      "event_id": "RVO-001",
+      "trigger": "A retry follows a caught adapter exception.",
+      "preconditions": [
+        "A verified session has an intent and matching ACTION_OUTCOME_UNKNOWN record; host authorization is revalidated."
+      ],
+      "expected_behavior": "Append a distinct attempt identity and monotonic number; reuse the same deterministic idempotency key.",
+      "required_response": "Append intent before adapter invocation and outcome uncertainty on caught failure.",
+      "state_transition": "ACTION_INTENT_RECORDED(n) -> ACTION_OUTCOME_UNKNOWN(n) -> ACTION_INTENT_RECORDED(n+1)",
+      "evidence_requirements": [
+        "Exact request/proposal digests, attempt number, atomic identity, idempotency key, exception type, commit SHA."
+      ],
+      "failure_response": "If ledger validation or append fails, block execution and preserve prior events.",
+      "recovery_path": "Validate the ledger, reauthorize, and retry with the unchanged key under a new attempt identity.",
+      "terminal_disposition": "COMPLETED only after valid result; otherwise RECOVERY_REQUIRED/BLOCKED.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_repeated_action_failures_have_distinct_attempts_and_stable_idempotency_key",
+      "governance_requirement": "Host authorization per attempt; no evidence promotion from adapter success.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
+    },
+    {
+      "event_id": "RVO-002",
+      "trigger": "Process interruption occurs after durable intent and before outcome capture.",
+      "preconditions": [
+        "Intent has been committed; worker exits before result/outcome event."
+      ],
+      "expected_behavior": "Retain intent without inventing an outcome; restart creates a new attempt.",
+      "required_response": "Revalidate authorization and retry with the stable key; retain the interrupted attempt.",
+      "state_transition": "ACTION_INTENT_RECORDED(n) -> INTERRUPTED/RECOVERY_REQUIRED -> ACTION_INTENT_RECORDED(n+1)",
+      "evidence_requirements": [
+        "Intent digest, attempt number, adapter key, interruption evidence, exact commit SHA."
+      ],
+      "failure_response": "If event history is corrupt, quarantine and do not retry.",
+      "recovery_path": "Read verified history, preserve original intent, and retry idempotently.",
+      "terminal_disposition": "COMPLETED or RECOVERY_REQUIRED; never infer prior success.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_process_interrupt_after_intent_is_recovered_as_new_attempt",
+      "governance_requirement": "Fresh host authorization; adapter must enforce atomic idempotency.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
+    },
+    {
+      "event_id": "RVO-003",
+      "trigger": "Adapter returns a non-mapping or non-canonical JSON result.",
+      "preconditions": [
+        "A durable intent exists and adapter returned data that cannot be safely recorded."
+      ],
+      "expected_behavior": "Treat result validation failure as an uncertain external outcome.",
+      "required_response": "Append ACTION_OUTCOME_UNKNOWN with failure_stage=result_validation and exception class.",
+      "state_transition": "ACTION_INTENT_RECORDED(n) -> ACTION_OUTCOME_UNKNOWN(n) -> retry or BLOCKED",
+      "evidence_requirements": [
+        "Raw outcome class, attempt number, idempotency key, request/proposal digests."
+      ],
+      "failure_response": "If outcome event cannot be persisted, stop and report persistence failure; do not claim completion.",
+      "recovery_path": "Revalidate history and authorization, retry with same key, reconcile externally if required.",
+      "terminal_disposition": "RECOVERY_REQUIRED until a canonical result is durably recorded.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_malformed_adapter_result_is_durable_uncertain_outcome_and_retryable",
+      "governance_requirement": "No action completion or claim promotion from malformed output.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
+    },
+    {
+      "event_id": "RVO-004",
+      "trigger": "Persisted attempt number is malformed, duplicated, or has a sequence gap.",
+      "preconditions": [
+        "Event-store hash chain is valid but action attempt ledger violates semantic invariants."
+      ],
+      "expected_behavior": "Reject the ledger before another adapter invocation.",
+      "required_response": "Raise WorkflowBlocked; retain all historical records.",
+      "state_transition": "RECOVERY_REQUIRED; no new attempt authorized.",
+      "evidence_requirements": [
+        "All intent/outcome records, attempt numbers, atomic identities, event digests."
+      ],
+      "failure_response": "Fail closed; preserve diagnostics and do not rewrite records.",
+      "recovery_path": "Operator investigation and versioned correction/supersession; no destructive repair.",
+      "terminal_disposition": "BLOCKED pending reconciliation.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_duplicate_attempt_number_in_verified_event_history_blocks_retry",
+      "governance_requirement": "Human/operator governance required before resumption.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
+    },
+    {
+      "event_id": "RVO-005",
+      "trigger": "An uncertain outcome does not match an intent attempt identity.",
+      "preconditions": [
+        "Outcome record has no corresponding intent or carries a different atomic identity."
+      ],
+      "expected_behavior": "Reject semantically inconsistent attempt history.",
+      "required_response": "Raise WorkflowBlocked before adapter invocation.",
+      "state_transition": "RECOVERY_REQUIRED -> BLOCKED.",
+      "evidence_requirements": [
+        "Intent/outcome identity and attempt-number references, event digests."
+      ],
+      "failure_response": "Quarantine the session; preserve both records.",
+      "recovery_path": "Investigate and append a governed reconciliation record; never rewrite history.",
+      "terminal_disposition": "BLOCKED pending review.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_outcome_identity_mismatch_blocks_retry",
+      "governance_requirement": "No automatic evidence or action-state promotion.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
+    },
+    {
+      "event_id": "RVO-006",
+      "trigger": "ResearchEventStore integrity verification fails during restart.",
+      "preconditions": [
+        "Stored hash chain, row sequence, head digest, or SQLite integrity check is inconsistent."
+      ],
+      "expected_behavior": "Do not use untrusted event history to recover an action.",
+      "required_response": "Fail closed before proposal reuse, authorization, or adapter call.",
+      "state_transition": "RECOVERY_REQUIRED -> QUARANTINED.",
+      "evidence_requirements": [
+        "Store verification diagnostics and exact database/artifact digest where available."
+      ],
+      "failure_response": "No writes claimed if the store is unavailable/corrupt.",
+      "recovery_path": "Restore only from a separately verified copy under operator governance.",
+      "terminal_disposition": "QUARANTINED.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_corrupt_event_store_quarantines_restart_before_adapter_call",
+      "governance_requirement": "Human review; no automated history repair.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
+    },
+    {
+      "event_id": "RVO-007",
+      "trigger": "The idempotency key changes across retries for the same session/request/action.",
+      "preconditions": [
+        "A retry is derived from the same canonical request and proposal."
+      ],
+      "expected_behavior": "Reject key drift; never treat it as a fresh unrelated action silently.",
+      "required_response": "Compare keys across attempts and block on mismatch.",
+      "state_transition": "RECOVERY_REQUIRED -> BLOCKED.",
+      "evidence_requirements": [
+        "Key digest, request/proposal digest, action, attempt identities."
+      ],
+      "failure_response": "Preserve all attempts and block adapter execution.",
+      "recovery_path": "Reconcile deterministic key derivation under a versioned workflow change.",
+      "terminal_disposition": "BLOCKED until reviewed.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_idempotency_key_drift_in_attempt_history_blocks_adapter",
+      "governance_requirement": "No duplicate side effect; adapter idempotency is mandatory.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
+    },
+    {
+      "event_id": "RVO-008",
+      "trigger": "External adapter cannot guarantee atomic idempotency or original-result replay.",
+      "preconditions": [
+        "Adapter contract is absent, weakened, or unverifiable."
+      ],
+      "expected_behavior": "Do not claim exactly-once effects; require manual reconciliation before retry.",
+      "required_response": "Remain operationally blocked until adapter contract is attested or human reconciles outcome.",
+      "state_transition": "ACTION_OUTCOME_UNKNOWN -> BLOCKED.",
+      "evidence_requirements": [
+        "Adapter capability contract, idempotency key, external reconciliation evidence."
+      ],
+      "failure_response": "No automatic retry where duplicate side effects are possible.",
+      "recovery_path": "Human reconciliation or approved adapter with atomic deduplication.",
+      "terminal_disposition": "BLOCKED / MANUAL_RECONCILIATION_REQUIRED.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py",
+      "governance_requirement": "Explicit human/host authorization required.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_IMPLEMENTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_IMPLEMENTED",
+        "evidence": "NOT_IMPLEMENTED",
+        "recovery": "NOT_IMPLEMENTED",
+        "governance": "NOT_IMPLEMENTED"
+      }
+    },
+    {
+      "event_id": "RVO-009",
+      "trigger": "A runtime event occurs without a known component-local or canonical classification.",
+      "preconditions": [
+        "An event is observed but no registry mapping exists."
+      ],
+      "expected_behavior": "Emit an UNCLASSIFIED record and trigger investigation; never ignore or map by guess.",
+      "required_response": "Preserve raw event and block dependent acceptance until classification review.",
+      "state_transition": "UNCLASSIFIED -> INVESTIGATION_REQUIRED -> GOVERNED_DISPOSITION.",
+      "evidence_requirements": [
+        "Raw diagnostic, source, timestamp, exact commit, input/artifact digest, prior/proposed state."
+      ],
+      "failure_response": "If recording fails, surface evidence-loss failure and block.",
+      "recovery_path": "Add reviewed catalog mapping and regression test as a superseding record.",
+      "terminal_disposition": "BLOCKED until reviewed.",
+      "test_reference": "tests/test_researchos_vertical_workflow.py",
+      "governance_requirement": "Canonical E001-E160 mapping remains under taxonomy authority.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_IMPLEMENTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_IMPLEMENTED",
+        "evidence": "NOT_IMPLEMENTED",
+        "recovery": "NOT_IMPLEMENTED",
+        "governance": "NOT_IMPLEMENTED"
+      }
+    },
+    {
+      "event_id": "RVO-010",
+      "trigger": "A session created by the pre-attempt-number workflow version is resumed after deployment of the retry ledger.",
+      "preconditions": [
+        "The append-only history uses the exact legacy per-event atomic identities and includes the stable idempotency key."
+      ],
+      "expected_behavior": "Interpret a single legacy intent/outcome pair as attempt 1 without rewriting historical records.",
+      "required_response": "Validate the exact legacy identity form and key agreement; reject malformed or ambiguous legacy histories.",
+      "state_transition": "LEGACY_ACTION_INTENT_RECORDED -> LEGACY_ACTION_OUTCOME_UNKNOWN (optional) -> ACTION_INTENT_RECORDED(2)",
+      "evidence_requirements": [
+        "Legacy intent/outcome event payloads and atomic identities",
+        "Stable idempotency key",
+        "Verified ResearchEventStore chain and exact current commit SHA"
+      ],
+      "failure_response": "Block recovery if the legacy identity, key, or one-attempt constraint is not satisfied.",
+      "recovery_path": "Preserve the legacy records and append a new numbered attempt only after successful validation and fresh host authorization.",
+      "terminal_disposition": "RESUMED_AS_ATTEMPT_2 or BLOCKED",
+      "test_reference": "tests/test_researchos_vertical_workflow.py::test_legacy_intent_and_uncertain_outcome_resume_as_next_attempt",
+      "governance_requirement": "No legacy record is rewritten; adapter idempotency remains mandatory and human/host gates still apply.",
+      "classification_status": "UNCLASSIFIED",
+      "coverage": {
+        "detection": "NOT_TESTED",
+        "classification": "NOT_IMPLEMENTED",
+        "handling": "NOT_TESTED",
+        "evidence": "NOT_TESTED",
+        "recovery": "NOT_TESTED",
+        "governance": "NOT_TESTED"
+      }
+    }
+  ]
+}

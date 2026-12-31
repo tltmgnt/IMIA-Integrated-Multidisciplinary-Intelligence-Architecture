@@ -1,10 +1,13 @@
 """Regression tests for the host-governed ResearchOS vertical workflow."""
+import json
+from pathlib import Path
+
 import pytest
 
 pytest.importorskip("cryptography")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from imia.research_event_store import ResearchEventStore
+from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore
 from imia.researchos_vertical_workflow import ResearchOSVerticalWorkflow, WorkflowBlocked
 
 
@@ -148,3 +151,264 @@ def test_restart_after_uncertain_external_effect_reuses_proposal_approval_and_id
     names = [event["event_type"] for event in store.read_events("vertical-session")]
     assert names.index("ACTION_INTENT_RECORDED") < names.index("ACTION_OUTCOME_UNKNOWN")
     assert names.index("ACTION_OUTCOME_UNKNOWN") < names.index("ACTION_COMPLETED")
+
+
+def test_repeated_action_failures_have_distinct_attempts_and_stable_idempotency_key(tmp_path):
+    store = ResearchEventStore(tmp_path / "multi-retry-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    authorization_calls = []
+    agent_calls = []
+    approval_calls = []
+    adapter_calls = []
+
+    def flaky_adapter(action, payload, key):
+        adapter_calls.append((action, dict(payload), key))
+        if len(adapter_calls) == 1:
+            raise ValueError("first transient failure")
+        if len(adapter_calls) == 2:
+            raise TimeoutError("second transient failure")
+        return {"accepted": True, "action": action}
+
+    request = {"question": "Evaluate a bounded research proposal", "scope": "local-only"}
+    for attempt in range(3):
+        workflow, _, _, _, _, _ = _workflow(
+            tmp_path, store=store, action_calls=[],
+            agent_calls=agent_calls, approval_calls=approval_calls,
+            authorization_calls=authorization_calls, signing_key=signing_key,
+        )
+        workflow.execute_action = flaky_adapter
+        if attempt < 2:
+            with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+                workflow.run(request)
+        else:
+            result = workflow.run(request)
+    assert result["status"] == "COMPLETED"
+    assert result["audit_valid"] is True
+    assert len(agent_calls) == 1
+    assert len(approval_calls) == 1
+    assert len(authorization_calls) == 3
+    assert len({call[2] for call in adapter_calls}) == 1
+
+    events = store.read_events("vertical-session")
+    intents = [event for event in events if event["event_type"] == "ACTION_INTENT_RECORDED"]
+    unknown = [event for event in events if event["event_type"] == "ACTION_OUTCOME_UNKNOWN"]
+    assert [event["payload"]["attempt_number"] for event in intents] == [1, 2, 3]
+    assert [event["payload"]["attempt_number"] for event in unknown] == [1, 2]
+    assert [event["payload"]["exception_type"] for event in unknown] == [
+        "ValueError", "TimeoutError",
+    ]
+    assert len({event["payload"]["atomic_identity"] for event in intents}) == 3
+    assert len({event["payload"]["atomic_identity"] for event in unknown}) == 2
+    assert all(event["payload"]["idempotency_key"] == adapter_calls[0][2]
+               for event in intents + unknown)
+    completed = [event for event in events if event["event_type"] == "ACTION_COMPLETED"]
+    assert [event["payload"]["attempt_number"] for event in completed] == [3]
+    assert completed[0]["payload"]["idempotency_key"] == adapter_calls[0][2]
+
+
+def test_malformed_adapter_result_is_durable_uncertain_outcome_and_retryable(tmp_path):
+    store = ResearchEventStore(tmp_path / "malformed-result-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    first, request, _, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        first.execute_action = lambda *_: ["not", "a", "mapping"]
+        first.run(request)
+
+    events = store.read_events("vertical-session")
+    intent = next(e for e in events if e["event_type"] == "ACTION_INTENT_RECORDED")
+    unknown = next(e for e in events if e["event_type"] == "ACTION_OUTCOME_UNKNOWN")
+    assert unknown["payload"]["attempt_number"] == 1
+    assert unknown["payload"]["failure_stage"] == "result_validation"
+    assert unknown["payload"]["exception_type"] == "TypeError"
+    assert unknown["payload"]["atomic_identity"].endswith("attempt-000001")
+    assert intent["payload"]["idempotency_key"] == unknown["payload"]["idempotency_key"]
+    assert not any(e["event_type"] == "ACTION_COMPLETED" for e in events)
+
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    result = restarted.run(request)
+    assert result["status"] == "COMPLETED"
+    assert len(calls) == 1
+    final_events = store.read_events("vertical-session")
+    completed = next(e for e in final_events if e["event_type"] == "ACTION_COMPLETED")
+    assert completed["payload"]["attempt_number"] == 2
+    assert completed["payload"]["idempotency_key"] == intent["payload"]["idempotency_key"]
+
+
+def test_process_interrupt_after_intent_is_recovered_as_new_attempt(tmp_path):
+    store = ResearchEventStore(tmp_path / "interrupted-attempt-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    first, request, *_ = _workflow(tmp_path, store=store, signing_key=signing_key)
+    first.execute_action = lambda *_: (_ for _ in ()).throw(KeyboardInterrupt())
+    with pytest.raises(KeyboardInterrupt):
+        first.run(request)
+
+    events = store.read_events("vertical-session")
+    assert [e["payload"]["attempt_number"] for e in events
+            if e["event_type"] == "ACTION_INTENT_RECORDED"] == [1]
+    assert not any(e["event_type"] == "ACTION_OUTCOME_UNKNOWN" for e in events)
+    assert not any(e["event_type"] == "ACTION_COMPLETED" for e in events)
+
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    result = restarted.run(request)
+    assert result["status"] == "COMPLETED"
+    assert len(calls) == 1
+    events = store.read_events("vertical-session")
+    assert [e["payload"]["attempt_number"] for e in events
+            if e["event_type"] == "ACTION_INTENT_RECORDED"] == [1, 2]
+    assert [e["payload"]["attempt_number"] for e in events
+            if e["event_type"] == "ACTION_COMPLETED"] == [2]
+
+
+def test_duplicate_attempt_number_in_verified_event_history_blocks_retry(tmp_path):
+    store = ResearchEventStore(tmp_path / "duplicate-attempt-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    workflow, request, _, *_ = _workflow(tmp_path, store=store, signing_key=signing_key)
+    workflow.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        workflow.run(request)
+
+    intent = next(e for e in store.read_events("vertical-session")
+                  if e["event_type"] == "ACTION_INTENT_RECORDED")
+    workflow._record(
+        "ACTION_INTENT_RECORDED",
+        {"attempt_number": 1, "idempotency_key": intent["payload"]["idempotency_key"]},
+        identity_suffix="adversarial-duplicate",
+    )
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    with pytest.raises(WorkflowBlocked, match="attempt number is duplicated"):
+        restarted.run(request)
+    assert calls == []
+
+
+def test_outcome_identity_mismatch_blocks_retry(tmp_path):
+    store = ResearchEventStore(tmp_path / "mismatched-outcome-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    workflow, request, _, *_ = _workflow(tmp_path, store=store, signing_key=signing_key)
+    workflow.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        workflow.run(request)
+
+    intent = next(
+        event for event in store.read_events("vertical-session")
+        if event["event_type"] == "ACTION_INTENT_RECORDED"
+    )
+    workflow._record(
+        "ACTION_OUTCOME_UNKNOWN",
+        {
+            "attempt_number": 2,
+            "idempotency_key": intent["payload"]["idempotency_key"],
+        },
+        identity_suffix="attempt-000002",
+    )
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    with pytest.raises(WorkflowBlocked, match="does not match its durable action intent"):
+        restarted.run(request)
+    assert calls == []
+
+
+def test_corrupt_event_store_quarantines_restart_before_adapter_call(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "corrupt-recovery-events.sqlite3"
+    store = ResearchEventStore(database)
+    signing_key = Ed25519PrivateKey.generate()
+    first, request, _, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    first.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        first.run(request)
+
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "UPDATE research_events SET event_json = ? WHERE session_id = ? AND sequence = 0",
+            ('{"tampered":true}', "vertical-session"),
+        )
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    with pytest.raises(ResearchEventIntegrityError):
+        restarted.run(request)
+    assert calls == []
+
+
+def test_component_eventuality_overlay_is_schema_valid_and_never_overstates_coverage():
+    root = Path(__file__).resolve().parents[1]
+    catalog_path = root / "research/p-vs-np/eventuality/RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json"
+    schema_path = root / "research/p-vs-np/eventuality/RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.schema.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    from jsonschema import Draft202012Validator
+
+    Draft202012Validator.check_schema(schema)
+    Draft202012Validator(schema).validate(catalog)
+    ids = [event["event_id"] for event in catalog["events"]]
+    assert len(ids) == len(set(ids)) == 10
+    for event in catalog["events"]:
+        assert event["classification_status"] == "UNCLASSIFIED"
+        assert (root / event["test_reference"].split("::", 1)[0]).is_file()
+        assert "UNCLASSIFIED" in catalog["canonical_mapping"]
+        for status in event["coverage"].values():
+            assert status in {
+                "NOT_IMPLEMENTED", "NOT_TESTED", "PASS", "FAIL", "BLOCKED",
+                "NOT_APPLICABLE",
+            }
+            if status == "PASS":
+                assert event.get("implementation_reference")
+                assert event.get("tested_commit_sha")
+
+
+def test_idempotency_key_drift_in_attempt_history_blocks_adapter(tmp_path):
+    store = ResearchEventStore(tmp_path / "key-drift-events.sqlite3")
+    signing_key = Ed25519PrivateKey.generate()
+    workflow, request, _, *_ = _workflow(tmp_path, store=store, signing_key=signing_key)
+    workflow.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        workflow.run(request)
+
+    workflow._record(
+        "ACTION_INTENT_RECORDED",
+        {"attempt_number": 2, "idempotency_key": "tampered-idempotency-key"},
+        identity_suffix="attempt-000002",
+    )
+    restarted, _, calls, *_ = _workflow(
+        tmp_path, store=store, signing_key=signing_key,
+    )
+    with pytest.raises(WorkflowBlocked, match="idempotency key changed"):
+        restarted.run(request)
+    assert calls == []
+
+
+def test_legacy_intent_and_uncertain_outcome_resume_as_next_attempt(tmp_path):
+    store = ResearchEventStore(tmp_path / "legacy-attempt-events.sqlite3")
+    workflow, _, _, *_ = _workflow(tmp_path, store=store)
+    # Model the exact pre-PR-1227 event identity/payload contract.
+    workflow._record(
+        "ACTION_INTENT_RECORDED",
+        {"idempotency_key": "legacy-stable-key"},
+    )
+    workflow._record(
+        "ACTION_OUTCOME_UNKNOWN",
+        {"idempotency_key": "legacy-stable-key"},
+    )
+    assert workflow._next_action_attempt("legacy-stable-key") == 2
+
+
+def test_legacy_intent_without_outcome_resumes_as_next_attempt(tmp_path):
+    store = ResearchEventStore(tmp_path / "legacy-intent-events.sqlite3")
+    workflow, _, _, *_ = _workflow(tmp_path, store=store)
+    workflow._record(
+        "ACTION_INTENT_RECORDED",
+        {"idempotency_key": "legacy-stable-key"},
+    )
+    assert workflow._next_action_attempt("legacy-stable-key") == 2

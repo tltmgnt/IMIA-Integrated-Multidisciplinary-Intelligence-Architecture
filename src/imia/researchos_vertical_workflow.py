@@ -80,9 +80,16 @@ class ResearchOSVerticalWorkflow:
         self.key_id = key_id
         self.tect = Controller()
 
-    def _record(self, event_type: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+    def _record(
+        self, event_type: str, payload: Mapping[str, Any], *, identity_suffix: str | None = None,
+    ) -> dict[str, Any]:
         stable_payload = dict(payload)
-        stable_payload["atomic_identity"] = f"{self.session_id}:{event_type}"
+        identity = f"{self.session_id}:{event_type}"
+        if identity_suffix is not None:
+            if not identity_suffix or ":" in identity_suffix:
+                raise ValueError("identity_suffix must be a non-empty token")
+            identity = f"{identity}:{identity_suffix}"
+        stable_payload["atomic_identity"] = identity
         stable_payload["record_fingerprint"] = _digest(stable_payload)
         event = {
             "sequence": 0,
@@ -102,6 +109,62 @@ class ResearchOSVerticalWorkflow:
             (event for event in self._events() if event["event_type"] == event_type),
             None,
         )
+
+    def _next_action_attempt(self, expected_idempotency_key: str) -> int:
+        """Validate the attempt ledger, including the pre-attempt-number legacy form."""
+        intents: dict[int, tuple[str, bool]] = {}
+        outcomes: dict[int, tuple[str, bool]] = {}
+        for event in self._events():
+            event_type = event["event_type"]
+            if event_type not in {"ACTION_INTENT_RECORDED", "ACTION_OUTCOME_UNKNOWN"}:
+                continue
+            payload = event["payload"]
+            legacy = "attempt_number" not in payload
+            number = payload.get("attempt_number", 1)
+            identity = payload.get("atomic_identity")
+            if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+                raise WorkflowBlocked("persisted action attempt number is malformed")
+            ledger = intents if event_type == "ACTION_INTENT_RECORDED" else outcomes
+            if number in ledger:
+                raise WorkflowBlocked("persisted action attempt number is duplicated")
+            if not isinstance(identity, str) or not identity:
+                raise WorkflowBlocked("persisted action attempt identity is malformed")
+            if legacy:
+                expected_legacy_identity = f"{self.session_id}:{event_type}"
+                if number != 1 or identity != expected_legacy_identity:
+                    raise WorkflowBlocked("legacy action attempt identity is malformed")
+            else:
+                expected_identity = (
+                    f"{self.session_id}:{event_type}:attempt-{number:06d}"
+                )
+                if identity != expected_identity:
+                    raise WorkflowBlocked("persisted action attempt identity is malformed")
+            if payload.get("idempotency_key") != expected_idempotency_key:
+                raise WorkflowBlocked("persisted action idempotency key changed across attempts")
+            ledger[number] = (identity, legacy)
+        expected = set(range(1, len(intents) + 1))
+        if set(intents) != expected:
+            raise WorkflowBlocked("persisted action attempt sequence has a gap")
+        for number, (identity, legacy) in outcomes.items():
+            intent = intents.get(number)
+            if intent is None:
+                raise WorkflowBlocked(
+                    "uncertain outcome does not match its durable action intent"
+                )
+            intent_identity, intent_legacy = intent
+            if legacy:
+                if not intent_legacy or identity != (
+                    f"{self.session_id}:ACTION_OUTCOME_UNKNOWN"
+                ):
+                    raise WorkflowBlocked("legacy uncertain outcome does not match its intent")
+            else:
+                intent_attempt = intent_identity.rsplit(":", 1)[-1]
+                outcome_attempt = identity.rsplit(":", 1)[-1]
+                if intent_legacy or intent_attempt != outcome_attempt:
+                    raise WorkflowBlocked(
+                        "uncertain outcome does not match its durable action intent"
+                    )
+        return len(intents) + 1
 
     def run(self, request: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(request, Mapping) or not request:
@@ -284,34 +347,43 @@ class ResearchOSVerticalWorkflow:
             "proposal_digest": proposal_digest,
             "action": action,
         })
+        # Each retry has its own audit identity; the external idempotency key stays stable.
+        attempt_number = self._next_action_attempt(idempotency_key)
+        attempt_identity = f"attempt-{attempt_number:06d}"
         # Durable intent is committed before crossing the external side-effect boundary.
         self._record("ACTION_INTENT_RECORDED", {
+            "attempt_number": attempt_number,
             "request_digest": request_digest,
             "proposal_digest": proposal_digest,
             "action": action,
             "idempotency_key": idempotency_key,
             "approval_digest": _digest(approval),
             "authorization_revalidated": True,
-        })
+        }, identity_suffix=attempt_identity)
+        failure_stage = "adapter_invocation"
         try:
             raw_result = self.execute_action(action, action_payload, idempotency_key)
+            failure_stage = "result_validation"
+            if not isinstance(raw_result, Mapping):
+                raise TypeError("action adapter result must be a mapping")
+            result = json.loads(_canonical(dict(raw_result)))
         except Exception as exc:
-            # This records a known adapter exception. A hard process/host crash may
-            # leave only ACTION_INTENT_RECORDED; both cases resume with the same key.
+            # A caught adapter or result-validation failure leaves the external
+            # effect uncertain. A hard crash may leave only the durable intent.
             self._record("ACTION_OUTCOME_UNKNOWN", {
+                "attempt_number": attempt_number,
                 "request_digest": request_digest,
                 "proposal_digest": proposal_digest,
                 "action": action,
                 "idempotency_key": idempotency_key,
+                "failure_stage": failure_stage,
                 "exception_type": type(exc).__name__,
-            })
+            }, identity_suffix=attempt_identity)
             raise WorkflowBlocked(
                 "action outcome is uncertain; retry requires adapter idempotency"
             ) from exc
-        if not isinstance(raw_result, Mapping):
-            raise WorkflowBlocked("action adapter must return a mapping result")
-        result = json.loads(_canonical(dict(raw_result)))
         self._record("ACTION_COMPLETED", {
+            "attempt_number": attempt_number,
             "request_digest": request_digest,
             "proposal_digest": proposal_digest,
             "action": action,
