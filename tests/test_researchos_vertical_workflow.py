@@ -47,8 +47,17 @@ def _workflow(
         event_store=store or ResearchEventStore(tmp_path / "events.sqlite3"),
         session_id=session_id, agent=agent,
         human_approval=human_approval, authorize=authorize,
-        execute_action=execute, signing_key=key,
-        trusted_public_key=key.public_key(), key_id="test-runner-key",
+        execute_action=execute,
+        adapter_capabilities={
+            "schema": "researchos.action-adapter-capabilities.v1",
+            "adapter_id": "test-idempotent-adapter",
+            "contract_version": "1",
+            "atomic_idempotency": True,
+            "original_result_replay": True,
+        },
+        verify_adapter_capabilities=lambda descriptor: descriptor["atomic_idempotency"] is True
+            and descriptor["original_result_replay"] is True,
+        signing_key=key, trusted_public_key=key.public_key(), key_id="test-runner-key",
     )
     return workflow, request, calls, agent_history, approval_history, authorization_history
 
@@ -353,7 +362,7 @@ def test_component_eventuality_overlay_is_schema_valid_and_never_overstates_cove
     Draft202012Validator.check_schema(schema)
     Draft202012Validator(schema).validate(catalog)
     ids = [event["event_id"] for event in catalog["events"]]
-    assert len(ids) == len(set(ids)) == 10
+    assert len(ids) == len(set(ids)) == 12
     for event in catalog["events"]:
         assert event["classification_status"] == "UNCLASSIFIED"
         assert (root / event["test_reference"].split("::", 1)[0]).is_file()
@@ -412,3 +421,104 @@ def test_legacy_intent_without_outcome_resumes_as_next_attempt(tmp_path):
         {"idempotency_key": "legacy-stable-key"},
     )
     assert workflow._next_action_attempt("legacy-stable-key") == 2
+
+
+def test_adapter_capability_contract_is_host_verified_before_action_intent(tmp_path):
+    workflow, request, calls, *_ = _workflow(tmp_path)
+    result = workflow.run(request)
+    assert result["status"] == "COMPLETED"
+    events = workflow.store.read_events("vertical-session")
+    names = [event["event_type"] for event in events]
+    assert names.index("ACTION_ADAPTER_CAPABILITY_VERIFIED") < names.index("ACTION_INTENT_RECORDED")
+    capability = next(e for e in events if e["event_type"] == "ACTION_ADAPTER_CAPABILITY_VERIFIED")
+    assert capability["payload"]["host_policy_verified"] is True
+    assert capability["payload"]["atomic_idempotency"] is True
+    assert capability["payload"]["original_result_replay"] is True
+    assert len(calls) == 1
+
+
+def test_adapter_capability_rejection_blocks_before_external_side_effect(tmp_path):
+    workflow, request, calls, *_ = _workflow(tmp_path)
+    workflow.verify_adapter_capabilities = lambda _descriptor: False
+    with pytest.raises(WorkflowBlocked, match="host-verified atomic idempotency"):
+        workflow.run(request)
+    assert calls == []
+    events = workflow.store.read_events("vertical-session")
+    assert any(e["event_type"] == "ACTION_ADAPTER_CAPABILITY_REJECTED" for e in events)
+    assert not any(e["event_type"] == "ACTION_INTENT_RECORDED" for e in events)
+
+
+def test_adapter_capability_verifier_exception_fails_closed(tmp_path):
+    workflow, request, calls, *_ = _workflow(tmp_path)
+    def unavailable(_descriptor):
+        raise RuntimeError("host policy service unavailable")
+    workflow.verify_adapter_capabilities = unavailable
+    with pytest.raises(WorkflowBlocked, match="capability verification failed"):
+        workflow.run(request)
+    assert calls == []
+    assert any(
+        e["event_type"] == "ACTION_ADAPTER_CAPABILITY_REJECTED"
+        and e["payload"]["exception_type"] == "RuntimeError"
+        for e in workflow.store.read_events("vertical-session")
+    )
+
+
+def test_adapter_capability_descriptor_cannot_change_during_recovery(tmp_path):
+    workflow, request, _, *_ = _workflow(tmp_path)
+    workflow.execute_action = lambda *_: (_ for _ in ()).throw(RuntimeError("uncertain"))
+    with pytest.raises(WorkflowBlocked, match="outcome is uncertain"):
+        workflow.run(request)
+    restarted, _, retry_calls, *_ = _workflow(tmp_path, store=workflow.store)
+    restarted.adapter_capabilities["adapter_id"] = "different-adapter"
+    with pytest.raises(WorkflowBlocked, match="descriptor changed across recovery"):
+        restarted.run(request)
+    assert retry_calls == []
+
+
+def test_unclassified_runtime_event_is_durable_and_blocks_dependent_execution(tmp_path):
+    workflow, request, calls, *_ = _workflow(tmp_path)
+    recorded = workflow.record_unclassified_event(
+        source="instrument-adapter",
+        raw_event={"code": "DEVICE_STATE_77", "value": 1},
+        diagnostic="Observed event has no reviewed taxonomy mapping",
+        commit_sha="a" * 40,
+        artifact_digest="b" * 64,
+        prior_state={"state": "READY"},
+        proposed_state={"state": "UNKNOWN"},
+    )
+    assert recorded["event_type"] == "UNCLASSIFIED_EVENT_RECORDED"
+    payload = recorded["payload"]
+    assert payload["classification"] == "UNCLASSIFIED"
+    assert payload["disposition"] == "INVESTIGATION_REQUIRED"
+    assert payload["dependent_acceptance"] == "BLOCKED"
+    assert payload["clock_trust"] == "HOST_REPORTED_UNVERIFIED"
+    assert payload["raw_event"]["code"] == "DEVICE_STATE_77"
+    with pytest.raises(WorkflowBlocked, match="unclassified runtime event"):
+        workflow.run(request)
+    assert calls == []
+
+
+def test_unclassified_event_recorder_rejects_invalid_commit_identity(tmp_path):
+    workflow, _, _, *_ = _workflow(tmp_path)
+    with pytest.raises(ValueError, match="commit_sha"):
+        workflow.record_unclassified_event(
+            source="worker", raw_event={"event": "unknown"},
+            diagnostic="missing classification", commit_sha="not-a-sha",
+        )
+    assert workflow.store.read_events("vertical-session") == []
+
+
+def test_unclassified_event_recording_failure_surfaces_evidence_loss_and_blocks(tmp_path):
+    workflow, _, calls, *_ = _workflow(tmp_path)
+    original = workflow.store.append_event_once
+    def fail_append(*_args, **_kwargs):
+        raise OSError("simulated durable store outage")
+    workflow.store.append_event_once = fail_append
+    with pytest.raises(WorkflowBlocked, match="could not be durably recorded"):
+        workflow.record_unclassified_event(
+            source="worker", raw_event={"event": "unknown"},
+            diagnostic="unmapped event", commit_sha="c" * 40,
+        )
+    workflow.store.append_event_once = original
+    assert calls == []
+    assert workflow.store.read_events("vertical-session") == []
