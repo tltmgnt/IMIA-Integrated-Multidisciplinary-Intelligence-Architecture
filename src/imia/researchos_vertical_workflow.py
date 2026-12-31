@@ -122,8 +122,6 @@ class ResearchOSVerticalWorkflow:
             legacy = "attempt_number" not in payload
             number = payload.get("attempt_number", 1)
             identity = payload.get("atomic_identity")
-            if payload.get("idempotency_key") != expected_idempotency_key:
-                raise WorkflowBlocked("persisted action idempotency key changed across attempts")
             if isinstance(number, bool) or not isinstance(number, int) or number < 1:
                 raise WorkflowBlocked("persisted action attempt number is malformed")
             if not isinstance(identity, str) or not identity:
@@ -141,6 +139,8 @@ class ResearchOSVerticalWorkflow:
             ledger = intents if event_type == "ACTION_INTENT_RECORDED" else outcomes
             if number in ledger:
                 raise WorkflowBlocked("persisted action attempt number is duplicated")
+            if payload.get("idempotency_key") != expected_idempotency_key:
+                raise WorkflowBlocked("persisted action idempotency key changed across attempts")
             ledger[number] = (identity, legacy)
         expected = set(range(1, len(intents) + 1))
         if set(intents) != expected:
@@ -148,15 +148,22 @@ class ResearchOSVerticalWorkflow:
         for number, (identity, legacy) in outcomes.items():
             intent = intents.get(number)
             if intent is None:
-                raise WorkflowBlocked("uncertain outcome has no durable action intent")
+                raise WorkflowBlocked(
+                    "uncertain outcome does not match its durable action intent"
+                )
             intent_identity, intent_legacy = intent
             if legacy:
                 if not intent_legacy or identity != (
                     f"{self.session_id}:ACTION_OUTCOME_UNKNOWN"
                 ):
                     raise WorkflowBlocked("legacy uncertain outcome does not match its intent")
-            elif intent_legacy or intent_identity != identity:
-                raise WorkflowBlocked("uncertain outcome does not match its durable action intent")
+            else:
+                intent_attempt = intent_identity.rsplit(":", 1)[-1]
+                outcome_attempt = identity.rsplit(":", 1)[-1]
+                if intent_legacy or intent_attempt != outcome_attempt:
+                    raise WorkflowBlocked(
+                        "uncertain outcome does not match its durable action intent"
+                    )
         return len(intents) + 1
 
     def run(self, request: Mapping[str, Any]) -> dict[str, Any]:
