@@ -119,6 +119,22 @@ class UEMCrosswalkTests(unittest.TestCase):
         value["mapping_policy"]["approval_requires_human_reviewer"] = False
         self.assertTrue(any("fail-closed rules" in e for e in self.validate(value)))
 
+    def test_unhashable_mapping_fields_return_errors_without_crashing(self):
+        value = copy.deepcopy(self.crosswalk)
+        value["domains"][0]["mappings"] = [{
+            "mapping_id": "UEM-MAP-MALFORMED-001",
+            "target_kind": [],
+            "target_id": [],
+            "relationship": [],
+            "status": [],
+            "rationale": "Malformed values must be rejected safely.",
+            "evidence_refs": [],
+            "reviewed_by": None,
+            "reviewed_at": None
+        }]
+        value["domains"][0]["mapping_status"] = "PROPOSED"
+        self.assertTrue(self.validate(value))
+
     def test_malformed_rows_return_errors_without_crashing(self):
         value = copy.deepcopy(self.crosswalk)
         value["domains"][0] = None
