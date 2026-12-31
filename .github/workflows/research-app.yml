@@ -1,0 +1,39 @@
+name: IMIA research application smoke tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app.py"
+      - "src/imia/**"
+      - "tests/test_research_app.py"
+      - "pyproject.toml"
+      - ".github/workflows/research-app.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app.py"
+      - "src/imia/**"
+      - "tests/test_research_app.py"
+      - "pyproject.toml"
+      - ".github/workflows/research-app.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  streamlit-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install application and test dependencies
+        run: python -m pip install -e ".[app,dev]"
+      - name: Lint application and smoke tests
+        run: ruff check app.py tests/test_research_app.py
+      - name: Render every application page
+        run: pytest -q tests/test_research_app.py
