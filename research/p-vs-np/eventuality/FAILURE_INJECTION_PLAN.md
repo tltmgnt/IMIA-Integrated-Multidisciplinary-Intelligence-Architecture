@@ -85,3 +85,5 @@ adapter and exact-head fault-injection/replay tests remain open work.
 The component overlay also identifies unavailable adapter idempotency and unclassified runtime events as NOT_IMPLEMENTED. A missing handler is not counted as a passing injection.
 
 | RVO-FI-07 | Mutate the persisted idempotency key across attempts | Block before adapter call; preserve both records | `test_idempotency_key_drift_in_attempt_history_blocks_adapter`; exact-head pending |
+
+| RVO-FI-08 | Resume pre-attempt-number legacy intent/outcome records | Interpret exact legacy pair as attempt 1 and continue with attempt 2 without rewriting history | `test_legacy_intent_and_uncertain_outcome_resume_as_next_attempt`; exact-head pending |
