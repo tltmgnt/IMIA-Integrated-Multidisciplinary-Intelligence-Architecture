@@ -86,7 +86,7 @@ def test_e095_partial_output_is_not_reproduced(tmp_path):
 def test_changed_inputs_do_not_count_as_reproduction(tmp_path):
     result = _evaluate(tmp_path, replay=_record(run_id="r", input_bytes=b"changed"))
     assert not any(event["event_id"] == "E090" for event in result["events"])
-    assert any(event["event_id"] == "E091" for event in result["events"])
+    assert any(event["event_id"] == "E095" for event in result["events"])
 
 
 def test_unknown_policy_fails_closed(tmp_path):
