@@ -10,8 +10,8 @@
 6. Re-evaluate host authorization on every execution attempt, including after restart.
 7. Commit ACTION_INTENT_RECORDED before crossing the external side-effect boundary.
 8. Execute through an adapter using a deterministic idempotency key.
-9. Record ACTION_COMPLETED, or ACTION_OUTCOME_UNKNOWN when the adapter raises; both records carry the same monotonically increasing attempt number.
-10. On restart, reuse the persisted proposal and approval, revalidate authorization, and retry with the same idempotency key while assigning a new append-only attempt identity.
+9. Revalidate the adapter capability contract through host-controlled policy, requiring atomic idempotency and original-result replay before any action intent is appended.\n10. Record ACTION_COMPLETED, or ACTION_OUTCOME_UNKNOWN when the adapter raises; both records carry the same monotonically increasing attempt number.
+11. On restart, reuse the persisted proposal and approval, revalidate authorization and adapter capability policy, and retry with the same idempotency key while assigning a new append-only attempt identity.
 
 ## Recovery and delivery guarantees
 
@@ -42,3 +42,14 @@ Each caught adapter exception and each invalid/non-canonical adapter result is r
 Before retry, the workflow validates contiguous unique intent attempt numbers, requires each uncertain outcome to match its corresponding intent identity, and rejects any idempotency-key drift across attempts. Malformed, duplicate, gapped, orphaned, mismatched, or key-drifted attempt history blocks execution. ResearchEventStore hash-chain corruption fails closed before any adapter call.
 
 This remains at-least-once adapter invocation. Exactly-once external effects require the adapter to atomically deduplicate the stable key and return the original result. Adapter capability is not inferred from a successful test.
+
+
+## Host-enforced adapter capability contract
+
+Every workflow instance must provide a canonical capability descriptor and a host-controlled verifier. The descriptor identifies the adapter and contract version and declares atomic idempotency plus original-result replay. A declaration by itself is not trusted: the host verifier must return exactly `True`. Missing capabilities, verifier exceptions, verifier denial, or descriptor drift across recovery block before a new action intent or external invocation. The verifier is re-evaluated on each attempt/restart. This establishes a host policy gate, not independent proof that a third-party adapter behaves correctly; conformance still requires adapter-specific contract tests and operational audit.
+
+## Runtime unclassified-event recorder
+
+`record_unclassified_event` appends the raw JSON event, diagnostic, source, exact commit SHA, optional artifact digest, prior/proposed state, and a host-reported observation time explicitly marked untrusted. It never guesses a canonical E001–E160 mapping. A session containing such an event is blocked from dependent execution pending governed classification/disposition. If durable append fails, the recorder raises an explicit evidence-loss block. The caller must retain and resubmit the observation after storage recovery; the workflow does not claim it was persisted.
+
+RVO-001–RVO-012 remain component-local and UNCLASSIFIED pending taxonomy authority. Tests do not confer canonical classification or scientific truth.
