@@ -10,14 +10,14 @@
 6. Re-evaluate host authorization on every execution attempt, including after restart.
 7. Commit ACTION_INTENT_RECORDED before crossing the external side-effect boundary.
 8. Execute through an adapter using a deterministic idempotency key.
-9. Record ACTION_COMPLETED, or ACTION_OUTCOME_UNKNOWN when the adapter raises.
-10. On restart, reuse the persisted proposal and approval, revalidate authorization, and retry with the same idempotency key.
+9. Record ACTION_COMPLETED, or ACTION_OUTCOME_UNKNOWN when the adapter raises; both records carry the same monotonically increasing attempt number.
+10. On restart, reuse the persisted proposal and approval, revalidate authorization, and retry with the same idempotency key while assigning a new append-only attempt identity.
 
 ## Recovery and delivery guarantees
 
 The workflow provides a durable intent record and at-least-once invocation of the action adapter after an uncertain outcome. It does **not** provide exactly-once external side effects by itself. The action adapter must atomically deduplicate the deterministic idempotency key and return the original result for repeated calls. If the external system cannot provide that contract, the workflow must remain operationally blocked for manual reconciliation rather than claiming exactly-once behavior.
 
-A hard process/host crash after an external side effect but before ACTION_COMPLETED may leave ACTION_INTENT_RECORDED without ACTION_OUTCOME_UNKNOWN. The next run retries the same adapter key. A caught adapter exception produces ACTION_OUTCOME_UNKNOWN. Both paths preserve the same proposal and approval and require fresh host authorization.
+A hard process/host crash after an external side effect but before ACTION_COMPLETED may leave ACTION_INTENT_RECORDED without ACTION_OUTCOME_UNKNOWN. The next run retries the same adapter key under a new attempt number. A caught adapter exception produces ACTION_OUTCOME_UNKNOWN linked to that attempt. Repeated failures retain separate intent/outcome records, even when exception classes differ. Both paths preserve the same proposal and approval and require fresh host authorization. Legacy intent records without an attempt number are treated as attempt 1 when calculating the next attempt.
 
 Event history is verified before recovery. Corrupt or inconsistent history fails closed; this workflow does not rewrite, truncate, or repair append-only records.
 
@@ -31,4 +31,4 @@ Event history is verified before recovery. Corrupt or inconsistent history fails
 
 ## Validation
 
-Tests cover approval and authorization denial, signed evidence ordering, action intent ordering, completed-session replay, restart after uncertain external effect, stable idempotency-key reuse, proposal/approval reuse, and authorization revalidation.
+Tests cover approval and authorization denial, signed evidence ordering, action intent ordering, completed-session replay, restart after uncertain external effect, distinct audit identities for repeated failures, stable idempotency-key reuse, proposal/approval reuse, and authorization revalidation.
