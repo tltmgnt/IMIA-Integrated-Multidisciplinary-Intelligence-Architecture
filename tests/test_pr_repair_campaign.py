@@ -2,8 +2,8 @@ import pytest
 
 from imia.pr_repair_campaign import (
     CampaignPolicyError,
-    diagnose_failure,
     CheckObservation,
+    diagnose_failure,
     PRObservation,
     PRRepairCampaignAgent,
     TARGETS,
@@ -143,3 +143,8 @@ def test_failure_diagnosis_is_deterministic_and_unknowns_escalate(log, failure_c
 def test_unknown_required_check_policy_blocks_acceptance():
     result = decide_pr(TARGETS[0], observation(required_checks=(), checks=(check(),)))
     assert result.decision == "WAIT_FOR_REQUIRED_CHECK_POLICY"
+
+
+def test_repository_name_rejects_url_injection():
+    with pytest.raises(CampaignPolicyError, match="owner/name"):
+        PRRepairCampaignAgent("owner/repo?redirect=evil", object())
