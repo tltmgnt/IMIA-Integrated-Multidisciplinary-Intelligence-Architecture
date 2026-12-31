@@ -48,7 +48,7 @@ class AgentRunJournal:
 
     def append(self, payload: dict) -> dict:
         if not isinstance(payload, dict):
-            raise ValueError("payload must be an object")
+            raise TypeError("payload must be an object")
         run_id = payload.get("run_id")
         if not isinstance(run_id, str) or not run_id.strip():
             raise ValueError("payload requires a nonempty run_id")
@@ -93,7 +93,7 @@ class AgentRunJournal:
                 sequence = len(records) + 1
                 payload = record["payload"]
                 if not isinstance(payload, dict):
-                    raise ValueError("payload must be an object")
+                    raise TypeError("payload must be an object")
                 run_id = payload.get("run_id")
                 if not isinstance(run_id, str) or not run_id.strip():
                     raise ValueError("missing run_id")
