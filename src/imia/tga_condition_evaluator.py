@@ -77,7 +77,7 @@ def create_condition_evidence(
         raise ValueError("plan is invalid: " + "; ".join(errors))
     if not isinstance(evidence_id, str) or not evidence_id.strip():
         raise ValueError("evidence_id must be a non-empty string")
-    if phase not in _PHASES:
+    if not isinstance(phase, str) or phase not in _PHASES:
         raise ValueError(f"phase must be one of {sorted(_PHASES)}")
     if not isinstance(condition, str) or not condition.strip():
         raise ValueError("condition must be a non-empty string")
@@ -86,7 +86,7 @@ def create_condition_evidence(
     for name, value in (("method_id", method_id), ("method_version", method_version)):
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{name} must be a non-empty string")
-    if outcome not in _OUTCOMES:
+    if not isinstance(outcome, str) or outcome not in _OUTCOMES:
         raise ValueError(f"outcome must be one of {sorted(_OUTCOMES)}")
 
     record = {
@@ -146,7 +146,7 @@ def _validate_evidence_record(
         return "INVALID", evidence_id
     if record.get("condition_digest") != _condition_digest(phase, condition):
         return "INVALID", evidence_id
-    if record.get("outcome") not in _OUTCOMES:
+    if not isinstance(record.get("outcome"), str) or record.get("outcome") not in _OUTCOMES:
         return "INVALID", evidence_id
     for key in (
         "plan_digest", "source_state_digest", "expected_state_digest",
@@ -197,14 +197,16 @@ def _summarize_condition(classifications: list[str]) -> str:
 def _phase_summary(statuses: list[str]) -> str:
     if not statuses or all(status == "NOT_ASSESSED" for status in statuses):
         return "NOT_ASSESSED"
-    if "CONTRADICTED" in statuses:
-        return "CONTRADICTED"
-    if "CONFLICTED" in statuses:
-        return "CONFLICTED"
+    # Integrity failures dominate semantic outcomes: malformed evidence must
+    # never be hidden by a separate contradictory or supporting record.
     if "INVALID" in statuses:
         return "INVALID"
     if "STALE" in statuses:
         return "STALE"
+    if "CONFLICTED" in statuses:
+        return "CONFLICTED"
+    if "CONTRADICTED" in statuses:
+        return "CONTRADICTED"
     if all(status == "SUPPORTED" for status in statuses):
         return "ALL_SUPPORTED"
     return "INCOMPLETE"
@@ -228,6 +230,14 @@ def evaluate_plan_conditions(
 
     results: dict[str, list[dict[str, Any]]] = {}
     all_records = list(evidence_records)
+    evidence_id_counts: dict[str, int] = {}
+    for record in all_records:
+        if isinstance(record, Mapping) and isinstance(record.get("evidence_id"), str):
+            evidence_id = record["evidence_id"]
+            evidence_id_counts[evidence_id] = evidence_id_counts.get(evidence_id, 0) + 1
+    duplicate_evidence_ids = {
+        evidence_id for evidence_id, count in evidence_id_counts.items() if count > 1
+    }
     for phase, field in (
         ("PRECONDITION", "preconditions"),
         ("POSTCONDITION", "postconditions"),
@@ -242,6 +252,8 @@ def evaluate_plan_conditions(
                     classification, evidence_id = _validate_evidence_record(
                         record, plan=plan, phase=phase, condition=condition
                     )
+                    if evidence_id in duplicate_evidence_ids:
+                        classification = "INVALID"
                     classifications.append(classification)
                     if evidence_id:
                         ids.append(evidence_id)
@@ -268,6 +280,19 @@ def evaluate_plan_conditions(
         "postcondition_assessment": _phase_summary(post),
         "evidence_authenticity": "UNVERIFIED",
         "evidence_truth": "UNVERIFIED",
+        "duplicate_evidence_ids": sorted(duplicate_evidence_ids),
+        "unmatched_or_malformed_record_count": sum(
+            1 for record in all_records
+            if not isinstance(record, Mapping)
+            or not any(
+                record.get("phase") == phase and record.get("condition") == condition
+                for phase, field in (
+                    ("PRECONDITION", "preconditions"),
+                    ("POSTCONDITION", "postconditions"),
+                )
+                for condition in plan[field]
+            )
+        ),
         "independent_verification": "NOT_PERFORMED",
         "execution": "NOT_AUTHORIZED",
         "authorization": "NOT_REQUESTED",
