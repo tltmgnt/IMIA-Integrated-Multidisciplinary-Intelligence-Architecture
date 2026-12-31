@@ -39,3 +39,25 @@ The adapter implements the canonical operations/concurrency/lifecycle slice:
 ## Validation plan
 
 The focused test module covers all sixteen catalog IDs, required facts, invalid version/quota/digest/schema conditions, E145 idempotency and collision handling, orphan blocking, retention non-execution, and E160 dependent-claim blocking. Exact-head Ruff and pytest results must be inspected before any event is counted as tested. A passing unit test does not establish production runtime coverage, independent reproduction, or TECT-X acceptance.
+
+
+## Atomic idempotency follow-up
+
+The append-once path now reserves an event identity, compares its evidence
+fingerprint, validates the current hash chain, assigns the next sequence and
+predecessor digest, inserts the event, and advances the session head under one
+SQLite `BEGIN IMMEDIATE` transaction. This removes the read-then-append race
+for duplicate observations and prevents concurrent distinct observations from
+using stale sequence numbers.
+
+For E145, the atomic identity is the experiment/idempotency-key tuple and the
+fingerprint binds the input digest. Replays of the same tuple and input return
+the original event; a different input under that tuple is rejected and must
+be represented by E146. Other lifecycle events use event ID plus observation
+ID as their atomic identity, with the full observation fingerprint.
+
+Regression coverage includes concurrent duplicate E145 submissions,
+concurrent distinct observations sharing one session, and replay after
+reopening the SQLite store. These tests establish local SQLite behavior only;
+they do not establish multi-host distributed locking, production runtime
+coverage, independent reproduction, or TECT-X acceptance.
