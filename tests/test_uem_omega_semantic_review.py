@@ -35,8 +35,12 @@ class SemanticReviewTests(unittest.TestCase):
     def test_accept_is_review_only_not_catalog_mutation(self):
         r = self.review(decision="ACCEPT", proposed_canonical_event_id="E001")
         self.assertEqual(r.mapping_status, "HUMAN_REVIEW_APPROVED_PROPOSED_MAPPING")
-        self.assertIsNone(r.proposed_canonical_event_id)
+        self.assertEqual(r.proposed_canonical_event_id, "E001")
         self.assertFalse(r.canonical_catalog_mutated)
+
+    def test_accept_rejects_nonexistent_target(self):
+        with self.assertRaises(SemanticReviewError):
+            self.review(decision="ACCEPT", proposed_canonical_event_id="E999")
 
     def test_quarantined_candidate_rejected(self):
         c = ingest_observation({"source_id":"unknown","observed_at":"2026-12-31T12:00:00Z",
