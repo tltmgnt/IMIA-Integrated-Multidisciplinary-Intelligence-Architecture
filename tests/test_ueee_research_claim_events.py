@@ -54,7 +54,7 @@ def test_catalogued_claim_events_preserve_declared_disposition(event_id, extra, 
 
 
 def test_finite_sat_and_unsat_results_cannot_generalize():
-    for event_id, extra in CASES[:2]:
+    for event_id, extra, _disposition in CASES[:2]:
         result = record_research_claim_event(
             event_id=event_id, context=CTX, observation={**BASE, **extra}
         )
