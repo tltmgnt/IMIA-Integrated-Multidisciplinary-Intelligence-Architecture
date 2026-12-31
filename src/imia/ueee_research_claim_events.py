@@ -22,13 +22,13 @@ _COMMIT = re.compile(r"^[0-9a-f]{40}$")
 # status, proposed transition, event kind, required event-specific fields
 _RULES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
     "E126": ("SUPPORTED_BOUNDED", "SUPPORTED", "finite_sat_instance_verified",
-             ("instance_sha256", "sat_witness_artifact_id", "solver_identity")),
+             ("instance_sha256", "sat_witness_artifact_id", "solver_identity", "witness_verifier_identity", "witness_verification_result")),
     "E127": ("SUPPORTED_BOUNDED", "SUPPORTED", "finite_unsat_instance_verified",
-             ("instance_sha256", "proof_certificate_artifact_id", "certificate_format", "verifier_identity")),
+             ("instance_sha256", "proof_certificate_artifact_id", "certificate_format", "verifier_identity", "certificate_verification_result")),
     "E128": ("UNVERIFIED", "UNVERIFIED", "solver_status_without_certificate",
              ("instance_sha256", "solver_status", "solver_identity")),
     "E129": ("SUPPORTED_BOUNDED", "SUPPORTED", "benchmark_performance_improved",
-             ("benchmark_id", "metric_name", "baseline_value", "observed_value", "dataset_artifact_id")),
+             ("benchmark_id", "metric_name", "baseline_value", "observed_value", "metric_direction", "dataset_artifact_id")),
     "E130": ("SUPPORTED_BOUNDED", "SUPPORTED", "benchmark_performance_worsened",
              ("benchmark_id", "metric_name", "baseline_value", "observed_value", "dataset_artifact_id")),
     "E131": ("UNPROVEN", "UNPROVEN", "asymptotic_improvement_without_proof",
@@ -140,7 +140,12 @@ def record_research_claim_event(
         if digest is not None and (not isinstance(digest, str) or not _SHA.fullmatch(digest)):
             raise ResearchClaimEvidenceError(f"{digest_field} must be a lowercase SHA-256 digest")
 
-    details: dict[str, Any] = {"event_kind": kind, "diagnostic": diagnostic}
+    details: dict[str, Any] = {
+        "event_kind": kind,
+        "diagnostic": diagnostic,
+        "raw_evidence_artifact_id": raw_artifact,
+        "input_sha256": observation.get("input_sha256"),
+    }
     for field in required_fields:
         value = observation.get(field)
         if field in {"baseline_value", "observed_value"}:
@@ -155,14 +160,25 @@ def record_research_claim_event(
     if event_id in {"E126", "E127"}:
         details["conclusion_scope"] = "FINITE_INSTANCE_ONLY"
         details["generalization_authorized"] = False
+    if event_id == "E126" and details["witness_verification_result"].upper() != "PASS":
+        raise ResearchClaimEvidenceError("E126 witness verification result must be PASS")
     if event_id == "E127":
         details["certificate_required"] = True
+        if details["certificate_verification_result"].upper() != "PASS":
+            raise ResearchClaimEvidenceError("E127 certificate verification result must be PASS")
     if event_id == "E128":
         if observation.get("proof_certificate_artifact_id"):
             raise ResearchClaimEvidenceError("E128 is only for solver status without a certificate")
         details["certificate_present"] = False
         details["verification_status"] = "UNVERIFIED"
     if event_id in {"E129", "E130"}:
+        direction = details["metric_direction"].lower()
+        if direction not in {"lower_is_better", "higher_is_better"}:
+            raise ResearchClaimEvidenceError("metric_direction must be lower_is_better or higher_is_better")
+        improved = (details["observed_value"] < details["baseline_value"] if direction == "lower_is_better"
+                    else details["observed_value"] > details["baseline_value"])
+        if improved != (event_id == "E129") or details["observed_value"] == details["baseline_value"]:
+            raise ResearchClaimEvidenceError("benchmark values do not match the E129/E130 direction")
         details["result_scope"] = "DECLARED_BENCHMARK_AND_DATASET_ONLY"
         details["causal_or_asymptotic_claim_authorized"] = False
     if event_id in {"E131", "E132", "E135", "E136", "E140", "E144"}:
