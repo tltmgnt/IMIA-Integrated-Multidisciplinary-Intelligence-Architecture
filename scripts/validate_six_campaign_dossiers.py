@@ -19,6 +19,21 @@ EXPECTED_CAMPAIGNS = {
 def validate_campaign_run(root: str | Path) -> dict[str, object]:
     """Fail closed on missing, duplicate, promoted, or tampered campaign evidence."""
     directory = Path(root)
+    # The producer writes immutable run directories beneath --out. Accept
+    # either the exact run directory or its output parent, but never guess
+    # when the parent contains zero or multiple candidate runs.
+    if not (directory / "results.json").is_file():
+        candidates = sorted(
+            path for path in directory.iterdir()
+            if path.is_dir()
+            and (path / "results.json").is_file()
+            and (path / "manifest.json").is_file()
+        ) if directory.is_dir() else []
+        if len(candidates) != 1:
+            raise ValueError(
+                "expected exactly one campaign run directory beneath output root"
+            )
+        directory = candidates[0]
     result_path = directory / "results.json"
     manifest_path = directory / "manifest.json"
     if not result_path.is_file() or not manifest_path.is_file():
