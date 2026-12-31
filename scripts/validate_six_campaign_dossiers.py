@@ -43,13 +43,27 @@ def validate_campaign_run(root: str | Path) -> dict[str, object]:
     if not isinstance(manifest, dict) or not manifest:
         raise ValueError("manifest must be a non-empty object")
     for name, expected_digest in manifest.items():
+        # The manifest cannot hash itself: doing so would require a recursive
+        # digest definition. Only safe, sibling JSON artifact names are accepted.
+        if (
+            not isinstance(name, str)
+            or Path(name).name != name
+            or Path(name).suffix != ".json"
+            or name == manifest_path.name
+        ):
+            raise ValueError(f"manifest contains an invalid artifact name: {name!r}")
         artifact = directory / name
         if not artifact.is_file():
             raise ValueError(f"manifest artifact missing: {name}")
         actual_digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
         if actual_digest != expected_digest:
             raise ValueError(f"manifest digest mismatch: {name}")
-    actual_files = {path.name for path in directory.glob("*.json")}
+    # The manifest inventories every JSON dossier except itself. Including
+    # manifest.json would create an impossible self-referential SHA-256 entry.
+    actual_files = {
+        path.name for path in directory.glob("*.json")
+        if path.name != manifest_path.name
+    }
     if set(manifest) != actual_files:
         raise ValueError("manifest does not enumerate the complete JSON dossier set")
     return {
