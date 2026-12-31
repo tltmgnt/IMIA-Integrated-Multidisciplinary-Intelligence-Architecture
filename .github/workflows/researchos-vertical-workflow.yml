@@ -7,6 +7,8 @@ on:
       - "src/imia/researchos_vertical_workflow.py"
       - "tests/test_researchos_vertical_workflow.py"
       - "docs/RESEARCHOS_M1_M12_VERTICAL_WORKFLOW.md"
+      - "research/p-vs-np/eventuality/RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.json"
+      - "research/p-vs-np/eventuality/RESEARCHOS_VERTICAL_WORKFLOW_EVENTUALITY.schema.json"
       - ".github/workflows/researchos-vertical-workflow.yml"
   push:
     branches: [main]
