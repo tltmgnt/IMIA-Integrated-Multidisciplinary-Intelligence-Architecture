@@ -3,7 +3,7 @@ name: Curriculum Evidence Intake
 # Governing policy: docs/IMIA_OMEGA_CUMULATIVE_WORKFLOW_INSTRUCTION.md
 # Curriculum definition: docs/CUMULATIVE_ENGINEERING_CURRICULUM.md
 # Schema and validator: schemas/curriculum_evidence_intake.schema.json and scripts/validate_curriculum_evidence.py
-on:
+"on":
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
