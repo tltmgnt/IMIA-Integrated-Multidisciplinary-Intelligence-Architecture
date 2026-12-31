@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Reconcile scoped eventuality inventories without silently assigning canonical IDs.
 
 The tool reports explicit mappings, unmapped local events, duplicate local IDs,
@@ -31,10 +30,10 @@ LOCAL_CATALOGS = {
 def _load(path: Path) -> dict[str, Any]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
-        raise ValueError(f"{path}: catalog root must be an object")
+        raise TypeError(f"{path}: catalog root must be an object")
     events = value.get("events")
     if not isinstance(events, list):
-        raise ValueError(f"{path}: 'events' must be an array")
+        raise TypeError(f"{path}: 'events' must be an array")
     return value
 
 
@@ -95,7 +94,7 @@ def reconcile(root: Path = ROOT) -> dict[str, Any]:
         seen: set[str] = set()
         for event in catalog["events"]:
             if not isinstance(event, dict):
-                raise ValueError(f"{path}: every event must be an object")
+                raise TypeError(f"{path}: every event must be an object")
             identifier = _event_id(event)
             if identifier in seen:
                 duplicate_ids.append({"scope": scope, "event_id": identifier})
@@ -203,7 +202,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         report = reconcile(args.root.resolve())
-    except (OSError, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
         print(f"eventuality reconciliation FAILED: {exc}", file=sys.stderr)
         return 1
     rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
