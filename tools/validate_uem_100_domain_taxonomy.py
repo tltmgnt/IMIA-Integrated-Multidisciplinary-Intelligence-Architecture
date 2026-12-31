@@ -115,7 +115,7 @@ def main() -> int:
         return 2
     errors = validate_taxonomy(value)
     if errors:
-        print("\\n".join(f"ERROR: {error}" for error in errors), file=sys.stderr)
+        print(chr(10).join(f"ERROR: {error}" for error in errors), file=sys.stderr)
         return 1
     print("VALID: 100 domains across 10 families; overlay only; no mappings or coverage promoted")
     return 0
