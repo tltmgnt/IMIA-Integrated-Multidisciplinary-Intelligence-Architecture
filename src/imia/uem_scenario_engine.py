@@ -72,6 +72,53 @@ def generate_region(axes: Mapping[str,Sequence[str]], *, max_candidates:int,
              "total_candidates":total,"enumerated_candidates":count,"unenumerated_candidates":total-count,
              "enumeration_complete":count==total,"candidate_ids":[r["candidate_id"] for r in rows]},rows)
 
+
+def _validate_region_candidates(
+    region: Mapping[str, Any], candidates: Sequence[dict[str, Any]]
+) -> tuple[str, int, int, int, list[str]]:
+    """Check the declared Cartesian cardinality and exact enumerated candidate set."""
+    rid = region.get("region_id")
+    if not isinstance(rid, str) or not rid:
+        raise UEMError("region_id must be non-empty")
+    axes = _axes(region.get("axes"))
+    total = math.prod(len(values) for values in axes.values())
+    declared_total = region.get("total_candidates")
+    enumerated = region.get("enumerated_candidates")
+    omitted = region.get("unenumerated_candidates")
+    for label, value in (("total_candidates", declared_total),
+                         ("enumerated_candidates", enumerated),
+                         ("unenumerated_candidates", omitted)):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise UEMError(f"{label} must be a nonnegative integer")
+    if declared_total != total or declared_total != enumerated + omitted:
+        raise UEMError("region cardinality does not match its declared Cartesian axes")
+    if region.get("enumeration_complete") is not (enumerated == declared_total):
+        raise UEMError("enumeration_complete conflicts with region cardinalities")
+    ids = [row.get("candidate_id") for row in candidates if isinstance(row, dict)]
+    if len(ids) != len(candidates) or len(ids) != enumerated or len(set(ids)) != len(ids):
+        raise UEMError("candidate IDs do not exactly account for the enumerated prefix")
+    if region.get("candidate_ids") != ids:
+        raise UEMError("region candidate_ids do not match the supplied ordered candidates")
+    for row in candidates:
+        if row.get("region_id") != rid:
+            raise UEMError("candidate references a different region")
+        dimensions = row.get("dimensions")
+        if not isinstance(dimensions, Mapping) or set(dimensions) != set(axes):
+            raise UEMError("candidate dimensions do not match declared axes")
+        if any(dimensions[key] not in axes[key] for key in axes):
+            raise UEMError("candidate contains a value outside the declared finite axes")
+        if row.get("search_status") not in SEARCH_STATUSES:
+            raise UEMError("candidate has an invalid search status")
+        if row.get("feasibility") not in FEASIBILITY_STATUSES:
+            raise UEMError("candidate has an invalid feasibility status")
+        if row.get("candidate_id", "").startswith("UEM-SCN-"):
+            expected = "UEM-SCN-" + _digest(
+                {"region_id": rid, "dimensions": dict(dimensions)}
+            )[:24]
+            if row["candidate_id"] != expected:
+                raise UEMError("scenario candidate ID does not match its dimensions")
+    return rid, declared_total, enumerated, omitted, ids
+
 class UEMSearchLedger:
     """Append-only transition ledger with hash-chained events and atomic snapshots."""
     def __init__(self)->None:
@@ -82,17 +129,13 @@ class UEMSearchLedger:
         self.events.append({**body,"event_hash":_digest(body)})
 
     def add_region(self,region:dict[str,Any],candidates:Sequence[dict[str,Any]])->None:
-        rid=region.get("region_id")
-        if not isinstance(rid,str) or rid in self.regions: raise UEMError("invalid or duplicate region")
-        if len(candidates)!=region.get("enumerated_candidates"): raise UEMError("candidate count differs from enumeration")
-        ids=[r.get("candidate_id") for r in candidates]
-        if len(set(ids))!=len(ids) or any(i in self.candidates for i in ids): raise UEMError("candidate IDs must be unique")
-        for row in candidates:
-            if row.get("region_id")!=rid or row.get("search_status") not in SEARCH_STATUSES: raise UEMError("candidate region or status invalid")
+        rid, _, enumerated, omitted, ids = _validate_region_candidates(region, candidates)
+        if rid in self.regions or any(item in self.candidates for item in ids):
+            raise UEMError("region or candidate identifiers already registered")
         self.regions[rid]=json.loads(_canonical(region))
         for row in candidates: self.candidates[row["candidate_id"]]=json.loads(_canonical(row))
         self._append({"kind":"REGION_CREATED","region_id":rid,"candidate_ids":ids,
-                      "enumerated":region["enumerated_candidates"],"unenumerated":region["unenumerated_candidates"]})
+                      "enumerated":enumerated,"unenumerated":omitted})
 
     def record_outcome(self,candidate_id:str,status:str,*,outcome:str|None=None,
                        rationale:str|None=None,evidence_refs:Sequence[str]=())->None:
@@ -203,32 +246,15 @@ class UEMSearchLedger:
 def build_upae_certificate(region: Mapping[str, Any], candidates: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """Create a recomputable accounting certificate for one declared finite region.
 
-    The certificate proves only that the supplied candidate IDs account for the
-    enumerated prefix and that the remaining cardinality is explicit. It does
-    not prove scenario execution, feasibility, or correctness.
+    This certifies accounting relative to the declared Cartesian axes, not
+    execution, feasibility, correctness, or evidence authenticity.
     """
     if not isinstance(region, Mapping):
         raise UEMError("region must be a mapping")
-    region_id = region.get("region_id")
-    total = region.get("total_candidates")
-    enumerated = region.get("enumerated_candidates")
-    omitted = region.get("unenumerated_candidates")
-    if (not isinstance(region_id, str) or isinstance(total, bool) or not isinstance(total, int)
-            or isinstance(enumerated, bool) or not isinstance(enumerated, int)
-            or isinstance(omitted, bool) or not isinstance(omitted, int)
-            or total < 0 or enumerated < 0 or omitted < 0 or total != enumerated + omitted):
-        raise UEMError("region cardinality accounting is invalid")
-    ids = [row.get("candidate_id") for row in candidates if isinstance(row, dict)]
-    if len(ids) != len(candidates) or len(ids) != enumerated or len(set(ids)) != len(ids):
-        raise UEMError("candidate IDs do not exactly account for the enumerated prefix")
-    if any(row.get("region_id") != region_id for row in candidates):
-        raise UEMError("candidate references a different region")
+    region_id, total, enumerated, omitted, ids = _validate_region_candidates(region, candidates)
     counts = {status: 0 for status in sorted(SEARCH_STATUSES)}
     for row in candidates:
-        status = row.get("search_status")
-        if status not in SEARCH_STATUSES:
-            raise UEMError("candidate has an invalid search status")
-        counts[status] += 1
+        counts[row["search_status"]] += 1
     body = {
         "schema_version": "imia.upae_omega.finite_region_certificate.v1",
         "region_id": region_id,
@@ -246,7 +272,6 @@ def build_upae_certificate(region: Mapping[str, Any], candidates: Sequence[dict[
         ),
     }
     return {**body, "certificate_sha256": _digest(body)}
-
 
 def verify_upae_certificate(
     region: Mapping[str, Any],
