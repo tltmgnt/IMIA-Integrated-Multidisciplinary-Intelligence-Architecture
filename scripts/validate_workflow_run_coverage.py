@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ensure the central workflow_run intake enumerates every repository workflow."""
+"""Validate the curriculum intake workflow's workflow_run trigger contract."""
 from __future__ import annotations
 
 import re
@@ -17,34 +17,28 @@ def unquote(value: str) -> str:
 def repository_workflow_names(directory: Path) -> set[str]:
     names: set[str] = set()
     for path in sorted((*directory.glob("*.yml"), *directory.glob("*.yaml"))):
-        text = path.read_text(encoding="utf-8")
-        match = re.search(r"^name:\s*(.*?)\s*$", text, re.MULTILINE)
-        if not match:
-            raise ValueError(f"{path}: missing top-level workflow name")
+        match = re.search(r"^name:\s*(.*?)\s*$", path.read_text(encoding="utf-8"), re.MULTILINE)
+        if not match or not unquote(match.group(1)):
+            raise ValueError(f"{path}: missing or empty top-level workflow name")
         name = unquote(match.group(1))
-        if not name:
-            raise ValueError(f"{path}: workflow name must not be empty")
         if name in names:
             raise ValueError(f"duplicate workflow name: {name}")
         names.add(name)
     return names
 
 
-def configured_workflow_run_names(workflow_path: Path) -> set[str]:
+def configured_workflow_run_names(workflow_path: Path) -> set[str] | None:
     lines = workflow_path.read_text(encoding="utf-8").splitlines()
-    event_index = next(
-        (i for i, line in enumerate(lines) if line == "  workflow_run:"),
-        None,
-    )
+    event_index = next((i for i, line in enumerate(lines) if line == "  workflow_run:"), None)
     if event_index is None:
         raise ValueError(f"{workflow_path}: missing workflow_run trigger")
-
     block: list[str] = []
     for line in lines[event_index + 1:]:
         if line and not line.startswith(" "):
             break
         block.append(line)
-
+    if not any(re.fullmatch(r"    workflows:\s*", line) for line in block):
+        return None  # GitHub's wildcard: every completed workflow.
     names: set[str] = set()
     in_names = False
     for line in block:
@@ -52,17 +46,18 @@ def configured_workflow_run_names(workflow_path: Path) -> set[str]:
             in_names = True
             continue
         if in_names:
-            match = re.fullmatch(r'      - ["\'](.+)["\']', line)
+            match = re.fullmatch(r"      - ['\"](.+)['\"]", line)
             if match:
                 name = match.group(1)
                 if name in names:
                     raise ValueError(f"duplicate workflow_run entry: {name}")
                 names.add(name)
-                continue
-            if line.startswith("    ") and not line.startswith("      -"):
+            elif line.startswith("    ") and not line.startswith("      -"):
                 in_names = False
     if not names:
-        raise ValueError(f"{workflow_path}: workflow_run.workflows must be non-empty")
+        raise ValueError(f"{workflow_path}: workflow_run.workflows must be non-empty when specified")
+    if len(names) > 20:
+        raise ValueError(f"{workflow_path}: workflow_run.workflows exceeds GitHub's 20-workflow limit")
     return names
 
 
@@ -71,10 +66,13 @@ def validate(directory: Path) -> list[str]:
     actual = repository_workflow_names(directory)
     configured = configured_workflow_run_names(workflow_path)
     workflow_text = workflow_path.read_text(encoding="utf-8")
-    match = re.search(r"^name:\s*(.*?)\s*$", workflow_text, re.MULTILINE)
-    if not match:
-        raise ValueError(f"{workflow_path}: missing top-level workflow name")
-    self_name = unquote(match.group(1))
+    name_match = re.search(r"^name:\s*(.*?)\s*$", workflow_text, re.MULTILINE)
+    self_name = unquote(name_match.group(1)) if name_match else ""
+    if configured is None:
+        guard = "if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'Curriculum Evidence Intake'"
+        if guard not in workflow_text:
+            return ["wildcard workflow_run trigger requires a job-level self-event guard"]
+        return []
     expected = actual - {self_name}
     missing = sorted(expected - configured)
     stale = sorted(configured - expected)
@@ -97,10 +95,11 @@ def main() -> int:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    workflow_path = directory / "curriculum-evidence.yml"
-    match = re.search(r"^name:\s*(.*?)\s*$", workflow_path.read_text(encoding="utf-8"), re.MULTILINE)
-    expected_count = len(repository_workflow_names(directory) - {unquote(match.group(1))})
-    print(f"Validated workflow_run coverage for {expected_count} non-self workflows.")
+    configured = configured_workflow_run_names(directory / "curriculum-evidence.yml")
+    if configured is None:
+        print("Validated wildcard workflow_run coverage with a self-event guard.")
+    else:
+        print(f"Validated workflow_run coverage for {len(configured)} explicitly listed workflows.")
     return 0
 
 
