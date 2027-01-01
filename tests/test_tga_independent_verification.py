@@ -87,8 +87,16 @@ def _authorization(plan, evidence, private, key_id, path):
     }
     signature = private.sign(authorization_signing_payload(**fields)).hex()
     return create_tga_authorization_receipt(
-        plan, evidence, **fields, key_id=key_id, signature_hex=signature,
-        verification_time="2027-01-01T00:00:00Z", registry_path=path,
+        plan, evidence,
+        authorization_id=fields["authorization_id"],
+        decision=fields["decision"],
+        authorized_by=fields["authorized_by"],
+        key_id=key_id,
+        signature_hex=signature,
+        issued_at=fields["issued_at"],
+        expires_at=fields["expires_at"],
+        verification_time="2027-01-01T00:00:00Z",
+        registry_path=path,
     )
 
 
@@ -195,8 +203,16 @@ def test_rejected_authorization_cannot_be_independently_accepted(tmp_path):
     }
     signature = auth_private.sign(authorization_signing_payload(**fields)).hex()
     auth = create_tga_authorization_receipt(
-        plan, evidence, **fields, key_id=auth_id, signature_hex=signature,
-        verification_time="2027-01-01T00:00:00Z", registry_path=path,
+        plan, evidence,
+        authorization_id=fields["authorization_id"],
+        decision=fields["decision"],
+        authorized_by=fields["authorized_by"],
+        key_id=auth_id,
+        signature_hex=signature,
+        issued_at=fields["issued_at"],
+        expires_at=fields["expires_at"],
+        verification_time="2027-01-01T00:00:00Z",
+        registry_path=path,
     )
     vf, sig, vid = _verification(plan, evidence, auth, verifier_private, verifier_id)
     with pytest.raises(TgaIndependentVerificationError, match="approved plan"):
