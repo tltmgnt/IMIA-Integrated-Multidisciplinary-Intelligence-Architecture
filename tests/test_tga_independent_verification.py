@@ -144,6 +144,24 @@ def test_plan_or_dry_run_tampering_fails_independent_reproduction(tmp_path):
         )
 
 
+def test_receipt_can_be_revalidated_at_a_later_current_time(tmp_path):
+    plan, evidence = _plan(), None
+    evidence = _evidence(plan)
+    path, auth_private, auth_id, verifier_private, verifier_id = _registry(tmp_path)
+    auth = _authorization(plan, evidence, auth_private, auth_id, path)
+    fields, signature, key_id = _verification(plan, evidence, auth, verifier_private, verifier_id)
+    receipt = create_independent_verification_receipt(
+        plan, evidence, auth, verification_id=fields["verification_id"],
+        verified_by=fields["verified_by"], verifier_key_id=key_id,
+        verifier_signature_hex=signature, issued_at=fields["issued_at"],
+        verification_time="2027-01-01T01:00:00Z", registry_path=path,
+    )
+    assert validate_independent_verification_receipt(
+        receipt, plan, evidence, auth, registry_path=path,
+        verification_time="2027-01-01T02:00:00Z",
+    ) == []
+
+
 def test_authorizer_cannot_be_the_independent_verifier(tmp_path):
     plan, evidence = _plan(), None
     evidence = _evidence(plan)
