@@ -70,8 +70,14 @@ def validate(directory: Path) -> list[str]:
     workflow_path = directory / "curriculum-evidence.yml"
     actual = repository_workflow_names(directory)
     configured = configured_workflow_run_names(workflow_path)
-    missing = sorted(actual - configured)
-    stale = sorted(configured - actual)
+    workflow_text = workflow_path.read_text(encoding="utf-8")
+    match = re.search(r"^name:\s*(.*?)\s*$", workflow_text, re.MULTILINE)
+    if not match:
+        raise ValueError(f"{workflow_path}: missing top-level workflow name")
+    self_name = unquote(match.group(1))
+    expected = actual - {self_name}
+    missing = sorted(expected - configured)
+    stale = sorted(configured - expected)
     errors = []
     if missing:
         errors.append("workflow_run is missing: " + ", ".join(missing))
@@ -91,7 +97,10 @@ def main() -> int:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    print(f"Validated workflow_run coverage for {len(repository_workflow_names(directory))} workflows.")
+    workflow_path = directory / "curriculum-evidence.yml"
+    match = re.search(r"^name:\s*(.*?)\s*$", workflow_path.read_text(encoding="utf-8"), re.MULTILINE)
+    expected_count = len(repository_workflow_names(directory) - {unquote(match.group(1))})
+    print(f"Validated workflow_run coverage for {expected_count} non-self workflows.")
     return 0
 
 
