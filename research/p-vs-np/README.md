@@ -60,3 +60,7 @@ A bounded search cannot prove an unrestricted lower bound. Passing software test
 Use Rust for executable parsing, normalization, deterministic experiment orchestration, certificate checking, and reproducible pipelines where implemented. Use Lean for formal definitions and proofs. Python may support exploratory analysis. Every experiment must record toolchain, inputs, seeds, budgets, and raw outputs.
 
 No component in this workspace is represented as a general SAT solver or a solution to P versus NP.
+
+## Validation integration dependency
+
+The repository-wide test suite includes UEM-to-TGA adapter tests that import `imia.uem_scenario_engine`, introduced by PR #1281. This SAT structural-engine branch is temporarily based on `feat/uem-omega-scenario-engine` to validate against that prerequisite. After #1281 merges, retarget this PR to `main` and rerun the complete exact-head suite. This sequencing does not imply a dependency of the SAT structural algorithm itself on UEM.
