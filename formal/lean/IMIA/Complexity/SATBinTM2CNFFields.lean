@@ -116,12 +116,12 @@ theorem decodeSATBinCNFFields_rejects_truncated_clause_header :
 
 /-- The field parser rejects a missing literal polarity bit. -/
 theorem decodeSATBinCNFFields_rejects_truncated_literal :
-    decodeSATBinCNFFields [true, false, true, false, true] = none := by
+    decodeSATBinCNFFields [true, false, true, false, true, false, false] = none := by
   rfl
 
 /-- A literal whose variable index is outside the declared range is rejected. -/
 theorem decodeSATBinCNFFields_rejects_out_of_range_literal :
-    decodeSATBinCNFFields [false, true, true, false, true] = none := by
+    decodeSATBinCNFFields [false, true, false, true, false, true, false, true] = none := by
   rfl
 
 /-- Field parsing exposes trailing bits rather than treating them as part of
