@@ -1698,3 +1698,12 @@ The shared-journal adapter test was added to the ALR workflow, and the workflow 
 - **CI evidence:** focused ALR run 52648807645 and generic CI run 52648809182 both concluded FAILURE; both returned zero job records. Cause UNKNOWN / UNCLASSIFIED; no source root cause inferred. Exact-head PASS NOT EVIDENCED.
 - **Independent reproduction:** NOT PERFORMED.
 - **Disposition:** implementation present; verification and CLI wiring pending. The two appends are not atomic; a CREATED-only partial occurrence must be preserved and handled by linked recovery, never rewritten in place.
+
+
+## 10. Clay curriculum integration — implementation branch
+
+The 36-week Clay-focused curriculum is added in [CLAY_CURRICULUM_36_WEEK.md](CLAY_CURRICULUM_36_WEEK.md), with its machine-readable register and schema in [CLAY_CURRICULUM.json](CLAY_CURRICULUM.json) and [CLAY_CURRICULUM.schema.json](CLAY_CURRICULUM.schema.json). It organizes ten work packages, twelve milestones, the structured TGA-Ω gap vector, equality/separation/intermediate theorem routes, and TECT-X G0–G6 evidence gates.
+
+This is a curriculum and research-architecture integration, not a new mathematical result. It deliberately reuses the existing claim register, proof-obligation graph, evidence protocol, Paper1 ledgers, and Lean reduction interface. The Lean interface remains abstract: it does not itself formalize a concrete TM cost model, SAT encoding, or Cook–Levin theorem. The equality and separation targets remain OPEN; no algorithm, unrestricted lower bound, independent reproduction, or Clay resolution is asserted. Regression coverage is in `tests/test_p_vs_np_clay_curriculum.py`.
+
+**Implementation disposition:** added on branch `research/p-vs-np-clay-curriculum`; awaiting exact-head CI and review. No claim state or existing obligation is promoted by this curriculum.
