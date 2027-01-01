@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Ensure the central workflow_run intake enumerates every repository workflow."""
+"""Validate wildcard workflow_run intake and its recursion guard."""
 from __future__ import annotations
 
 import re
 import sys
 from pathlib import Path
+
+MAX_WORKFLOW_FILTER_NAMES = 20
+SELF_GUARD = (
+    "if: github.event_name != 'workflow_run' || "
+    "github.event.workflow_run.name != github.workflow"
+)
 
 
 def unquote(value: str) -> str:
@@ -30,21 +36,26 @@ def repository_workflow_names(directory: Path) -> set[str]:
     return names
 
 
-def configured_workflow_run_names(workflow_path: Path) -> set[str]:
-    lines = workflow_path.read_text(encoding="utf-8").splitlines()
+def workflow_run_block(workflow_text: str, workflow_path: Path) -> list[str]:
+    lines = workflow_text.splitlines()
     event_index = next(
         (i for i, line in enumerate(lines) if line == "  workflow_run:"),
         None,
     )
     if event_index is None:
         raise ValueError(f"{workflow_path}: missing workflow_run trigger")
-
     block: list[str] = []
     for line in lines[event_index + 1:]:
         if line and not line.startswith(" "):
             break
         block.append(line)
+    return block
 
+
+def configured_workflow_run_names(workflow_path: Path) -> set[str]:
+    block = workflow_run_block(
+        workflow_path.read_text(encoding="utf-8"), workflow_path
+    )
     names: set[str] = set()
     in_names = False
     for line in block:
@@ -61,28 +72,45 @@ def configured_workflow_run_names(workflow_path: Path) -> set[str]:
                 continue
             if line.startswith("    ") and not line.startswith("      -"):
                 in_names = False
-    if not names:
-        raise ValueError(f"{workflow_path}: workflow_run.workflows must be non-empty")
     return names
 
 
 def validate(directory: Path) -> list[str]:
     workflow_path = directory / "curriculum-evidence.yml"
-    actual = repository_workflow_names(directory)
-    configured = configured_workflow_run_names(workflow_path)
     workflow_text = workflow_path.read_text(encoding="utf-8")
+    block = workflow_run_block(workflow_text, workflow_path)
+    configured = configured_workflow_run_names(workflow_path)
+    actual = repository_workflow_names(directory)
     match = re.search(r"^name:\s*(.*?)\s*$", workflow_text, re.MULTILINE)
     if not match:
         raise ValueError(f"{workflow_path}: missing top-level workflow name")
     self_name = unquote(match.group(1))
-    expected = actual - {self_name}
-    missing = sorted(expected - configured)
-    stale = sorted(configured - expected)
-    errors = []
-    if missing:
-        errors.append("workflow_run is missing: " + ", ".join(missing))
-    if stale:
-        errors.append("workflow_run contains unknown workflows: " + ", ".join(stale))
+    errors: list[str] = []
+
+    if len(configured) > MAX_WORKFLOW_FILTER_NAMES:
+        errors.append(
+            f"workflow_run.workflows has {len(configured)} names; "
+            f"GitHub permits at most {MAX_WORKFLOW_FILTER_NAMES}"
+        )
+    if self_name in configured:
+        errors.append(f"workflow_run must not subscribe to itself: {self_name}")
+    if configured:
+        errors.append(
+            "workflow_run.workflows must be omitted to enable wildcard coverage "
+            "without the 20-name limit"
+        )
+
+    jobs_match = re.search(r"(?ms)^jobs:\s*\n(.*)$", workflow_text)
+    jobs_text = jobs_match.group(1) if jobs_match else ""
+    if SELF_GUARD not in jobs_text:
+        errors.append(
+            "capture job must guard against its own workflow_run completion event"
+        )
+    if "types: [completed]" not in "\n".join(block):
+        errors.append("workflow_run must retain types: [completed]")
+
+    if self_name not in actual:
+        errors.append("curriculum-evidence.yml name is not present in workflow inventory")
     return errors
 
 
@@ -97,10 +125,11 @@ def main() -> int:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    workflow_path = directory / "curriculum-evidence.yml"
-    match = re.search(r"^name:\s*(.*?)\s*$", workflow_path.read_text(encoding="utf-8"), re.MULTILINE)
-    expected_count = len(repository_workflow_names(directory) - {unquote(match.group(1))})
-    print(f"Validated workflow_run coverage for {expected_count} non-self workflows.")
+    count = len(repository_workflow_names(directory))
+    print(
+        "Validated wildcard workflow_run coverage for "
+        f"{count} repository workflows; self-event guard is present."
+    )
     return 0
 
 
