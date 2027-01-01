@@ -22,13 +22,6 @@ _OPERATION_FIELDS = {
     "estimated_operation_count",
     "estimated_memory_mb",
 }
-_RESOURCE_FIELDS = {
-    "time_seconds",
-    "max_operations",
-    "max_memory_mb",
-}
-
-
 def _canonical_json(value: Any) -> bytes:
     try:
         return json.dumps(
