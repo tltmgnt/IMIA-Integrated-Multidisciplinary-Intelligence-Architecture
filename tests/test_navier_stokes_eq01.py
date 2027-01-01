@@ -154,3 +154,20 @@ def test_l3_lean_combinatorial_source_is_present_without_overstating_scope():
     assert l3["combinatorial_lean_status"] == "SOURCE_ADDED_BUILD_PENDING"
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
+
+
+
+def test_l3_combinatorial_proof_uses_mathlib_fiber_equivalence():
+    source = (
+        Path(__file__).parents[1]
+        / "formal"
+        / "lean"
+        / "IMIA"
+        / "Research"
+        / "NavierStokes"
+        / "EQ01"
+        / "Combinatorics.lean"
+    )
+    text = source.read_text(encoding="utf-8")
+    assert "Equiv.sigmaFiberEquiv i" in text
+    assert "let e :" not in text
