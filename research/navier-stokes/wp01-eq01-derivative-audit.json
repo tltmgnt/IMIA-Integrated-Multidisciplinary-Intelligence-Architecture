@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "campaign_id": "IMIA-NS-EQ01",
+  "parent_work_package": "IMIA-NS-WP01",
+  "title": "Fréchet derivative and coordinate multi-index decay comparison",
+  "status": "AUDIT_SPECIFIED_PROOF_OPEN",
+  "frozen_formalization": {
+    "repository": "https://github.com/openai/NavierStokesAndEuler",
+    "commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+    "definition_file": "NavierStokes/ComparatorDefinitions.lean",
+    "definition_blob_sha1": "d92c81ac99c1139e54c181c97d9021e975e23b7a"
+  },
+  "spaces": {
+    "initial_velocity": {
+      "domain_dimension": 3,
+      "codomain_dimension": 3,
+      "lean_expression": "EuclideanSpace ℝ (Fin 3)",
+      "derivative": "iteratedFDeriv ℝ m u₀ x",
+      "clay_derivatives": "all spatial coordinate multi-index derivatives"
+    },
+    "forcing": {
+      "domain_dimension": 4,
+      "codomain_dimension": 3,
+      "domain_coordinates": ["x₁", "x₂", "x₃", "t"],
+      "lean_expression": "EuclideanSpace ℝ (Fin 3) × ℝ",
+      "derivative": "iteratedFDerivWithin ℝ m (↿f) (Set.univ ×ˢ Set.Ici 0) (x, t)",
+      "clay_derivatives": "all mixed spatial/time coordinate multi-index derivatives"
+    }
+  },
+  "finite_dimensional_norm_comparison": {
+    "assumptions": [
+      "real finite-dimensional Euclidean domain with orthonormal coordinate basis",
+      "Euclidean norm on the vector-valued codomain",
+      "smoothness sufficient for equality of mixed coordinate partials",
+      "derivative order m is a natural number"
+    ],
+    "operator_to_coordinate": {
+      "inequality": "each ordered coordinate derivative vector has norm at most the operator norm of the iterated Fréchet derivative",
+      "constant": "1",
+      "status": "ELEMENTARY_BOUND_REQUIRES_FORMAL_LEMMA"
+    },
+    "coordinate_to_operator": {
+      "inequality": "operator norm of the m-linear derivative is at most d^(m/2) times the maximum norm of its ordered coordinate derivative vectors",
+      "constant": "d^(m/2)",
+      "dimension_initial_velocity": 3,
+      "dimension_forcing": 4,
+      "status": "ELEMENTARY_BOUND_REQUIRES_FORMAL_LEMMA"
+    },
+    "uniform_decay_exponent": "For each fixed m and K, the dimension/order constant is independent of x and t; it can be absorbed into the existential decay constant C. No uniformity in m is claimed."
+  },
+  "decay_weight_alignment": {
+    "initial_velocity": "Both records use (1 + ‖x‖)^K.",
+    "forcing": "Both records use (1 + ‖x‖ + t)^K for t ≥ 0.",
+    "status": "WEIGHT_MATCHED_AT_EXPRESSION_LEVEL"
+  },
+  "boundary_domain_obligation": {
+    "issue": "The force derivative is expressed with iteratedFDerivWithin on ℝ³ × [0,∞). Coordinate derivatives at t = 0 must be compared using the same within-domain convention or an independently justified smooth extension.",
+    "status": "OPEN",
+    "prohibited_inference": "Do not silently replace iteratedFDerivWithin by unrestricted iteratedFDeriv at boundary points."
+  },
+  "proof_obligations": [
+    {"id": "EQ01-L1", "claim": "Prove operator-to-coordinate derivative bound for each ordered coordinate tuple.", "status": "NOT_FORMALIZED"},
+    {"id": "EQ01-L2", "claim": "Prove coordinate-to-operator bound with d^(m/2) under the stated Euclidean assumptions.", "status": "NOT_FORMALIZED"},
+    {"id": "EQ01-L3", "claim": "Relate ordered coordinate tuples to Clay multi-index derivatives using smoothness and mixed-partial symmetry.", "status": "NOT_FORMALIZED"},
+    {"id": "EQ01-L4", "claim": "Handle the closed time half-space and boundary derivatives without changing the force hypothesis.", "status": "OPEN"},
+    {"id": "EQ01-L5", "claim": "Show the dimension/order constants are absorbed into the per-(m,K) existential decay constant, without asserting a constant uniform in m.", "status": "NOT_FORMALIZED"}
+  ],
+  "assurance": {
+    "analysis": "FINITE_DIMENSIONAL_ESTIMATE_OUTLINED",
+    "lean_proofs": "NOT_RUN",
+    "independent_mathematical_review": "NOT_RUN",
+    "tect_x_decision": "BLOCKED",
+    "eq01_status": "OPEN",
+    "wp01_equivalence": "NOT_ESTABLISHED",
+    "theorem_acceptance": "NOT_ACCEPTED"
+  },
+  "scope_boundary": {
+    "alternatives": ["C", "D"],
+    "not_established": ["A", "B"],
+    "note": "This audit concerns equivalence of derivative encodings only; it does not verify any Navier–Stokes estimate or breakdown theorem."
+  }
+}
