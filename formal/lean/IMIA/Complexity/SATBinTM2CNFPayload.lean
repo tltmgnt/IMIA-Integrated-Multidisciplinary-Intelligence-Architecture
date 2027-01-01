@@ -69,7 +69,7 @@ def satBinCNFPayloadTM2 : Turing.FinTM2 where
               (Turing.TM2.Stmt.goto
                 (fun _ => SATBinCNFPayloadLabel.beginLiteral))
               (Turing.TM2.Stmt.goto
-                (fun _ => SATBinCNFPayloadLabel.rejected)))
+                (fun _ => SATBinCNFPayloadLabel.rejected))))
     | SATBinCNFPayloadLabel.beginLiteral =>
         Turing.TM2.Stmt.pop SATBinStack.literalCounter
           (fun _ symbol => symbol)
@@ -80,7 +80,7 @@ def satBinCNFPayloadTM2 : Turing.FinTM2 where
               (Turing.TM2.Stmt.goto
                 (fun _ => SATBinCNFPayloadLabel.literalIndex)))
             (Turing.TM2.Stmt.goto
-              (fun _ => SATBinCNFPayloadLabel.finishClause))
+              (fun _ => SATBinCNFPayloadLabel.finishClause)))
     | SATBinCNFPayloadLabel.literalIndex =>
         Turing.TM2.Stmt.pop SATBinStack.scratch
           (fun _ symbol => symbol)
@@ -93,7 +93,7 @@ def satBinCNFPayloadTM2 : Turing.FinTM2 where
               (Turing.TM2.Stmt.goto
                 (fun _ => SATBinCNFPayloadLabel.literalPolarity))
               (Turing.TM2.Stmt.goto
-                (fun _ => SATBinCNFPayloadLabel.rejected)))
+                (fun _ => SATBinCNFPayloadLabel.rejected))))
     | SATBinCNFPayloadLabel.literalPolarity =>
         Turing.TM2.Stmt.pop SATBinStack.scratch
           (fun _ symbol => symbol)
