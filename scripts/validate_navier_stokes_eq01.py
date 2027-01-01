@@ -110,9 +110,12 @@ def validate_eq01(data: Any) -> list[str]:
                 for item in data.get("proof_obligations", [])
                 if isinstance(item, dict)
             }
-            if obligations_by_id.get("EQ01-L1", {}).get("status") not in {"LEAN_SOURCE_ADDED_BUILD_PENDING", "LEAN_SOURCE_ADDED_BUILD_PASSED"}:
+            if obligations_by_id.get("EQ01-L1", {}).get("status") not in {
+                "LEAN_SOURCE_ADDED_BUILD_PENDING",
+                "LEAN_SOURCE_ADDED_BUILD_PASSED",
+            }:
                 errors.append(
-                    "partial EQ-01 status requires EQ01-L1 source-added/build-pending evidence"
+                    "partial EQ-01 status requires EQ01-L1 source/build evidence"
                 )
 
     scope = data.get("scope_boundary")
