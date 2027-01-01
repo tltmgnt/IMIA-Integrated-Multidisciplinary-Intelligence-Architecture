@@ -1,5 +1,3 @@
-from itertools import combinations
-
 import pytest
 
 from imia.p_vs_np_sat_structure import CNF
@@ -30,10 +28,7 @@ def test_exact_treewidth_cycle_and_clique():
 
 
 def test_treewidth_never_claims_exact_when_budget_or_size_limit_blocks_search():
-    graph = [set() for _ in range(8)]
-    for left, right in combinations(range(8), 2):
-        graph[left].add(right)
-        graph[right].add(left)
+    graph = [{1, 2, 3, 4}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}, {0}]
     limited = exact_treewidth(graph, node_budget=1)
     assert limited.status == "BUDGET_EXHAUSTED"
     assert limited.width is None
