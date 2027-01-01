@@ -172,6 +172,6 @@ theorem satBinUnaryScan_true_prefix_run
               stackState SATBinStack.frameCounter := by
                 simpa [nextStackState, Function.update] using hcounter
       exact ⟨hl, by
-        convert hv using 1 <;> rfl, hi, hframe⟩
+        simpa [nextStackState, Function.update] using hv, hi, hframe⟩
 
 end IMIA.Complexity
