@@ -85,7 +85,7 @@ def main() -> int:
         return 2
     errors = validate(value)
     if errors:
-        print("\\n".join(f"ERROR: {error}" for error in errors), file=sys.stderr)
+        print("\n".join(f"ERROR: {error}" for error in errors), file=sys.stderr)
         return 1
     print("PASS: 25 unique failure classes and controlled search/assurance states")
     print("PASS: taxonomy-only authority; no event IDs or coverage promoted")
