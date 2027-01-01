@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/research/p-vs-np/CLAY_CURRICULUM.schema.json",
+  "title": "IMIA P versus NP Clay Curriculum",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "campaign_id",
+    "title",
+    "version",
+    "status",
+    "problem_status",
+    "solution_claimed",
+    "target",
+    "branches",
+    "tga_omega",
+    "work_packages",
+    "tect_x",
+    "milestones",
+    "evidence_labels",
+    "linked_existing_authorities",
+    "governance"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.p_vs_np.clay_curriculum.v1"
+    },
+    "campaign_id": {
+      "const": "P-NP-TGA-OMEGA-RESEARCHOS"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "const": 1
+    },
+    "status": {
+      "const": "PROPOSED_RESEARCH_CURRICULUM"
+    },
+    "problem_status": {
+      "const": "OPEN"
+    },
+    "solution_claimed": {
+      "const": false
+    },
+    "target": {
+      "type": "object"
+    },
+    "branches": {
+      "type": "array",
+      "minItems": 3
+    },
+    "tga_omega": {
+      "type": "object"
+    },
+    "work_packages": {
+      "type": "array",
+      "minItems": 10
+    },
+    "tect_x": {
+      "type": "object"
+    },
+    "milestones": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12
+    },
+    "evidence_labels": {
+      "type": "array",
+      "minItems": 8
+    },
+    "linked_existing_authorities": {
+      "type": "object"
+    },
+    "governance": {
+      "type": "object",
+      "required": [
+        "automatic_claim_promotion",
+        "tests_imply_theorem",
+        "lean_build_implies_statement_fidelity",
+        "finite_search_proves_universal",
+        "solution_claimed"
+      ],
+      "properties": {
+        "automatic_claim_promotion": {
+          "const": false
+        },
+        "tests_imply_theorem": {
+          "const": false
+        },
+        "lean_build_implies_statement_fidelity": {
+          "const": false
+        },
+        "finite_search_proves_universal": {
+          "const": false
+        },
+        "solution_claimed": {
+          "const": false
+        }
+      }
+    }
+  }
+}
