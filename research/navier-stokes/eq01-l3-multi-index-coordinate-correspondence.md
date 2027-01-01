@@ -1,6 +1,6 @@
 # EQ-01-L3 — ordered coordinate tuples and multi-index derivatives
 
-**Disposition: finite combinatorial surjectivity source added; Lean build pending. Analytic correspondence remains OPEN.**
+**Disposition: finite combinatorial surjectivity source added; exact-head Lean build PASSED. Analytic correspondence remains OPEN.**
 
 ## Objective
 
@@ -28,7 +28,7 @@ The Lean source now contains both finite combinatorial directions:
 1. every ordered tuple determines a multi-index of total order m;
 2. every total-order-m multi-index has a realizing ordered tuple.
 
-The converse theorem constructs a bijection between tuple positions and the dependent sum of Fin (alpha j), then reads the coordinate label from that bijection. This is a finite existence result only. Its exact Lean build status must be established by CI before it is treated as validated.
+The converse theorem constructs a bijection between tuple positions and the dependent sum of Fin (alpha j), then reads the coordinate label from that bijection. This is a finite existence result only. The exact-head Lean formal-check workflow passed for this source; this validates the finite combinatorial Lean declarations, not the analytic correspondence.
 
 ## Analytic permutation layer
 
@@ -64,7 +64,7 @@ Before implementing the analytic layer, inspect the pinned Mathlib version and t
 ## TECT-X evidence boundary
 
 - Analytic specification: recorded by this document.
-- Finite combinatorial Lean source: ADDED; BUILD PENDING.
+- Finite combinatorial Lean source: BUILD PASSED on PR head `2315b4bb3c67755d8f5426c6204bf54f98dc80cf` (before the test/documentation-only repair commits).
 - Mixed-partial/permutation Lean proof: NOT RUN.
 - Within-domain boundary equivalence: OPEN under EQ-01-L4.
 - Independent review: NOT RUN.
