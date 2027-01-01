@@ -126,12 +126,15 @@ theorem satBinUnaryScan_true_prefix_run
           nextStackState SATBinStack.input = List.replicate n true ++ rest := by
         simp [nextStackState, Function.update]
       have hrec := ih nextStackState (some true) htail
-      have hreplicate : List.replicate n true ++ [true] =
-          true :: List.replicate n true := by
-        induction n with
+      have hreplicate : ∀ k : ℕ,
+          List.replicate k true ++ [true] = true :: List.replicate k true := by
+        intro k
+        induction k with
         | zero => rfl
-        | succ n ih =>
-            simp [List.replicate_succ, ih]
+        | succ k ih =>
+            change true :: (List.replicate k true ++ [true]) =
+              true :: (true :: List.replicate k true)
+            exact congrArg (List.cons true) ih
       have hcounter :
           List.replicate n true ++
               (true :: stackState SATBinStack.frameCounter) =
@@ -142,10 +145,12 @@ theorem satBinUnaryScan_true_prefix_run
               (true :: stackState SATBinStack.frameCounter) =
             (List.replicate n true ++ [true]) ++
               stackState SATBinStack.frameCounter := by
+                change List.replicate n true ++
+                  ([true] ++ stackState SATBinStack.frameCounter) = _
                 rw [← List.append_assoc]
           _ = (true :: List.replicate n true) ++
               stackState SATBinStack.frameCounter := by
-                rw [hreplicate]
+                rw [hreplicate n]
           _ = List.replicate (n + 1) true ++
               stackState SATBinStack.frameCounter := by
                 simp [List.replicate_succ]
