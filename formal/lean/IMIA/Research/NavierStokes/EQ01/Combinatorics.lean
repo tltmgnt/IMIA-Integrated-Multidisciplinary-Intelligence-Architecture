@@ -14,11 +14,11 @@ theorem sum_coordinateMultiplicity_eq_order
     (∑ j : Fin d, coordinateMultiplicity i j) = m := by
   classical
   let e : (Σ j : Fin d, {k : Fin m // i k = j}) ≃ Fin m where
-    toFun p := p.2.val
-    invFun k := ⟨i k, ⟨k, rfl⟩⟩
+    toFun := fun (p : Σ j : Fin d, {k : Fin m // i k = j}) => p.2.val
+    invFun := fun (k : Fin m) => ⟨i k, ⟨k, rfl⟩⟩
     left_inv := by
-      rintro ⟨j, k, hk⟩
-      cases hk
+      rintro ⟨j, ⟨k, hk⟩⟩
+      subst j
       rfl
     right_inv := by
       intro k
