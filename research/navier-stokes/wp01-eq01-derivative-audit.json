@@ -72,7 +72,9 @@
     {
       "id": "EQ01-L2",
       "claim": "Prove coordinate-to-operator bound with d^(m/2) under the stated Euclidean assumptions.",
-      "status": "NOT_FORMALIZED"
+      "status": "ANALYTIC_DERIVATION_RECORDED",
+      "proof_reference": "eq01-l2-coordinate-to-operator-proof.md",
+      "scope_note": "Finite-dimensional multilinear expansion and Cauchy-Schwarz derivation recorded; Lean formalization, coordinate/multi-index identification, and boundary obligations remain open."
     },
     {
       "id": "EQ01-L3",
@@ -93,7 +95,7 @@
     }
   ],
   "assurance": {
-    "analysis": "FINITE_DIMENSIONAL_ESTIMATE_OUTLINED",
+    "analysis": "FINITE_DIMENSIONAL_ESTIMATE_DERIVATION_RECORDED",
     "lean_proofs": "PARTIAL_SOURCE_ADDED_BUILD_PASSED",
     "independent_mathematical_review": "NOT_RUN",
     "tect_x_decision": "BLOCKED",
