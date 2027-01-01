@@ -202,8 +202,8 @@ def descriptor_collision_witness() -> dict[str, object]:
         "fingerprint_a": first["feature_fingerprint_sha256"],
         "fingerprint_b": second["feature_fingerprint_sha256"],
         "descriptor_collision": first["feature_fingerprint_sha256"] == second["feature_fingerprint_sha256"],
-        "incidence_treewidth_a": exact_treewidth(incidence_adjacency(k33)),
-        "incidence_treewidth_b": exact_treewidth(incidence_adjacency(prism)),
+        "primal_treewidth_a": exact_treewidth(primal_adjacency(k33)),
+        "primal_treewidth_b": exact_treewidth(primal_adjacency(prism)),
         "epistemic_state": "COUNTEREXAMPLE_TO_COMPLETENESS_ONLY",
     }
 
@@ -225,7 +225,7 @@ def reduction_stability_report(formula: CNF) -> dict[str, object]:
 
     tautology_extended = CNF(n, formula.clauses + ((1, -1),)) if n else formula
     duplicate_literal_extended = (
-        CNF(n, formula.clauses + ((formula.clauses[0][0], formula.clauses[0][0]),))
+        CNF(n, formula.clauses + (tuple(literal for literal in formula.clauses[0] for _ in (0, 1)),))
         if formula.clauses and formula.clauses[0]
         else formula
     )
