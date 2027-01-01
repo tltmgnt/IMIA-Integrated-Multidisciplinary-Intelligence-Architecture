@@ -53,6 +53,6 @@ correctness.
 | WP-09 | Reproduce Lean/Lake build, Comparator challenges, and axiom inventory | PENDING |
 | WP-10 | Independent PDE review, adversarial reproduction, and TECT-X decision | PENDING |
 
-WP-01 records a preliminary C/D mapping in [wp01-statement-alignment.md](wp01-statement-alignment.md) and [wp01-statement-alignment.json](wp01-statement-alignment.json). It does not certify exact formal equivalence. No later work package is implied complete by these records. Every result
+WP-01 records a preliminary C/D mapping in [wp01-statement-alignment.md](wp01-statement-alignment.md) and [wp01-statement-alignment.json](wp01-statement-alignment.json). EQ-01 has a derivative norm-comparison audit specification in [wp01-eq01-derivative-audit.json](wp01-eq01-derivative-audit.json), checked by `scripts/validate_navier_stokes_eq01.py` and `tests/test_navier_stokes_eq01.py`. It records the finite-dimensional constants (1 and d^(m/2)) and keeps the closed-half-space boundary case open; it does not contain Lean proofs of those bounds or certify exact formal equivalence. No later work package is implied complete by these records. Every result
 must bind to exact source revisions and separately report tests, formal
 compilation, statement fidelity, PDE analysis, and independent reproduction.
