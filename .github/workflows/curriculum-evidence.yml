@@ -8,7 +8,7 @@ name: Curriculum Evidence Intake
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [main]
+    branches: [main, "feat/tectx-*"]
   # Enumerate every workflow; the job-level guard excludes this workflow's own completion.
   workflow_run:
     workflows:
