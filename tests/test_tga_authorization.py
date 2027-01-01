@@ -123,6 +123,19 @@ def test_plan_or_dry_run_substitution_is_rejected(tmp_path):
     )
 
 
+
+def test_key_must_be_valid_at_claimed_authorization_issuance(tmp_path):
+    plan = make_plan()
+    evidence = make_evidence(plan)
+    private, key_id, path = setup_registry(tmp_path)
+    registry = json.loads(path.read_text())
+    registry["keys"][0]["valid_from"] = "2027-01-01T00:00:00Z"
+    path.write_text(json.dumps(registry))
+    args = signed_receipt_inputs(private, key_id, plan, evidence)
+    with pytest.raises(TgaAuthorizationError, match="validity interval"):
+        create_tga_authorization_receipt(plan, evidence, **args, registry_path=path)
+
+
 def test_tampered_signature_and_unknown_key_fail_closed(tmp_path):
     plan = make_plan()
     evidence = make_evidence(plan)
