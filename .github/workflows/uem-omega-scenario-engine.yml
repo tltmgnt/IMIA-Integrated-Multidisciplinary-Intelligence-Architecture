@@ -1,0 +1,43 @@
+name: UEM Omega scenario engine
+
+on:
+  pull_request:
+    paths:
+      - "docs/UEM_OMEGA_EXECUTION_MATRIX_V1.json"
+      - "docs/UEM_OMEGA_SCENARIO_ENGINE.md"
+      - "src/imia/uem_scenario_engine.py"
+      - "src/imia/uem_tga_adapter.py"
+      - "scripts/generate_uem_search_plan.py"
+      - "tests/test_uem_scenario_engine.py"
+      - "tests/test_uem_tga_adapter.py"
+      - ".github/workflows/uem-omega-scenario-engine.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/UEM_OMEGA_EXECUTION_MATRIX_V1.json"
+      - "docs/UEM_OMEGA_SCENARIO_ENGINE.md"
+      - "src/imia/uem_scenario_engine.py"
+      - "scripts/generate_uem_search_plan.py"
+      - "tests/test_uem_scenario_engine.py"
+      - ".github/workflows/uem-omega-scenario-engine.yml"
+permissions:
+  contents: read
+jobs:
+  uem-scenario-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test UEM scenario engine and TGA adapter
+        run: |
+          PYTHONPATH=src python -m unittest discover -s tests -p "test_uem_scenario_engine.py" -v
+          PYTHONPATH=src python -m unittest discover -s tests -p "test_uem_tga_adapter.py" -v
+      - name: Generate bounded ledger
+        run: PYTHONPATH=src python scripts/generate_uem_search_plan.py --max-candidates 10000 --output /tmp/uem-search-ledger.json
+      - name: Verify bounded accounting
+        run: |
+          PYTHONPATH=src python -c 'from imia.uem_scenario_engine import UEMSearchLedger; s=UEMSearchLedger.load("/tmp/uem-search-ledger.json").summary(); assert (s["declared_candidate_count"],s["enumerated_candidate_count"],s["unenumerated_candidate_count"])==(12000,10000,2000); assert s["outstanding_candidate_count"]==10000; assert not s["enumeration_complete"]; print(s)'
