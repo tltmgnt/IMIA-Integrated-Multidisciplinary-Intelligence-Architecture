@@ -279,7 +279,8 @@ class NoveltyRegistry:
         ]
         affected: set[str] = set()
         for root in roots:
-            affected.update(self.invalidate_evidence(claim_id, root, actor, rationale))
+            if root not in claim.invalidated_evidence:
+                affected.update(self.invalidate_evidence(claim_id, root, actor, rationale))
         if not affected:
             raise ValueError("no prior commit-bound evidence requires invalidation")
         return tuple(sorted(affected))
