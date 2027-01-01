@@ -198,3 +198,63 @@ class UEMSearchLedger:
     def load(cls,path:str|Path)->"UEMSearchLedger":
         try: return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
         except (OSError,json.JSONDecodeError) as exc: raise UEMError(f"cannot load UEM ledger: {exc}") from exc
+
+
+def build_upae_certificate(region: Mapping[str, Any], candidates: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Create a recomputable accounting certificate for one declared finite region.
+
+    The certificate proves only that the supplied candidate IDs account for the
+    enumerated prefix and that the remaining cardinality is explicit. It does
+    not prove scenario execution, feasibility, or correctness.
+    """
+    if not isinstance(region, Mapping):
+        raise UEMError("region must be a mapping")
+    region_id = region.get("region_id")
+    total = region.get("total_candidates")
+    enumerated = region.get("enumerated_candidates")
+    omitted = region.get("unenumerated_candidates")
+    if (not isinstance(region_id, str) or isinstance(total, bool) or not isinstance(total, int)
+            or isinstance(enumerated, bool) or not isinstance(enumerated, int)
+            or isinstance(omitted, bool) or not isinstance(omitted, int)
+            or total < 0 or enumerated < 0 or omitted < 0 or total != enumerated + omitted):
+        raise UEMError("region cardinality accounting is invalid")
+    ids = [row.get("candidate_id") for row in candidates if isinstance(row, dict)]
+    if len(ids) != len(candidates) or len(ids) != enumerated or len(set(ids)) != len(ids):
+        raise UEMError("candidate IDs do not exactly account for the enumerated prefix")
+    if any(row.get("region_id") != region_id for row in candidates):
+        raise UEMError("candidate references a different region")
+    counts = {status: 0 for status in sorted(SEARCH_STATUSES)}
+    for row in candidates:
+        status = row.get("search_status")
+        if status not in SEARCH_STATUSES:
+            raise UEMError("candidate has an invalid search status")
+        counts[status] += 1
+    body = {
+        "schema_version": "imia.upae_omega.finite_region_certificate.v1",
+        "region_id": region_id,
+        "declared_axes": region.get("axes"),
+        "declared_candidate_count": total,
+        "enumerated_candidate_count": enumerated,
+        "unenumerated_candidate_count": omitted,
+        "enumeration_complete": enumerated == total,
+        "candidate_id_set_sha256": _digest(sorted(ids)),
+        "candidate_status_counts": counts,
+        "claim_boundary": (
+            "Accounting certificate only, relative to the declared finite axes and "
+            "enumerator. Enumeration is not execution, SEARCHED is not passed, and "
+            "this certificate does not establish correctness or feasibility."
+        ),
+    }
+    return {**body, "certificate_sha256": _digest(body)}
+
+
+def verify_upae_certificate(
+    region: Mapping[str, Any],
+    candidates: Sequence[dict[str, Any]],
+    certificate: Mapping[str, Any],
+) -> bool:
+    """Recompute a finite-region accounting certificate; malformed inputs fail closed."""
+    if not isinstance(certificate, Mapping):
+        return False
+    expected = build_upae_certificate(region, candidates)
+    return dict(certificate) == expected
