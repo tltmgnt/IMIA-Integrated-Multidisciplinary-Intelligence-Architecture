@@ -130,6 +130,9 @@ def test_supported_requires_human_review_and_independent_panel_decision():
     reg = registry()
     advance_to_reviewed(reg)
     add(reg, "decision", "panel_decision", actor="panel-chair", conflict=True)
+    with pytest.raises(ValueError, match="matching"):
+        reg.transition("N1", "SUPPORTED", "other-reviewer", "Mismatched decision actor",
+                       ["decision"], commit_sha=COMMIT)
     transition = reg.transition("N1", "SUPPORTED", "panel-chair", "Panel accepted scoped claim",
                                  ["decision"], commit_sha=COMMIT)
     assert transition.to_state == "SUPPORTED"
