@@ -93,10 +93,11 @@ def test_implementation_requires_full_commit_and_matching_evidence():
 def test_stale_evidence_is_rejected_without_state_change():
     reg = registry()
     advance_to_tested(reg)
-    with pytest.raises(ValueError, match="stale or mismatched"):
+    with pytest.raises(ValueError, match="stale or mismatched evidence commit"):
         add(reg, "stale", "comparative_result", commit="b" * 40)
     assert reg.claim("N1")["state"] == "TESTED"
     assert len(reg.history()) == 4
+    assert "stale" not in reg.claim("N1")["evidence"]
 
 
 def test_reproduction_requires_independent_non_owner():
