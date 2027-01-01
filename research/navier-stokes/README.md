@@ -7,6 +7,7 @@ formalization; it does not claim a new proof.
 ## Current campaign disposition
 
 **WP-00: source reference frozen; independent reproduction NOT RUN.**  
+**WP-01: C/D statement map recorded; semantic equivalence obligations OPEN.**  
 **TECT-X: BLOCKED.** No theorem is accepted by IMIA.
 
 The source snapshot is recorded in
@@ -21,7 +22,8 @@ Validate the structural contract:
 
 ```sh
 python scripts/validate_navier_stokes_source_freeze.py research/navier-stokes/wp00-source-freeze.json
-pytest tests/test_navier_stokes_source_freeze.py
+python scripts/validate_navier_stokes_statement_alignment.py research/navier-stokes/wp01-statement-alignment.json
+pytest tests/test_navier_stokes_source_freeze.py tests/test_navier_stokes_statement_alignment.py
 ```
 
 The validator is intentionally fail-closed. It does not fetch Git objects,
@@ -40,7 +42,7 @@ correctness.
 | Work package | Objective | State |
 |---|---|---|
 | WP-00 | Freeze source commit, tree, relevant blobs, toolchain, theorem declarations, and evidence boundary | FROZEN REFERENCE; REPRODUCTION NOT RUN |
-| WP-01 | Independently map formal C/D declarations to the exact Clay alternatives and hypotheses | PENDING |
+| WP-01 | Map formal C/D declarations to Clay hypotheses; close derivative/operator/solution-class equivalence obligations | MAPPING RECORDED; EQUIVALENCE REVIEW OPEN |
 | WP-02 | Audit core profile and concentrating-vortex definitions/estimates | PENDING |
 | WP-03 | Audit annular stress and oscillatory cancellation | PENDING |
 | WP-04 | Audit the correction/iteration cycle and convergence obligations | PENDING |
@@ -51,6 +53,6 @@ correctness.
 | WP-09 | Reproduce Lean/Lake build, Comparator challenges, and axiom inventory | PENDING |
 | WP-10 | Independent PDE review, adversarial reproduction, and TECT-X decision | PENDING |
 
-No later work package is implied complete by this source freeze. Every result
+WP-01 records a preliminary C/D mapping in [wp01-statement-alignment.md](wp01-statement-alignment.md) and [wp01-statement-alignment.json](wp01-statement-alignment.json). It does not certify exact formal equivalence. No later work package is implied complete by these records. Every result
 must bind to exact source revisions and separately report tests, formal
 compilation, statement fidelity, PDE analysis, and independent reproduction.

@@ -18,6 +18,7 @@ _REQUIRED_FILES = {
     "lean-toolchain",
     "lakefile.toml",
     "lake-manifest.json",
+    "NavierStokes/ComparatorDefinitions.lean",
     "NavierStokes/ComparatorSolution.lean",
     "NavierStokes/ComparatorR3Theorem.lean",
     "NavierStokes/ComparatorTheorem.lean",

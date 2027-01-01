@@ -1,0 +1,158 @@
+{
+  "schema_version": "1.0",
+  "campaign_id": "IMIA-NS-WP01",
+  "title": "Formal-to-Clay statement alignment for Navier-Stokes alternatives C and D",
+  "status": "PRELIMINARY_MAPPING_WITH_OPEN_SEMANTIC_OBLIGATIONS",
+  "authoritative_clay_source": {
+    "title": "Existence and Smoothness of the Navier-Stokes Equation",
+    "author": "Charles L. Fefferman",
+    "url": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf",
+    "page": 2,
+    "equations": [
+      "(1)",
+      "(2)",
+      "(3)",
+      "(4)",
+      "(5)",
+      "(6)",
+      "(7)",
+      "(8)",
+      "(9)",
+      "(10)",
+      "(11)"
+    ],
+    "errata": "Clay PDF page 5: pressure periodicity should be explicit in equation (8)."
+  },
+  "frozen_formalization": {
+    "repository": "https://github.com/openai/NavierStokesAndEuler",
+    "commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+    "challenge_reference": {
+      "path": "ComparatorChallenges/NavierStokes.lean",
+      "blob_sha1": "673fb19e26e60818d446363afd953f618719f99b"
+    },
+    "submitted_definition_dependency": {
+      "path": "NavierStokes/ComparatorDefinitions.lean",
+      "blob_sha1": "d92c81ac99c1139e54c181c97d9021e975e23b7a"
+    },
+    "submitted_theorem_file": {
+      "path": "NavierStokes/ComparatorSolution.lean",
+      "blob_sha1": "cc232068cd384dbbddce2753b1fc4a4017c0f2d7"
+    }
+  },
+  "common_equation_mapping": {
+    "viscosity": "nu : ℝ with hnu : nu > 0; matches Clay nu > 0",
+    "dimension": "Fin 3 / EuclideanSpace ℝ (Fin 3); matches n = 3",
+    "pde": "NavierStokesExistenceAndSmoothness.navier_stokes; intended to encode Clay equation (1)",
+    "incompressibility": "NavierStokesExistenceAndSmoothness.div_free; encodes equation (2)",
+    "initial_condition": "NavierStokesExistenceAndSmoothness.initial_condition; encodes equation (3)",
+    "regularity": "velocity_smooth and pressure_smooth as ContDiffOn ℝ ∞ on univ × Ici 0; intended to encode equations (6) and (11)"
+  },
+  "alternatives": {
+    "C": {
+      "clay_equations": [
+        "(4)",
+        "(5)",
+        "(6)",
+        "(7)"
+      ],
+      "lean_declaration": "NavierStokes.Comparator.navier_stokes_breakdown_R3",
+      "witness_quantifiers": "For each nu > 0, exists u₀ and f satisfying the whole-space data/force hypotheses such that no pair (v,p) belongs to the whole-space global smooth bounded-energy solution class.",
+      "initial_data_type": "InitialVelocityConditionDecay",
+      "initial_data_meaning": "Smooth, divergence-free, with all spatial derivatives rapidly decaying; intended to encode equation (4).",
+      "force_type": "ForceConditionDecay",
+      "force_meaning": "Smooth on ℝ³ × [0,∞), with all joint space-time derivatives rapidly decaying in space and time; intended to encode equation (5).",
+      "excluded_solution_type": "NavierStokesExistenceAndSmoothnessRn",
+      "solution_requirements": [
+        "PDE (1)",
+        "incompressibility (2)",
+        "initial condition (3)",
+        "smooth velocity and pressure (6)",
+        "L² integrability at each time",
+        "uniformly bounded kinetic energy for all t ≥ 0 (7)"
+      ],
+      "assessment": "STRUCTURAL_MATCH; coordinate-derivative and PDE-operator equivalence still require explicit audit."
+    },
+    "D": {
+      "clay_equations": [
+        "(8)",
+        "(9)",
+        "(10)",
+        "(11)"
+      ],
+      "lean_declaration": "NavierStokes.Comparator.navier_stokes_breakdown_periodic",
+      "witness_quantifiers": "For each nu > 0, exists u₀ and f satisfying the periodic data/force hypotheses such that no pair (v,p) belongs to the periodic global smooth solution class.",
+      "initial_data_type": "InitialVelocityConditionPeriodic",
+      "initial_data_meaning": "Smooth, divergence-free, and 1-periodic in each spatial coordinate; intended to encode equation (8).",
+      "force_type": "ForceConditionPeriodic",
+      "force_meaning": "Smooth, 1-periodic in space, and all joint space-time derivatives decay rapidly in time; intended to encode equations (8) and (9).",
+      "excluded_solution_type": "NavierStokesExistenceAndSmoothnessPeriodic",
+      "solution_requirements": [
+        "PDE (1)",
+        "incompressibility (2)",
+        "initial condition (3)",
+        "velocity periodicity (10)",
+        "pressure periodicity per Clay errata to (8)",
+        "smooth velocity and pressure (11)"
+      ],
+      "energy_bound_required": false,
+      "assessment": "STRUCTURAL_MATCH; coordinate-derivative and PDE-operator equivalence still require explicit audit."
+    }
+  },
+  "equivalence_obligations": [
+    {
+      "id": "EQ-01",
+      "topic": "Derivative representation",
+      "detail": "Prove that iterated Fréchet derivatives in the Lean Euclidean/product spaces are equivalent to Fefferman's coordinate multi-index spatial derivatives and mixed space-time partial derivatives, with constants uniform in the quantified decay bounds.",
+      "status": "OPEN"
+    },
+    {
+      "id": "EQ-02",
+      "topic": "PDE operator representation",
+      "detail": "Audit the Lean directional derivative, time derivative on Ici 0, gradient, and Laplacian conventions against equation (1), including sign and variable ordering.",
+      "status": "OPEN"
+    },
+    {
+      "id": "EQ-03",
+      "topic": "Half-space smoothness",
+      "detail": "Confirm ContDiffOn ℝ ∞ on univ × Ici 0 matches the intended C∞ regularity on the closed time half-line in equations (6) and (11), including boundary-time derivatives.",
+      "status": "OPEN"
+    },
+    {
+      "id": "EQ-04",
+      "topic": "Whole-space energy class",
+      "detail": "Establish that the added MemLp-at-each-time field and the uniform integral bound faithfully encode equation (7), without unintended strengthening or weakening.",
+      "status": "OPEN"
+    },
+    {
+      "id": "EQ-05",
+      "topic": "Periodic pressure erratum",
+      "detail": "Confirm the periodic solution structure's pressure periodicity requirement implements the Clay erratum; retain it as part of the D target.",
+      "status": "MAPPED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "EQ-06",
+      "topic": "Comparator independence",
+      "detail": "Reproduce the Comparator run and verify the submitted declaration is checked against the frozen independent challenge definitions, not a self-referential imported theorem.",
+      "status": "NOT_RUN"
+    }
+  ],
+  "assurance": {
+    "wp01": "MAPPING_RECORDED_NOT_PROVED",
+    "independent_statement_review": "NOT_RUN",
+    "independent_lean_build": "NOT_RUN",
+    "comparator_reproduction": "NOT_RUN",
+    "tect_x_decision": "BLOCKED",
+    "theorem_acceptance": "NOT_ACCEPTED"
+  },
+  "scope_boundary": {
+    "established_by_this_mapping": [
+      "C",
+      "D"
+    ],
+    "not_established": [
+      "A",
+      "B"
+    ],
+    "note": "Forced breakdown witnesses for C/D do not establish unforced alternatives A/B."
+  }
+}
