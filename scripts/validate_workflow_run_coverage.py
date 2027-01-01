@@ -104,7 +104,7 @@ def validate(directory: Path) -> list[str]:
     jobs_text = jobs_match.group(1) if jobs_match else ""
     if SELF_GUARD not in jobs_text:
         errors.append(
-            "capture job must guard against its own workflow_run completion event"
+            "capture job requires a self-event guard against its own workflow_run completion event"
         )
     if "types: [completed]" not in "\n".join(block):
         errors.append("workflow_run must retain types: [completed]")
