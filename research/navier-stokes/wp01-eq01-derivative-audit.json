@@ -79,7 +79,9 @@
     {
       "id": "EQ01-L3",
       "claim": "Relate ordered coordinate tuples to Clay multi-index derivatives using smoothness and mixed-partial symmetry.",
-      "status": "NOT_FORMALIZED"
+      "status": "ANALYTIC_BRIDGE_SPECIFIED",
+      "proof_reference": "eq01-l3-multi-index-coordinate-correspondence.md",
+      "scope_note": "Finite combinatorial correspondence and smoothness-dependent permutation requirement specified; no Lean theorem or mixed-partial theorem is claimed."
     },
     {
       "id": "EQ01-L4",
