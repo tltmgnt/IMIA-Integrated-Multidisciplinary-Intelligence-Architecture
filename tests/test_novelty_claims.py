@@ -45,3 +45,40 @@ def test_owner_is_required_and_duplicate_registration_fails_closed():
     register_novelty_hypotheses(registry, owner="owner")
     with pytest.raises(ValueError, match="duplicate"):
         register_novelty_hypotheses(registry, owner="owner")
+
+
+def test_duplicate_id_inside_batch_fails_without_partial_registration():
+    registry = NoveltyRegistry()
+    with pytest.raises(ValueError, match="duplicate claim ID in hypothesis batch"):
+        register_novelty_hypotheses(
+            registry,
+            owner="owner",
+            hypotheses=(NOVELTY_HYPOTHESES[0], NOVELTY_HYPOTHESES[0]),
+        )
+    with pytest.raises(KeyError, match="unknown novelty claim"):
+        registry.claim("N1")
+    assert registry.history() == ()
+
+
+def test_late_existing_id_collision_fails_without_partial_registration():
+    registry = NoveltyRegistry()
+    registry.register_claim(
+        "N2",
+        owner="existing-owner",
+        statement="Existing claim",
+        prior_art_boundary="Existing prior-art boundary",
+        falsifiers=("Existing falsifier",),
+        components=("existing-component",),
+    )
+
+    with pytest.raises(ValueError, match="duplicate claim: N2"):
+        register_novelty_hypotheses(
+            registry,
+            owner="owner",
+            hypotheses=NOVELTY_HYPOTHESES[:2],
+        )
+
+    with pytest.raises(KeyError, match="unknown novelty claim"):
+        registry.claim("N1")
+    assert registry.claim("N2")["owner"] == "existing-owner"
+    assert registry.history() == ()
