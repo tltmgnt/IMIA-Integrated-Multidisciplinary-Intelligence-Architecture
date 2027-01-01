@@ -32,8 +32,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Test UEM scenario engine
-        run: PYTHONPATH=src python -m unittest discover -s tests -p "test_uem_scenario_engine.py" -v
+      - name: Test UEM scenario engine and TGA adapter
+        run: |
+          PYTHONPATH=src python -m unittest discover -s tests -p "test_uem_scenario_engine.py" -v
+          PYTHONPATH=src python -m unittest discover -s tests -p "test_uem_tga_adapter.py" -v
       - name: Generate bounded ledger
         run: PYTHONPATH=src python scripts/generate_uem_search_plan.py --max-candidates 10000 --output /tmp/uem-search-ledger.json
       - name: Verify bounded accounting
