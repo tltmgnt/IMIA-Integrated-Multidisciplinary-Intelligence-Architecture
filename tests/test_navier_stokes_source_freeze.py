@@ -21,6 +21,11 @@ def test_committed_wp00_manifest_is_structurally_valid():
     assert validate_manifest(frozen_manifest()) == []
 
 
+def test_freezes_comparator_definition_dependency():
+    paths = {item["path"] for item in frozen_manifest()["source_files"]}
+    assert "NavierStokes/ComparatorDefinitions.lean" in paths
+
+
 def test_rejects_malformed_source_commit():
     data = frozen_manifest()
     data["source_commit"] = "not-a-git-sha"
