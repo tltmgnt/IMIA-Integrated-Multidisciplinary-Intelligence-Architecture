@@ -87,3 +87,16 @@ ruff check src/imia/novelty_registry.py tests/test_novelty_registry.py
 ```
 
 The test suite exercises sequential transitions, required evidence, exact-commit binding, stale evidence, independent reproduction, reviewer separation, final panel decisions, and non-mutation after rejected transitions. Passing tests validate only these implemented software contracts.
+
+
+## Evidence dependency invalidation (M2)
+
+Evidence may declare `depends_on` as a tuple of evidence IDs already registered on the same claim. This makes dependency references claim-local and acyclic by construction: an evidence item can depend only on earlier records, never on itself or a future record. New evidence cannot depend on an already-invalidated record. Cross-claim evidence reuse is not supported by this increment.
+
+`invalidate_evidence(claim_id, evidence_id, actor, rationale)` marks the selected evidence and every transitive dependent as invalid. Records are retained; invalidation is appended to transition history with an `EVIDENCE_INVALIDATED` event marker. A repeated invalidation is rejected rather than silently rewriting history.
+
+`invalidate_commit(...)` validates a full hexadecimal commit SHA and invalidates all prior commit-bound evidence whose commit differs from the supplied current implementation SHA, including transitive dependents. It does not claim that the new commit has been built or tested.
+
+When any evidence is invalidated, `claim()` reports `state=REVALIDATION_REQUIRED` and retains the prior lifecycle state separately as `recorded_state`. Further lifecycle transitions fail closed until a new claim revision is created and re-evaluated. The prior disposition is not erased from history, but it must not be presented as currently supported.
+
+Dependencies are caller-declared references, not verified provenance. The registry does not fetch artifacts, compute hashes, authenticate actors, establish dependency completeness, or decide whether a changed commit is scientifically material. A new claim revision/revalidation workflow and durable event persistence remain future work.
