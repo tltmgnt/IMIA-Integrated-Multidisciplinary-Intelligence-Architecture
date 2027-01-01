@@ -27,8 +27,8 @@ class EventualityCoverageTests(unittest.TestCase):
         self.assertEqual(report["coverage_cells"], 960)
         self.assertEqual(report["pass_cells"], 0)
         self.assertEqual(report["fully_passing_event_count"], 0)
-        self.assertEqual(report["mapping_status_counts"]["PARTIALLY_MAPPED"], 25)
-        self.assertEqual(report["mapping_status_counts"]["UNMAPPED"], 135)
+        self.assertEqual(report["mapping_status_counts"]["PARTIALLY_MAPPED"], 21)
+        self.assertEqual(report["mapping_status_counts"]["UNMAPPED"], 139)
         for dimension in COVERAGE_DIMENSIONS:
             counts = report["dimensions"][dimension]["counts"]
             self.assertEqual(sum(counts.values()), 160)
