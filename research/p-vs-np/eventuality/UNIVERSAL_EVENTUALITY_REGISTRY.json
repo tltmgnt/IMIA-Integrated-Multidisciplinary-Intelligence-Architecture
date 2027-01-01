@@ -7905,10 +7905,10 @@
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REVIEW",
       "mapping_status": "PARTIALLY_MAPPED",
-      "source_component": "lake-manifest.json",
+      "source_component": "formal/lean/lakefile.lean",
       "affected_components": [
-        "lakefile.lean",
-        "lake-manifest.json",
+        "formal/lean/lakefile.lean",
+        "formal/lean/lean-toolchain",
         "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean"
       ],
       "tga_assessment": {
@@ -7932,7 +7932,7 @@
           {
             "dimension": "dependency",
             "gap_status": "PRESENT",
-            "gap_ref": "lake-manifest.json"
+            "gap_ref": "formal/lean/lakefile.lean and formal/lean/lean-toolchain"
           },
           {
             "dimension": "constraint",
@@ -7995,7 +7995,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "The Lean proof depends on the repository-pinned Mathlib toolchain/dependency graph. Version drift is an applicable reproducibility risk; no drift is asserted as observed in this repair cycle. Automated mismatch classification and revalidation handling remain NOT_IMPLEMENTED."
+      "mapping_notes": "The Lean proof depends on the repository-pinned Mathlib/toolchain declarations in formal/lean/lakefile.lean and formal/lean/lean-toolchain. Version drift is an applicable reproducibility risk; no drift is asserted as observed in this repair cycle. Automated mismatch classification and revalidation handling remain NOT_IMPLEMENTED."
     },
     {
       "event_id": "E078",
