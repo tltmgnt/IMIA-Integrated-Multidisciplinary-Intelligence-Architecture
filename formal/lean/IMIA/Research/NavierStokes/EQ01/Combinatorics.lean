@@ -15,7 +15,8 @@ theorem sum_coordinateMultiplicity_eq_order
   classical
   let e : (Σ j : Fin d, {k : Fin m // i k = j}) ≃ Fin m where
     toFun := fun (p : Σ j : Fin d, {k : Fin m // i k = j}) => p.2.val
-    invFun := fun (k : Fin m) => ⟨i k, ⟨k, rfl⟩⟩
+    invFun := fun (k : Fin m) =>
+      (⟨i k, ⟨k, rfl⟩⟩ : Σ j : Fin d, {k : Fin m // i k = j})
     left_inv := by
       rintro ⟨j, ⟨k, hk⟩⟩
       subst j
