@@ -1,104 +1,102 @@
 # P versus NP — Gate A concrete model and encoding inventory
 
 **Status:** Research inventory; no new complexity theorem is claimed.  
-**Base reviewed:** `main` at `0469582c8cd8b3320ccc7acd089c97bc7d93cf68`.  
-**R05 disposition:** PR #955 remains closed and on hold. This work does not modify or reopen it.
+**Reviewed mainline:** 2027-01-01, after the P versus NP Clay curriculum integration.  
+**R05 disposition:** PR #955 remains closed and on hold. This inventory does not modify or reopen it.
 
 ## Purpose
 
-Gate A requires one concrete model and one canonical representation to be fixed before constructing the SAT language or attempting a Cook–Levin bridge. This document records what is already implemented, what its exact interface guarantees, and which links remain absent. It is an inventory, not a proof that the interfaces have been instantiated by a single SAT verifier.
+Gate A fixes one concrete model and one canonical representation before a Cook–Levin bridge is attempted. This document distinguishes definitions and semantic results already present in Lean from the still-missing concrete machine-time and class-equivalence bridges.
 
-## 1. Candidate common model
+## 1. Common binary model
 
-The current concrete binary decision interface is in `IMIA.Complexity.BinaryDecision`.
+The repository uses `List Bool` as the input-word representation and `BinaryLanguage := Set (List Bool)`.
 
-| Item | Existing definition | What is established | Remaining obligation |
+| Item | Existing definition | Established in source | Remaining obligation |
 |---|---|---|---|
-| Input language | `BinaryLanguage := Set (List Bool)` | Languages are sets of finite Boolean words. | Choose the target language as a specific definition over this type. |
-| P decider | `BinaryPolynomialTimeDecider L` | A total Boolean decision function, exact correctness for every word, and a Mathlib `TM2ComputableInPolyTime` witness using identity input encoding and a one-bit output. | Instantiate it for a concrete SAT decider only if one is supplied; no SAT algorithm is implied. |
-| P class | `BinaryP L := Nonempty (BinaryPolynomialTimeDecider L)` | Existential polynomial-time decider interface in the binary model. | Keep this exact model consistent with NP and reduction definitions. |
-| NP verifier | `BinaryNPVerifier L` | A Boolean verifier, exact existential-certificate correctness, one uniform certificate-size polynomial, and a polynomial-time TM2 witness on an encoded input/certificate pair. | Construct and prove the concrete SAT verifier satisfies every field. |
-| NP class | `BinaryNP L := Nonempty (BinaryNPVerifier L)` | Existential verifier interface. | Connect it to the selected SAT language and the same binary encoding. |
+| P decider | `BinaryPolynomialTimeDecider L` | Total Boolean decision function, exact correctness for every word, and Mathlib `TM2ComputableInPolyTime` witness with identity input encoding and one-bit output. | Instantiate for a concrete SAT decider only if one is supplied; none is implied. |
+| P class | `BinaryP L := Nonempty (BinaryPolynomialTimeDecider L)` | Existential polynomial-time decider interface. | Prove the matching verifier inclusion in this same model. |
+| NP verifier | `BinaryNPVerifier L` | Exact existential-certificate correctness, a single certificate-size polynomial, and a polynomial-time TM2 witness on encoded input/certificate pairs. | Instantiate the generic interface for `SAT_bin` with a concrete TM2 verifier. |
+| NP class | `BinaryNP L := Nonempty (BinaryNPVerifier L)` | Existential verifier interface. | Establish verifier/NDTM equivalence under the chosen encoding if the nondeterministic-machine characterization is used. |
 
-The verifier pair encoding is already fixed by `encodeBinaryPair`: unary word-length prefix, false delimiter, word bits, then certificate bits. Its exact length is
-`2 * word.length + 1 + certificate.length`.
+The verifier pair encoding `encodeBinaryPair` is unary input-length prefix, false delimiter, input bits, then certificate bits. Its exact length is `2 * word.length + 1 + certificate.length`.
 
-`BinaryCertificateRuntime` composes the verifier runtime polynomial with the certificate-size polynomial and proves a uniform runtime majorant in the original word length for accepted certificates. This algebraic result is reusable, but only after a concrete verifier and its machine witness have been supplied.
+`BinaryCertificateRuntime` composes the verifier runtime polynomial with the certificate-size polynomial and proves a uniform original-instance-length runtime majorant for accepted certificates. This is an algebraic bridge conditional on an instantiated verifier and its TM2 witness; it does not construct that verifier.
 
-## 2. Canonical SAT representation candidate
+## 2. Canonical SAT representation and semantic verifier
 
 The existing Lean CNF representation is in `IMIA.Complexity.CNFCertificate`:
 
-- `CNFLiteral`: natural variable index and Boolean polarity.
-- `CNFClause`: finite list of literals.
-- `CNFFormula`: declared variable count and finite clause list.
-- `CNFWellFormed`: every literal index is below the declared variable count.
-- `CNFSatisfiable`: an exact-length Boolean assignment satisfying the formula.
-- `cnfAssignmentVerifier`: checks exact assignment length and evaluates all clauses.
-- `cnfAssignmentVerifier_correct` and `cnfSatisfiable_iff_exists_verified_assignment`: finite semantic correctness.
+- `CNFLiteral`, `CNFClause`, and `CNFFormula` define finite CNF syntax.
+- `CNFWellFormed` bounds literal indices by the declared variable count.
+- `CNFSatisfiable` requires an exact-length Boolean assignment satisfying the formula.
+- `cnfAssignmentVerifier` checks exact assignment length and evaluates the clauses.
+- `cnfAssignmentVerifier_correct` and `cnfSatisfiable_iff_exists_verified_assignment` prove finite semantic correctness.
 
-The canonical binary encoding candidate is `encodeCNFFormula` from `CNFSerialization`. It uses unary self-delimiting counts for the variable count, clause count, and each clause's literal count; each literal carries a unary variable index and one polarity bit. The exact Lean decoder is `decodeCNFFormula` in `CNFDecoder`. It rejects missing delimiters, truncated payloads, out-of-range variable indices, and trailing bits.
+The canonical binary encoding is `encodeCNFFormula` in `CNFSerialization`; `decodeCNFFormula` in `CNFDecoder` rejects malformed/truncated encodings, out-of-range literal indices, and trailing bits. The formula round-trip theorem is `decodeCNFFormula_encodeCNFFormula` (with its well-formedness premise).
 
-The formula-level theorem `decodeCNFFormula_encodeCNFFormula` proves decoding a well-formed formula's canonical encoding returns that formula. The well-formedness premise is required because the decoder rejects out-of-range indices.
+**Already implemented:** `SAT_bin` is defined in `IMIA.Complexity.SATBinaryVerifier` as the language of bitstrings decoding to satisfiable CNF formulas. Malformed bitstrings are outside the language. The same module defines `satBinVerifier`, proves `satBinVerifier_correct`, and proves `mem_SAT_bin_iff_exists_satBinVerifier`.
 
-**Decision for Gate A:** use `List Bool` and the Lean `encodeCNFFormula` / `decodeCNFFormula` contract as the candidate `SAT_bin` representation. DIMACS remains an external text interchange format, not the canonical complexity-theoretic encoding. Do not silently mix DIMACS text length, unary bitstring length, or Rust in-memory sizes.
+**Already implemented:** `decodeCNFFormula_success_variableCount_le_input_length` in `CNFDecoderSizeBounds` proves the declared variable count is at most the serialized input length after successful decoding. The SAT verifier module derives its bounded-certificate membership result from this size discipline.
 
-## 3. Rust executable implementation and assurance boundary
+**Still missing:** a concrete Mathlib TM2 polynomial-time implementation witness for `satBinVerifier`. Semantic correctness and certificate-size bounds do not by themselves establish polynomial-time verification in the selected machine model.
 
-The `rust/imia-cnf` crate implements:
+DIMACS remains an external text interchange format, not the canonical complexity-theoretic encoding. Do not mix DIMACS text length, unary bitstring length, or Rust in-memory sizes.
 
-- the corresponding unary, literal, clause, and formula encoders/decoders;
-- exact syntax decoding and a separate `decode_formula_well_formed` API;
-- CNF evaluation and exact-length assignment checking;
-- DIMACS parsing and assignment parsing;
-- tests for round trips, truncation, trailing bits, invalid variable indices, empty formulas/clauses, and assignment behavior.
+## 3. Runtime and executable implementation boundary
 
-The validated Rust decoder enforces the same out-of-range-index acceptance condition as Lean's `decodeCNFFormula`. The repository also has a finite Lean-generated fixture bridge.
+| Artifact | Current result | Boundary |
+|---|---|---|
+| `BinaryCertificateRuntime` | Composes a verifier's pair-input runtime polynomial with its certificate-size polynomial. | Requires an actual `BinaryNPVerifier` instance; does not supply one. |
+| `SATBinaryVerifier` | Defines `SAT_bin`, `satBinVerifier`, semantic correctness, and bounded-certificate characterization. | Does not yet provide the SAT verifier's TM2 polynomial-time witness. |
+| `SATBinTM2Skeleton`, `SATBinTM2UnaryScan`, `SATBinTM2UnaryScanExecution` | Provide staged machine-level work toward a concrete SAT verifier. | Audit exact end-to-end connection to `satBinVerifier`; do not treat a skeleton or partial scan as the completed verifier. |
+| `rust/imia-cnf` | Executable parser, serializer, evaluator, assignment checking, and tests. | Tests and finite fixtures are not a universal Lean/Rust refinement theorem or a TM2 complexity proof. |
 
-The current evidence is not a universal Rust/Lean refinement theorem. Rust tests and finite fixture comparisons do not prove all Rust executions correct, do not instantiate a polynomial-time TM2 witness, and do not prove a complexity-class statement. The current unary encoding is intentionally simple; no optimality claim is made.
-
-## 4. Abstract interfaces that must not be mistaken for concrete instantiations
+## 4. Abstract interfaces and model boundaries
 
 | Module | Reusable result | Explicit boundary |
 |---|---|---|
-| `ManyOneReduction` | Abstract reduction composition and NP-complete-language-in-P equivalence. | `ComplexityModel` is supplied abstractly; no concrete binary encoding or Cook–Levin construction is instantiated. |
-| `PolynomialBounds` | Polynomial growth closure under addition, multiplication, composition, and monotone domination. | Growth bounds do not prove computability or identify a concrete machine's runtime. |
-| `ProgramCostModel` | Exact-step operational interface and compositional cost laws. | It is not itself a concrete Turing-machine transition system. |
-| `FinTM2Execution` | Execution/halting predicates and wrappers around Mathlib TM2 output witnesses. | It does not provide a universal machine, an encoded-machine compiler, or a SAT verifier. |
-| `BinaryDecision` / `BinaryCertificate` | Concrete binary P and NP-verifier interfaces. | An interface field is not evidence that the SAT-specific implementation exists. |
+| `ManyOneReduction` | Abstract reduction composition and NP-complete-language-in-P equivalence. | `ComplexityModel` is supplied abstractly; no concrete binary Cook–Levin reduction is instantiated. |
+| `PolynomialBounds` | Polynomial growth closure under addition, multiplication, composition, and monotone domination. | Growth bounds do not prove computability or identify a concrete machine runtime. |
+| `ProgramCostModel` | Exact-step operational interface and compositional cost laws. | Not itself a concrete TM transition-system construction. |
+| `FinTM2Execution` | Execution/halting predicates and wrappers around Mathlib TM2 output witnesses. | Does not by itself provide a universal machine, encoded-machine compiler, or SAT verifier. |
 
-## 5. Dependency table and ordered next steps
+## 5. Corrected dependency and evidence ledger
 
-| ID | Required bridge | Existing support | Missing work / exit evidence |
+| ID | Obligation | Current evidence | Status / remaining exit condition |
 |---|---|---|---|
-| A1 | Freeze binary input and machine model | `BinaryLanguage`, `BinaryPolynomialTimeDecider`, `BinaryNPVerifier` | Record this model as the single target model; do not mix encodings or cost conventions. |
-| A2 | Freeze canonical SAT bit encoding | `encodeCNFFormula`, `decodeCNFFormula`, formula round-trip theorem | Add decoder-success size bounds and explicit malformed-input language semantics. |
-| A3 | Define `SAT_bin` | Finite `CNFSatisfiable` predicate and total decoder | Define membership on all bitstrings; malformed encodings must be rejected. |
-| B1 | Construct SAT assignment verifier | `cnfAssignmentVerifier` and its correctness theorem | Define `verifySAT` by decoding the instance and checking the assignment; prove exact equivalence with `SAT_bin). |
-| B2 | Bound witness size in serialized input length | Unary variable-count header and exact assignment length | Prove successful decoding implies declared variable count is at most input bit length; derive a uniform certificate-size polynomial. |
-| B3 | Prove verifier polynomial time in the selected TM2 model | Generic `BinaryNPVerifier` interface and runtime-composition theorem | Construct the actual TM2 verifier or a verified compiler to it; prove the runtime bound is measured against the encoded pair. |
-| B4 | Connect executable Rust and formal semantics | Rust tests and finite Lean fixture bridge | Prove a universal refinement relation or clearly retain a finite-evidence-only status. |
-| C1 | Concrete Cook–Levin reduction | Existing CNF syntax and parser foundations | Encode an arbitrary NP machine, input, and time bound; prove totality, polynomial construction cost, and both correctness directions. |
-| D1 | Concrete P/NP class bridge | Abstract `ComplexityModel` theorems | Instantiate reductions, closure, and class definitions in the same binary TM2 model. |
-| E1 | SAT lower bound | Research routes and prior argument registers | Prove `¬ BinaryP SAT_bin` in the fixed model; no current artifact discharges this obligation. |
+| A1 | Fix binary word and machine interfaces | `BinaryDecision`, `BinaryCertificate` | INTERFACE_DEFINED; prove class bridges in the same model. |
+| A2 | Fix canonical SAT bit encoding | `CNFSerialization`, `CNFDecoder`, round-trip theorem | IMPLEMENTED; malformed encodings rejected. |
+| A3 | Define total `SAT_bin` language | `SATBinaryVerifier.SAT_bin` | SEMANTICALLY_DEFINED; no complexity-class membership inferred. |
+| B1 | SAT assignment verifier semantics | `satBinVerifier_correct`; `mem_SAT_bin_iff_exists_satBinVerifier` | SEMANTICALLY_PROVED. |
+| B2 | Bound witness size by serialized input | `decodeCNFFormula_success_variableCount_le_input_length` and bounded-certificate theorem | SIZE_BOUND_PROVED; verify dependency closure in the accepted build. |
+| B3 | Prove SAT verifier polynomial-time in TM2 model | Generic `BinaryNPVerifier` and runtime-composition interface; staged SAT TM2 files | OPEN: construct and connect the concrete TM2 witness to `satBinVerifier`. |
+| B4 | Prove Rust/Lean semantic refinement | Rust tests and finite fixture bridge | OPEN: universal refinement theorem; current evidence remains executable/finite. |
+| C1 | Concrete Cook–Levin reduction | CNF syntax and parser foundations | OPEN: arbitrary NP machine encoding, total polynomial construction, both correctness directions. |
+| D1 | Concrete P/NP class bridge | Abstract `ComplexityModel` closure theorems and binary P/NP interfaces | OPEN: same-model concrete theorem, including P-to-NP/verifier-NDTM connection. |
+| E1 | Unrestricted SAT lower bound | Equality/separation research registers | OPEN; no artifact discharges it. |
 
 ## 6. Immediate implementation sequence
 
-1. Add the decoder-success bound needed to show that a valid formula's declared variable count is no larger than its serialized input length.
-2. Define `SAT_bin` as a total language over `List Bool`, with malformed bitstrings rejected.
-3. Define the SAT certificate verifier using the canonical decoder and exact assignment checker; prove both directions of verifier correctness.
-4. Derive the certificate-size polynomial from the input-length bound and use the existing `BinaryCertificateRuntime` composition theorem.
-5. Only then attempt a concrete polynomial-time TM2 implementation of that verifier and a Lean/Rust semantic bridge.
-6. Begin Cook–Levin only after the target verifier and cost model are frozen.
+1. Audit `SATBinTM2Skeleton`, `SATBinTM2UnaryScan`, and `SATBinTM2UnaryScanExecution` against the semantic verifier's exact input/output encoding.
+2. Prove the missing machine-level refinement and polynomial runtime bound for the actual `satBinVerifier`; keep each intermediate result explicitly partial.
+3. Formalize the P-to-NP verifier construction in the same binary TM2 model, including the witness-ignored verifier and its encoded-pair cost.
+4. Establish verifier/NDTM equivalence only after the nondeterministic machine model and branch semantics are explicitly defined.
+5. Instantiate the reduction closure laws in the same concrete binary model.
+6. Begin the concrete Cook–Levin construction after the target model, verifier, and cost conventions are stable.
 
-This ordering closes the SAT membership foundation before attempting NP-hardness or a lower bound. It does not assume that any open step is easy or already proved.
+This sequence closes the SAT membership foundation before attempting NP-hardness or a lower bound. It does not assume that any open step is easy or already proved.
 
-## 7. Status
+## 7. Assurance status
 
-- Gate A inventory: documented in this file; model and encoding candidates identified.
-- `SAT_bin` definition: not yet implemented.
-- SAT-specific verifier: not yet implemented.
-- Concrete TM2 polynomial-time SAT verifier: not yet implemented.
-- Concrete Cook–Levin reduction: not yet established.
-- SAT lower bound: open.
-- P versus NP: unresolved; no equality or separation is claimed.
+- Binary P and NP-verifier interfaces: IMPLEMENTED.
+- Canonical CNF encoding/decoder and round-trip: IMPLEMENTED.
+- `SAT_bin` and semantic assignment verifier: IMPLEMENTED.
+- Decoder-derived certificate-size bound: IMPLEMENTED.
+- Concrete TM2 polynomial-time SAT verifier: OPEN.
+- Concrete P-to-NP and verifier/NDTM equivalence in the selected model: OPEN.
+- Concrete Cook–Levin reduction: OPEN.
+- SAT lower bound: OPEN.
+- P versus NP: OPEN; no equality or separation is claimed.
+
+**Assurance disposition:** WP-01 is PARTIAL. The semantic and size-bound foundations are present, but the concrete machine-time and model-equivalence obligations remain unsatisfied. Software tests, Lean compilation, and finite experiments do not resolve P versus NP.
