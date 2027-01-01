@@ -20,6 +20,7 @@ from typing import Any
 from imia.tga_authorization import (
     TgaAuthorizationError,
     _verify_enrolled_key,
+    authorization_signing_payload,
     validate_tga_authorization_receipt,
 )
 
@@ -146,7 +147,7 @@ def _reproduce_plan(plan: Any) -> list[str]:
         for value in budget.values()
     ):
         return ["plan resource budget values must be positive integers"]
-    if plan.get("risk_level") not in {"LOW", "MODERATE", "HIGH", "CRITICAL"}:
+    if not isinstance(plan.get("risk_level"), str) or plan.get("risk_level") not in {"LOW", "MODERATE", "HIGH", "CRITICAL"}:
         return ["plan risk level is invalid"]
     payload = {key: value for key, value in plan.items() if key != "plan_digest"}
     expected = hashlib.sha256(_canonical(payload)).hexdigest()
@@ -307,14 +308,47 @@ def create_independent_verification_receipt(
     dry_errors = _reproduce_dry_run(dry_run_evidence, plan)
     if dry_errors:
         raise TgaIndependentVerificationError("independent dry-run reproduction failed: " + "; ".join(dry_errors))
+    # First reproduce the original M2.6 receipt at its recorded verification
+    # instant, then independently recheck its signature and key policy now.
+    recorded_auth_time = authorization_receipt.get("verification_time")
     auth_errors = validate_tga_authorization_receipt(
         authorization_receipt, plan, dry_run_evidence,
-        registry_path=registry_path, verification_time=verification_time,
+        registry_path=registry_path, verification_time=recorded_auth_time,
     )
     if auth_errors:
         raise TgaIndependentVerificationError(
             "M2.6 authorization receipt is invalid: " + "; ".join(auth_errors)
         )
+    try:
+        auth_issued = _utc(authorization_receipt.get("issued_at"), "authorization.issued_at")
+        auth_expires = _utc(authorization_receipt.get("expires_at"), "authorization.expires_at")
+        auth_now = _utc(verification_time, "verification_time")
+        if not auth_issued <= auth_now < auth_expires:
+            raise TgaIndependentVerificationError(
+                "M2.6 authorization is not currently within its validity interval"
+            )
+        auth_message = authorization_signing_payload(
+            authorization_id=authorization_receipt["authorization_id"],
+            plan_digest=plan["plan_digest"],
+            dry_run_digest=dry_run_evidence["simulation_digest"],
+            decision=authorization_receipt["decision"],
+            authorized_by=authorization_receipt["authorized_by"],
+            issued_at=authorization_receipt["issued_at"],
+            expires_at=authorization_receipt["expires_at"],
+        )
+        _verify_enrolled_key(
+            key_id=authorization_receipt["key_id"],
+            signature_hex=authorization_receipt["signature_hex"],
+            message=auth_message,
+            authorized_by=authorization_receipt["authorized_by"],
+            registry_path=registry_path,
+            verification_time=verification_time,
+            issued_at=authorization_receipt["issued_at"],
+        )
+    except (KeyError, TgaAuthorizationError) as exc:
+        raise TgaIndependentVerificationError(
+            "M2.6 authorization is not currently valid: " + str(exc)
+        ) from exc
     if authorization_receipt.get("decision") != "APPROVE_PLAN":
         raise TgaIndependentVerificationError("independent reproduction requires an approved plan receipt")
     if (
