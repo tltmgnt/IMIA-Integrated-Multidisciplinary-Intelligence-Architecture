@@ -61,3 +61,27 @@ def test_rejects_wrong_product_dimension():
     data = audit()
     data["spaces"]["forcing"]["domain_dimension"] = 3
     assert any("forcing domain dimension must be 4" in e for e in validate_eq01(data))
+
+
+def test_accepts_partial_lean_source_without_promoting_it_to_verified():
+    data = audit()
+    assert data["assurance"]["lean_proofs"] == "PARTIAL_SOURCE_ADDED_BUILD_PENDING"
+    assert data["assurance"]["eq01_status"] == "PARTIAL_FORMALIZATION_BUILD_PENDING"
+    assert data["assurance"]["tect_x_decision"] == "BLOCKED"
+    assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
+    assert validate_eq01(data) == []
+
+
+def test_rejects_partial_eq01_status_without_matching_l1_evidence():
+    data = audit()
+    data["proof_obligations"][0]["status"] = "NOT_FORMALIZED"
+    assert any(
+        "partial EQ-01 status requires EQ01-L1" in error
+        for error in validate_eq01(data)
+    )
+
+
+def test_rejects_claiming_formalization_verified_without_build_evidence():
+    data = audit()
+    data["assurance"]["lean_proofs"] = "VERIFIED"
+    assert any("assurance.lean_proofs" in error for error in validate_eq01(data))
