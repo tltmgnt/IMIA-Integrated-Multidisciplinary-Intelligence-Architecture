@@ -18,10 +18,10 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
-def make_plan():
+def make_plan(*, target_state_digest="b" * 64):
     return create_transformation_plan(
         plan_id="plan-auth-1", parent_gap_id="gap-auth-1",
-        source_state_digest="a" * 64, target_state_digest="b" * 64,
+        source_state_digest="a" * 64, target_state_digest=target_state_digest,
         source_gap_digest="c" * 64, preconditions=["source is current"],
         postconditions=["target invariant holds"], dependencies=[],
         resource_budget={"time_seconds": 20, "max_operations": 5, "max_memory_mb": 64},
@@ -116,7 +116,7 @@ def test_plan_or_dry_run_substitution_is_rejected(tmp_path):
     evidence = make_evidence(plan)
     private, key_id, path = setup_registry(tmp_path)
     receipt = create(private, key_id, path, plan, evidence)
-    changed = make_plan()
+    changed = make_plan(target_state_digest="d" * 64)
     assert validate_tga_authorization_receipt(
         receipt, changed, make_evidence(changed), registry_path=path,
         verification_time="2027-01-01T00:00:00Z",
