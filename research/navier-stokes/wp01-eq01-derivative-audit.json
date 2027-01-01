@@ -67,23 +67,23 @@
     {
       "id": "EQ01-L1",
       "claim": "Prove operator-to-coordinate derivative bound for each ordered coordinate tuple.",
-      "status": "LEAN_SOURCE_ADDED_BUILD_PASSED"
+      "status": "LEAN_SOURCE_ADDED_BUILD_PENDING"
     },
     {
       "id": "EQ01-L2",
       "claim": "Prove coordinate-to-operator bound with d^(m/2) under the stated Euclidean assumptions.",
       "status": "ANALYTIC_DERIVATION_RECORDED",
       "proof_reference": "eq01-l2-coordinate-to-operator-proof.md",
-      "scope_note": "Finite-dimensional multilinear expansion and Cauchy-Schwarz derivation recorded; Lean formalization, coordinate/multi-index identification, and boundary obligations remain open.",
-      "formalization_progress": "COORDINATE_L1_CAUCHY_SCHWARZ_LEAN_SOURCE_ADDED_BUILD_PENDING",
-      "formalization_scope_note": "The new EuclideanSpace lemma proves only the coordinate l1-to-l2 factor. The finite multilinear expansion, product factorization, and operator-norm supremum step remain to be formalized; EQ01-L2 is not yet proved."
+      "scope_note": "Finite-dimensional multilinear expansion and Cauchy-Schwarz derivation recorded; Lean formalization, coordinate/multi-index identification, and boundary obligations remain open."
     },
     {
       "id": "EQ01-L3",
       "claim": "Relate ordered coordinate tuples to Clay multi-index derivatives using smoothness and mixed-partial symmetry.",
       "status": "ANALYTIC_BRIDGE_SPECIFIED",
       "proof_reference": "eq01-l3-multi-index-coordinate-correspondence.md",
-      "scope_note": "Finite combinatorial correspondence and smoothness-dependent permutation requirement specified; no Lean theorem or mixed-partial theorem is claimed."
+      "scope_note": "A Lean lemma now defines tuple-coordinate multiplicities and proves their total is m by finite counting. Build validation is pending. The converse realization of every multi-index and the smoothness-dependent mixed-partial/permutation theorem remain open.",
+      "combinatorial_lean_status": "SOURCE_ADDED_BUILD_PENDING",
+      "combinatorial_proof_reference": "../../formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean"
     },
     {
       "id": "EQ01-L4",
@@ -100,10 +100,10 @@
   ],
   "assurance": {
     "analysis": "FINITE_DIMENSIONAL_ESTIMATE_DERIVATION_RECORDED",
-    "lean_proofs": "PARTIAL_SOURCE_ADDED_BUILD_PASSED",
+    "lean_proofs": "PARTIAL_SOURCE_ADDED_BUILD_PENDING",
     "independent_mathematical_review": "NOT_RUN",
     "tect_x_decision": "BLOCKED",
-    "eq01_status": "PARTIAL_FORMALIZATION_BUILD_PASSED",
+    "eq01_status": "PARTIAL_FORMALIZATION_BUILD_PENDING",
     "wp01_equivalence": "NOT_ESTABLISHED",
     "theorem_acceptance": "NOT_ACCEPTED"
   },
