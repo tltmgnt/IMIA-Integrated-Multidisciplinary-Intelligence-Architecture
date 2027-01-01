@@ -48,9 +48,11 @@ theorem exists_tuple_with_coordinateMultiplicity
     · intro k
       apply Subtype.ext
       apply e.injective
-      simp [i, k.property]
+      apply Sigma.ext
+      · exact k.property.symm
+      · simp [i, k.property]
     · intro n
-      simp
-  exact Fintype.card_congr hfiber
+      simp [i]
+  simpa [coordinateMultiplicity] using Fintype.card_congr hfiber
 
 end IMIA.Research.NavierStokes.EQ01
