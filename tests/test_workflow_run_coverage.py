@@ -29,7 +29,7 @@ class WorkflowRunCoverageTests(unittest.TestCase):
             directory,
             "curriculum-evidence.yml",
             "Curriculum Evidence Intake",
-            '"on":\n  workflow_run:\n    types: [completed]\n'
+            '"on":\n  workflow_run:\n    workflows:\n      - \'*\'\n      - \'!Curriculum Evidence Intake\'\n    types: [completed]\n'
             "jobs:\n  capture:\n" + condition,
         )
         self.write_workflow(directory, "ci.yml", "CI")
@@ -46,6 +46,37 @@ class WorkflowRunCoverageTests(unittest.TestCase):
             self.setup_wildcard(directory, guard=False)
             errors = validate(directory)
             self.assertTrue(any("self-event guard" in error for error in errors))
+
+    def test_missing_event_level_self_exclusion_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.write_workflow(
+                directory,
+                "curriculum-evidence.yml",
+                "Curriculum Evidence Intake",
+                '\"on\":\\n  workflow_run:\\n    workflows:\\n'
+                "      - '*'\\n    types: [completed]\\n"
+                "jobs:\\n  capture:\\n" + GUARD,
+            )
+            self.write_workflow(directory, "ci.yml", "CI")
+            errors = validate(directory)
+            self.assertTrue(any("exclude its own workflow at event-filter level" in e for e in errors))
+
+    def test_positive_pattern_after_exclusion_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.write_workflow(
+                directory,
+                "curriculum-evidence.yml",
+                "Curriculum Evidence Intake",
+                '\"on\":\\n  workflow_run:\\n    workflows:\\n'
+                "      - '*'\\n      - '!Curriculum Evidence Intake'\\n"
+                "      - 'Curriculum*'\\n    types: [completed]\\n"
+                "jobs:\\n  capture:\\n" + GUARD,
+            )
+            self.write_workflow(directory, "ci.yml", "CI")
+            errors = validate(directory)
+            self.assertTrue(any("exactly ['*'" in e for e in errors))
 
     def test_self_reference_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
