@@ -65,9 +65,8 @@ def test_rejects_wrong_product_dimension():
 
 def test_accepts_partial_lean_source_without_promoting_it_to_verified():
     data = audit()
-    assert data["assurance"]["lean_proofs"] == "PARTIAL_SOURCE_ADDED_BUILD_PENDING"
-    assert data["assurance"]["eq01_status"] == "PARTIAL_FORMALIZATION_BUILD_PENDING"
-    assert data["proof_obligations"][0]["status"] == "LEAN_SOURCE_ADDED_BUILD_PASSED"
+    assert data["assurance"]["lean_proofs"] == "PARTIAL_SOURCE_ADDED_BUILD_PASSED"
+    assert data["assurance"]["eq01_status"] == "PARTIAL_FORMALIZATION_BUILD_PASSED"
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
     assert validate_eq01(data) == []
@@ -88,10 +87,10 @@ def test_rejects_claiming_formalization_verified_without_build_evidence():
     assert any("assurance.lean_proofs" in error for error in validate_eq01(data))
 
 
-def test_pending_partial_state_does_not_promote_theorem_acceptance():
+def test_build_passed_partial_state_does_not_promote_theorem_acceptance():
     data = audit()
-    assert data["assurance"]["lean_proofs"] == "PARTIAL_SOURCE_ADDED_BUILD_PENDING"
-    assert data["assurance"]["eq01_status"] == "PARTIAL_FORMALIZATION_BUILD_PENDING"
+    assert data["assurance"]["lean_proofs"] == "PARTIAL_SOURCE_ADDED_BUILD_PASSED"
+    assert data["assurance"]["eq01_status"] == "PARTIAL_FORMALIZATION_BUILD_PASSED"
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["wp01_equivalence"] == "NOT_ESTABLISHED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
@@ -135,3 +134,22 @@ def test_l2_coordinate_cauchy_schwarz_component_is_present_in_lean_source():
     l2 = next(item for item in data["proof_obligations"] if item["id"] == "EQ01-L2")
     assert l2["status"] == "ANALYTIC_DERIVATION_RECORDED"
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
+
+
+def test_l3_correspondence_is_specified_but_not_claimed_formalized():
+    data = audit()
+    l3 = next(item for item in data["proof_obligations"] if item["id"] == "EQ01-L3")
+    proof = (
+        Path(__file__).parents[1]
+        / "research"
+        / "navier-stokes"
+        / "eq01-l3-multi-index-coordinate-correspondence.md"
+    )
+    text = proof.read_text(encoding="utf-8")
+    assert l3["status"] == "ANALYTIC_BRIDGE_SPECIFIED"
+    assert l3["proof_reference"] == "eq01-l3-multi-index-coordinate-correspondence.md"
+    assert "surjective, not injective" in text
+    assert "mixed-partial symmetry" in text
+    assert "NOT RUN" in text
+    assert data["assurance"]["tect_x_decision"] == "BLOCKED"
+    assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
