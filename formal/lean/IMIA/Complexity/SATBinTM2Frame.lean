@@ -139,7 +139,7 @@ theorem satBinFrameTM2_payload_bit_step
             SATBinStack.input inputRest)
           SATBinStack.instanceBits (bit :: stackState SATBinStack.instanceBits) } := by
   simp [satBinFrameTM2, Turing.TM2.stepAux, hcounter, hinput,
-    Function.update, bit]
+    Function.update]
 
 /-- A short payload rejects while a positive frame counter remains. -/
 theorem satBinFrameTM2_payload_eof_step
