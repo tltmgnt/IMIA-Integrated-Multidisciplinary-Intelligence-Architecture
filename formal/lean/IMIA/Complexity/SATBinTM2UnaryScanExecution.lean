@@ -154,7 +154,23 @@ theorem satBinUnaryScan_true_prefix_run
           _ = List.replicate (n + 1) true ++
               stackState SATBinStack.frameCounter := by
                 simp [List.replicate_succ]
-      simpa [finTM2RunN, hstep, nextStackState, Function.update,
-        hcounter] using hrec
+      dsimp [finTM2RunN]
+      rw [hstep]
+      rcases hrec with ⟨hl, hv, hi, hf⟩
+      have hframe :
+          (finTM2RunN satBinUnaryScan n
+            ({ l := some SATBinUnaryScanLabel.scan
+               var := some true
+               stk := nextStackState } : satBinUnaryScan.Cfg)).stk
+              SATBinStack.frameCounter =
+            List.replicate (n + 1) true ++
+              stackState SATBinStack.frameCounter := by
+        calc
+          _ = List.replicate n true ++
+              nextStackState SATBinStack.frameCounter := hf
+          _ = List.replicate (n + 1) true ++
+              stackState SATBinStack.frameCounter := by
+                simpa [nextStackState, Function.update] using hcounter
+      exact ⟨hl, by simpa using hv, hi, hframe⟩
 
 end IMIA.Complexity
