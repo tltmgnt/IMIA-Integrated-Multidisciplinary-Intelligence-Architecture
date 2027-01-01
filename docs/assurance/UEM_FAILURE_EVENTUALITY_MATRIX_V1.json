@@ -1,0 +1,195 @@
+{
+  "schema_version": "imia.uem_omega.failure_matrix.v1",
+  "matrix_id": "imia.omega.uem_failure_matrix",
+  "version": "1.0.0",
+  "authority": "NON_AUTHORITATIVE_DISCOVERY_TAXONOMY",
+  "status": "PROPOSED_NOT_COVERAGE_EVIDENCE",
+  "scope": "A reusable 25-class failure vocabulary for open-world engineering eventuality discovery. It does not enumerate all possible events or establish runtime detection, handling, verification, or coverage.",
+  "compatibility": {
+    "canonical_event_ids_immutable": true,
+    "operational_scenario_ids_immutable": true,
+    "taxonomy_classes_do_not_allocate_event_ids": true,
+    "class_membership_does_not_approve_semantic_crosswalks": true
+  },
+  "search_statuses": [
+    "UNEXPLORED",
+    "DISCOVERED",
+    "EXPANDED",
+    "SEARCHED",
+    "ELIMINATED",
+    "UNRESOLVED",
+    "REOPENED"
+  ],
+  "assurance_statuses": [
+    "NOT_ASSESSED",
+    "BLOCKED",
+    "REQUIRES_REVIEW",
+    "VERIFIED_WITHIN_SCOPE",
+    "REJECTED"
+  ],
+  "failure_classes": [
+    {
+      "id": "F01",
+      "code": "MISSING",
+      "description": "A required component, value, event, dependency, or record is absent.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F02",
+      "code": "INCORRECT",
+      "description": "An existing component or result violates its declared requirement.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F03",
+      "code": "INCOMPLETE",
+      "description": "Only part of a required operation, artifact, or obligation is satisfied.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F04",
+      "code": "CONTRADICTORY",
+      "description": "Two or more claims, states, records, or constraints conflict.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F05",
+      "code": "INCOMPATIBLE",
+      "description": "Components, versions, schemas, or protocols cannot interoperate.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F06",
+      "code": "UNAVAILABLE",
+      "description": "A required resource or service cannot be accessed when needed.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F07",
+      "code": "CORRUPTED",
+      "description": "Data, state, artifacts, or evidence have lost integrity.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F08",
+      "code": "DUPLICATED",
+      "description": "An event, record, or side effect is repeated when uniqueness is required.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F09",
+      "code": "UNREACHABLE",
+      "description": "A required state, resource, or dependency cannot be reached.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F10",
+      "code": "UNBOUNDED",
+      "description": "Search, recursion, resource use, or execution lacks an effective declared bound.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F11",
+      "code": "NONDETERMINISTIC",
+      "description": "Equivalent declared conditions produce materially different outcomes.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F12",
+      "code": "INTERMITTENT",
+      "description": "A failure occurs inconsistently across repeated comparable executions.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F13",
+      "code": "DELAYED",
+      "description": "An operation or observation occurs later than its declared timing constraint.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F14",
+      "code": "CONCURRENT",
+      "description": "Concurrent operations produce a race, conflict, or invalid interleaving.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F15",
+      "code": "PARTIAL",
+      "description": "A multi-step operation completes only a subset of its required effects.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F16",
+      "code": "REVERSED",
+      "description": "An ordering, direction, polarity, or precedence relation is inverted.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F17",
+      "code": "STALE",
+      "description": "An outdated state, artifact, credential, or observation is used.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F18",
+      "code": "UNEXPECTED",
+      "description": "Observed behavior is not represented by the current declared model.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F19",
+      "code": "CASCADING",
+      "description": "A local failure propagates into dependent components or obligations.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F20",
+      "code": "RECOVERED",
+      "description": "A failure occurred and a recovery path reported success; recovery still requires validation.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F21",
+      "code": "UNRECOVERABLE",
+      "description": "The required state cannot be restored under the declared recovery policy.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F22",
+      "code": "UNOBSERVABLE",
+      "description": "Required behavior or failure cannot be adequately detected or diagnosed.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F23",
+      "code": "UNVERIFIABLE",
+      "description": "Available evidence cannot establish the required claim within its scope.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F24",
+      "code": "MISCLASSIFIED",
+      "description": "An event has been assigned an unsupported or incorrect classification.",
+      "examples_are_noncanonical": true
+    },
+    {
+      "id": "F25",
+      "code": "UNEXPLORED",
+      "description": "A relevant candidate or region has not yet been investigated.",
+      "examples_are_noncanonical": true
+    }
+  ],
+  "governance": {
+    "unknown_event_policy": "Preserve raw observation and provenance; assign a candidate identifier outside canonical event namespaces; mark unresolved or untrusted observations for review.",
+    "coverage_policy": "A failure-class label is taxonomy membership only. It never advances detection, handling, evidence, recovery, or governance coverage.",
+    "search_policy": "Record search status, scope, budget, commit, environment, and unexplored remainder separately.",
+    "reopen_policy": "New counterexamples, model mismatches, provenance changes, or contradictory evidence reopen affected records.",
+    "fail_closed_conditions": [
+      "missing required provenance",
+      "unknown critical state",
+      "contradictory evidence",
+      "untrusted source",
+      "unresolved authorization"
+    ]
+  }
+}
