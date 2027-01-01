@@ -1,3 +1,5 @@
+import hashlib
+import json
 import sqlite3
 
 import pytest
@@ -36,12 +38,19 @@ def test_revision_requires_existing_parent_and_unique_id(tmp_path):
         ledger.create_revision("N1", "r1", None, {}, "actor", "reason")
 
 
-def test_batch_append_is_atomic_when_later_event_is_invalid(tmp_path):
-    ledger = DurableEvidenceLedger(tmp_path / "ledger.sqlite")
-    with pytest.raises(ValueError, match="event_type"):
+def test_batch_append_rolls_back_all_events_on_storage_failure(tmp_path):
+    path = tmp_path / "ledger.sqlite"
+    ledger = DurableEvidenceLedger(path)
+    with sqlite3.connect(path) as connection:
+        connection.execute(
+            """CREATE TRIGGER reject_second BEFORE INSERT ON ledger_events
+               WHEN NEW.event_type = 'SECOND'
+               BEGIN SELECT RAISE(ABORT, 'simulated storage failure'); END"""
+        )
+    with pytest.raises(sqlite3.IntegrityError, match="simulated storage failure"):
         ledger.append_events("N1", [
             ("FIRST", {"ok": True}),
-            (" ", {"bad": True}),
+            ("SECOND", {"ok": True}),
         ])
     assert ledger.head("N1") == {"sequence": 0, "event_hash": GENESIS_HASH}
     assert ledger.reconstruct("N1")["events"] == []
@@ -92,7 +101,6 @@ def test_revision_snapshot_hash_is_rechecked_during_reconstruction(tmp_path):
     # Rebuild a valid event chain around a semantically forged snapshot. The
     # revision-level digest must still reject the altered snapshot.
     with sqlite3.connect(path) as connection:
-        import json
         connection.execute(
             "UPDATE ledger_events SET payload_json = ? WHERE stream_id = ? AND sequence = 1",
             (json.dumps(payload, sort_keys=True, separators=(",", ":")), "N1"),
@@ -101,7 +109,6 @@ def test_revision_snapshot_hash_is_rechecked_during_reconstruction(tmp_path):
             "stream_id": "N1", "sequence": 1, "event_type": "REVISION_CREATED",
             "payload": payload, "previous_hash": GENESIS_HASH,
         }
-        import hashlib
         digest = hashlib.sha256(json.dumps(
             body, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
             allow_nan=False,
