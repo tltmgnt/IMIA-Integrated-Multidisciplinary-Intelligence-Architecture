@@ -57,3 +57,8 @@ python -m unittest discover -s tests -p 'test_uem_failure_matrix.py' -v
 ```
 
 The validator checks the taxonomy contract and authority boundaries. It does not execute scenarios, inspect runtime handlers, establish semantic mappings, or prove exhaustive discovery.
+
+
+## Integration dependency
+
+The full repository test suite includes the UEM-to-TGA adapter regression tests, whose implementation is introduced by PR #1281. This matrix branch is temporarily based on `feat/uem-omega-scenario-engine`; after #1281 merges, retarget this PR to `main` and rerun the complete exact-head validation suite.
