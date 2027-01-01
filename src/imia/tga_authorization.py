@@ -151,6 +151,8 @@ def create_tga_authorization_receipt(
             raise TgaAuthorizationError(f"{name} must be a non-empty trimmed string")
     if decision not in {"APPROVE_PLAN", "REJECT_PLAN"}:
         raise TgaAuthorizationError("decision must be APPROVE_PLAN or REJECT_PLAN")
+    if decision == "APPROVE_PLAN" and dry_run_evidence.get("status") != "STATIC_ESTIMATE_WITHIN_DECLARED_BUDGET":
+        raise TgaAuthorizationError("plan approval requires a valid within-budget static dry-run")
     issued = _utc(issued_at, "issued_at")
     expires = _utc(expires_at, "expires_at")
     verified = _utc(verification_time, "verification_time")
