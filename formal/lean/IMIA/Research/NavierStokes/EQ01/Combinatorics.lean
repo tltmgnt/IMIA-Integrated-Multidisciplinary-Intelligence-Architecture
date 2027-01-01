@@ -49,9 +49,12 @@ theorem exists_tuple_with_coordinateMultiplicity
       apply Subtype.ext
       apply e.injective
       apply Sigma.ext
-      · exact k.property.symm
-      · simp [i, k.property]
+      · change j = i k.1
+        exact k.property.symm
+      · apply Fin.ext
+        simp [i, k.property]
     · intro n
+      apply Fin.ext
       simp [i]
   simpa [coordinateMultiplicity] using Fintype.card_congr hfiber
 
