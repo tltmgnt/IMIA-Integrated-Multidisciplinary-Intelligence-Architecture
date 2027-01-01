@@ -31,3 +31,10 @@ digest-protected. Writes use a same-directory temporary file, fsync and atomic
 replace. Hashes detect modification; they do not authenticate an author or
 prove evidence truth. Existing event, evidence and governance stores remain
 authoritative.
+
+
+## UPAE-Ω and TGA-Ω integration
+
+`build_upae_certificate` creates a recomputable accounting certificate for a declared finite search region, including the unenumerated remainder and candidate status counts. `verify_upae_certificate` recomputes it. The certificate is limited to enumeration accounting and is not a proof of scenario correctness.
+
+`imia.uem_tga_adapter.to_tga_topology_state` projects region/candidate nodes, containment edges, enumeration constraints, search dispositions and evidence references into the existing `TopologyState` contract. TGA graph comparison remains descriptive and does not infer causality or verify evidence authenticity.
