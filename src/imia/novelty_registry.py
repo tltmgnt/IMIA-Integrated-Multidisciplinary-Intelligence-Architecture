@@ -176,14 +176,17 @@ class NoveltyRegistry:
                 raise ValueError("stale or mismatched evidence commit")
 
         if target == "INDEPENDENTLY_REPRODUCED":
-            if not any(item.independent and item.actor != claim.owner for item in selected if item.kind == "reproduction"):
-                raise ValueError("reproduction must be independently performed by someone other than the claim owner")
+            if not any(item.independent and item.actor != claim.owner and item.actor == actor
+                       for item in selected if item.kind == "reproduction"):
+                raise ValueError("reproduction must be independently performed by the recorded non-owner actor")
         if target == "HUMAN_REVIEWED":
-            if not any(item.actor != claim.owner and item.conflict_declared for item in selected if item.kind == "human_review"):
-                raise ValueError("human review requires a non-owner reviewer with conflict declaration")
+            if not any(item.actor != claim.owner and item.actor == actor and item.conflict_declared
+                       for item in selected if item.kind == "human_review"):
+                raise ValueError("human review requires the recorded non-owner reviewer and conflict declaration")
         if target in FINAL_EVIDENCE:
-            if not any(item.kind == "panel_decision" and item.actor != claim.owner and item.conflict_declared for item in selected):
-                raise ValueError("final decision requires an independent panel decision record")
+            if not any(item.kind == "panel_decision" and item.actor != claim.owner
+                       and item.actor == actor and item.conflict_declared for item in selected):
+                raise ValueError("final decision requires a matching non-owner panel decision record")
             if target == "NARROWED":
                 narrowed = (metadata or {}).get("narrowed_statement", "")
                 if not isinstance(narrowed, str) or not narrowed.strip():
