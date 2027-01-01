@@ -58,4 +58,19 @@ theorem iteratedFDerivWithin_apply_norm_le_of_unit
   exact continuousMultilinearMap_apply_norm_le_of_unit
     m (iteratedFDerivWithin ℝ m f s x) v hv
 
+/-- Multiplying an established nonnegative decay bound by a fixed
+nonnegative dimension/order constant preserves the bound after absorbing
+that constant into the multiplicative decay coefficient. This is only the
+scalar absorption step; it does not establish the derivative norm comparison
+or any uniformity in derivative order. -/
+theorem absorb_nonnegative_constant_into_decay_bound
+    {A C W D : ℝ}
+    (h_bound : A ≤ C * W)
+    (h_constant : 0 ≤ D) :
+    D * A ≤ (D * C) * W := by
+  calc
+    D * A ≤ D * (C * W) :=
+      mul_le_mul_of_nonneg_left h_bound h_constant
+    _ = (D * C) * W := by ring
+
 end IMIA.Research.NavierStokes.EQ01
