@@ -126,13 +126,30 @@ theorem satBinUnaryScan_true_prefix_run
           nextStackState SATBinStack.input = List.replicate n true ++ rest := by
         simp [nextStackState, Function.update]
       have hrec := ih nextStackState (some true) htail
-      have hcounter : List.replicate n true ++ [true] =
+      have hreplicate : List.replicate n true ++ [true] =
           true :: List.replicate n true := by
         induction n with
         | zero => rfl
         | succ n ih =>
             simp [List.replicate_succ, ih]
+      have hcounter :
+          List.replicate n true ++
+              (true :: stackState SATBinStack.frameCounter) =
+            List.replicate (n + 1) true ++
+              stackState SATBinStack.frameCounter := by
+        calc
+          List.replicate n true ++
+              (true :: stackState SATBinStack.frameCounter) =
+            (List.replicate n true ++ [true]) ++
+              stackState SATBinStack.frameCounter := by
+                rw [← List.append_assoc]
+          _ = (true :: List.replicate n true) ++
+              stackState SATBinStack.frameCounter := by
+                rw [hreplicate]
+          _ = List.replicate (n + 1) true ++
+              stackState SATBinStack.frameCounter := by
+                simp [List.replicate_succ]
       simpa [finTM2RunN, hstep, nextStackState, Function.update,
-        List.replicate_succ, List.append_assoc, hcounter] using hrec
+        hcounter] using hrec
 
 end IMIA.Complexity
