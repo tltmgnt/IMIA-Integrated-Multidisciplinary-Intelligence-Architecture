@@ -26,7 +26,8 @@ def test_dimacs_parser_rejects_count_and_range_mismatches():
 def test_normalization_preserves_empty_clause_and_audits_redundancy():
     original = CNF(3, ((1, 1, -2), (2, -2), (1, -2), ()))
     normalized, audit = normalize_cnf(original)
-    assert normalized.clauses == ((1, -2), ())
+    # Canonical lexicographic ordering places the empty clause first.
+    assert normalized.clauses == ((), (1, -2))
     assert audit.duplicate_literals_removed == 1
     assert audit.tautological_clauses_removed == 1
     assert audit.duplicate_clauses_removed == 1
@@ -55,3 +56,20 @@ def test_descriptor_cycle_rank_is_nonnegative_for_incidence_graph():
     graph = result["incidence_graph"]
     assert graph["cycle_rank"] == graph["edges"] - graph["vertices"] + graph["components"]
     assert graph["cycle_rank"] >= 0
+
+    
+def test_normalization_preserves_truth_function_exhaustively():
+    from itertools import product
+
+    original = CNF(3, ((1, 1, -2), (2, -2), (1, -2), (-3, 1)))
+    normalized, _ = normalize_cnf(original)
+
+    def satisfies(formula, assignment):
+        return all(
+            any(assignment[abs(literal)] == (literal > 0) for literal in clause)
+            for clause in formula.clauses
+        )
+
+    for values in product((False, True), repeat=original.variable_count):
+        assignment = {index + 1: value for index, value in enumerate(values)}
+        assert satisfies(original, assignment) == satisfies(normalized, assignment)
