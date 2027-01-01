@@ -83,20 +83,20 @@ theorem decodeSATBinCNFFormula_eq_decodeCNFFormula (bits : List Bool) :
     decodeSATBinVariableHeader decodeSATBinClauseHeader
     decodeSATBinClausePayload decodeCNFFormula
   cases h₁ : decodeUnaryNat bits with
-  | none => rfl
+  | none => simp_all
   | some first =>
       rcases first with ⟨variableCount, afterVariableHeader⟩
       cases h₂ : decodeUnaryNat afterVariableHeader with
-      | none => rfl
+      | none => simp_all
       | some second =>
           rcases second with ⟨clauseCount, clausePayload⟩
           cases h₃ : decodeCNFClauses variableCount clauseCount clausePayload with
-          | none => rfl
+          | none => simp_all
           | some parsed =>
               rcases parsed with ⟨clauses, suffix⟩
               cases suffix with
-              | nil => rfl
-              | cons bit rest => rfl
+              | nil => simp_all
+              | cons bit rest => simp_all
 
 /-- A valid empty formula has two zero-length unary headers and no suffix. -/
 theorem decodeSATBinCNFFields_empty :
