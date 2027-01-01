@@ -12,8 +12,9 @@ M2.4 adds `imia.durable_evidence_ledger.DurableEvidenceLedger` as a durable appe
 2. **Transactional writes:** `append_events` uses one `BEGIN IMMEDIATE` transaction. Invalid batches and stale expected-head checks leave no partial event records.
 3. **Evidence snapshots:** `create_revision` records a caller-provided evidence snapshot and its SHA-256 digest in an immutable `REVISION_CREATED` event.
 4. **Revision lineage:** a revision may reference only an already-recorded parent revision in the same stream; duplicate revision IDs are rejected.
-5. **Audit reconstruction:** `reconstruct` verifies event sequence, hash links, stored head metadata, revision snapshot digests, and parent ordering before returning the event history and revision index.
-6. **Anti-rollback checks:** callers may retain a head hash outside the database and pass it as `expected_head_hash` to append or verify. This detects restoration of an older but internally consistent database snapshot when the external checkpoint is trustworthy.
+5. **Atomic revision lineage:** duplicate revision IDs and parent existence are checked inside the same `BEGIN IMMEDIATE` transaction as the revision insert, preventing concurrent writers from creating duplicate IDs or orphaned parents.
+6. **Audit reconstruction:** `reconstruct` verifies event sequence, hash links, stored head metadata, revision snapshot digests, and parent ordering before returning the event history and revision index.
+7. **Anti-rollback checks:** callers may retain a head hash outside the database and pass it as `expected_head_hash` to append or verify. This detects restoration of an older but internally consistent database snapshot when the external checkpoint is trustworthy.
 
 ## Minimal use
 
@@ -38,7 +39,7 @@ To create a subsequent revalidation revision, supply the previous revision ID as
 ## Integrity and threat model
 
 - The event hash is SHA-256 over canonical JSON containing stream ID, sequence, event type, payload, and previous hash.
-- The SQLite transaction makes each batch atomic and serializes writers through SQLite's immediate write lock.
+- The SQLite transaction makes each batch atomic and serializes writers through SQLite's immediate write lock. Revision-ID uniqueness and parent-lineage validation occur under that same lock as the revision insert.
 - A stored hash chain detects payload edits, event deletion in the middle, sequence changes, and inconsistent head metadata.
 - A hash chain stored only in the same database cannot detect replacement of the entire database with an older internally consistent copy. A separately retained expected head hash is required for that threat.
 - The design does not provide digital signatures, trusted timestamps, key management, authenticated actor identity, WORM storage, external transparency anchoring, or protection against an attacker who can rewrite both the database and the external checkpoint.
