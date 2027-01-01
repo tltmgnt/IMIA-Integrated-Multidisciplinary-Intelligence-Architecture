@@ -100,10 +100,10 @@
   ],
   "assurance": {
     "analysis": "FINITE_DIMENSIONAL_ESTIMATE_DERIVATION_RECORDED",
-    "lean_proofs": "PARTIAL_SOURCE_ADDED_BUILD_PENDING",
+    "lean_proofs": "PARTIAL_SOURCE_ADDED_BUILD_PASSED",
     "independent_mathematical_review": "NOT_RUN",
     "tect_x_decision": "BLOCKED",
-    "eq01_status": "PARTIAL_FORMALIZATION_BUILD_PENDING",
+    "eq01_status": "PARTIAL_FORMALIZATION_BUILD_PASSED",
     "wp01_equivalence": "NOT_ESTABLISHED",
     "theorem_acceptance": "NOT_ACCEPTED"
   },
