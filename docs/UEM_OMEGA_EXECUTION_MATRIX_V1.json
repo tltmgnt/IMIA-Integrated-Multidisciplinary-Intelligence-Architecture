@@ -1,0 +1,896 @@
+{
+  "schema_version": "imia.uem_omega.execution_matrix.v1",
+  "status": "SPECIFICATION_NOT_COVERAGE_EVIDENCE",
+  "scope": "Mission-scoped scenario vocabulary; finite labels for scenario generation, not an exhaustive description of all real-world events.",
+  "governing_rule": "Unobserved, unenumerated, sampled or untested eventualities must never be classified as verified.",
+  "domain_count": 30,
+  "domains": [
+    {
+      "id": "U01",
+      "label": "Requirements",
+      "scope": "Missing, ambiguous, conflicting, obsolete and incorrect requirements."
+    },
+    {
+      "id": "U02",
+      "label": "Architecture",
+      "scope": "Missing components, poor boundaries and incompatibility."
+    },
+    {
+      "id": "U03",
+      "label": "Structure",
+      "scope": "Missing files, duplicated modules and broken package structure."
+    },
+    {
+      "id": "U04",
+      "label": "Syntax",
+      "scope": "Parsing errors, malformed expressions and indentation."
+    },
+    {
+      "id": "U05",
+      "label": "Semantics",
+      "scope": "Incorrect meaning, invalid assumptions and unintended behavior."
+    },
+    {
+      "id": "U06",
+      "label": "Logic",
+      "scope": "Incorrect conditions, Boolean errors and unreachable branches."
+    },
+    {
+      "id": "U07",
+      "label": "Algorithms",
+      "scope": "Incorrect algorithms, nontermination and complexity explosions."
+    },
+    {
+      "id": "U08",
+      "label": "Data structures",
+      "scope": "Invalid states, corrupted collections and inconsistent representations."
+    },
+    {
+      "id": "U09",
+      "label": "Types",
+      "scope": "Type mismatches, unsafe conversions and nullability."
+    },
+    {
+      "id": "U10",
+      "label": "Dependencies",
+      "scope": "Missing, incompatible, vulnerable and unavailable dependencies."
+    },
+    {
+      "id": "U11",
+      "label": "Interfaces",
+      "scope": "API mismatches, schema changes and contract violations."
+    },
+    {
+      "id": "U12",
+      "label": "State management",
+      "scope": "Invalid transitions, stale state and inconsistent state."
+    },
+    {
+      "id": "U13",
+      "label": "Concurrency",
+      "scope": "Race conditions, deadlocks, starvation and ordering errors."
+    },
+    {
+      "id": "U14",
+      "label": "Persistence",
+      "scope": "Failed writes, partial transactions and corrupted records."
+    },
+    {
+      "id": "U15",
+      "label": "Serialization",
+      "scope": "Encoding, decoding, schema and round-trip failures."
+    },
+    {
+      "id": "U16",
+      "label": "Testing",
+      "scope": "Missing tests, false positives, false negatives and flaky tests."
+    },
+    {
+      "id": "U17",
+      "label": "Integration",
+      "scope": "Cross-module and cross-service failures."
+    },
+    {
+      "id": "U18",
+      "label": "CI/CD",
+      "scope": "Workflow failures, permission errors and environment mismatches."
+    },
+    {
+      "id": "U19",
+      "label": "Security",
+      "scope": "Authorization, authentication, injection and secret exposure."
+    },
+    {
+      "id": "U20",
+      "label": "Performance",
+      "scope": "Latency, memory, CPU, storage and scalability failures."
+    },
+    {
+      "id": "U21",
+      "label": "Networking",
+      "scope": "DNS, connectivity, timeouts, TLS and rate limiting."
+    },
+    {
+      "id": "U22",
+      "label": "Environment",
+      "scope": "OS, Python, toolchain, configuration and hardware differences."
+    },
+    {
+      "id": "U23",
+      "label": "Recovery",
+      "scope": "Interrupted operations, rollback and checkpoint corruption."
+    },
+    {
+      "id": "U24",
+      "label": "Reproducibility",
+      "scope": "Nondeterminism, missing setup and irreproducible results."
+    },
+    {
+      "id": "U25",
+      "label": "Documentation",
+      "scope": "Missing, inaccurate and contradictory documentation."
+    },
+    {
+      "id": "U26",
+      "label": "Observability",
+      "scope": "Missing logs, misleading telemetry and incomplete traces."
+    },
+    {
+      "id": "U27",
+      "label": "Provenance",
+      "scope": "Incorrect hashes, missing signatures and invalid attribution."
+    },
+    {
+      "id": "U28",
+      "label": "Search completeness",
+      "scope": "Missing partitions, duplicate enumeration and unexplored candidates."
+    },
+    {
+      "id": "U29",
+      "label": "Epistemic assurance",
+      "scope": "Unsupported conclusions, uncertainty and contradictory evidence."
+    },
+    {
+      "id": "U30",
+      "label": "Governance",
+      "scope": "Unauthorized changes, missing approvals and invalid acceptance."
+    }
+  ],
+  "failure_mode_count": 25,
+  "failure_modes": [
+    {
+      "id": "F01",
+      "label": "Missing",
+      "required_response": "Identify absent element and dependency impact."
+    },
+    {
+      "id": "F02",
+      "label": "Incorrect",
+      "required_response": "Establish incorrect behavior and counterexample."
+    },
+    {
+      "id": "F03",
+      "label": "Incomplete",
+      "required_response": "Identify unfinished behavior and remaining obligations."
+    },
+    {
+      "id": "F04",
+      "label": "Contradictory",
+      "required_response": "Preserve conflicts and reconcile authority."
+    },
+    {
+      "id": "F05",
+      "label": "Incompatible",
+      "required_response": "Exercise compatibility boundaries and versions."
+    },
+    {
+      "id": "F06",
+      "label": "Unavailable",
+      "required_response": "Record resource failure, retry policy and fallback."
+    },
+    {
+      "id": "F07",
+      "label": "Corrupted",
+      "required_response": "Verify integrity and recovery from trusted state."
+    },
+    {
+      "id": "F08",
+      "label": "Duplicated",
+      "required_response": "Detect duplicate execution, identities and records."
+    },
+    {
+      "id": "F09",
+      "label": "Unreachable",
+      "required_response": "Analyze graph and state reachability."
+    },
+    {
+      "id": "F10",
+      "label": "Unbounded",
+      "required_response": "Apply explicit time, memory and iteration budgets."
+    },
+    {
+      "id": "F11",
+      "label": "Nondeterministic",
+      "required_response": "Repeat under controlled seeds and compare."
+    },
+    {
+      "id": "F12",
+      "label": "Intermittent",
+      "required_response": "Repeat tests and retain failure traces."
+    },
+    {
+      "id": "F13",
+      "label": "Delayed",
+      "required_response": "Check deadlines, timeout and late completion."
+    },
+    {
+      "id": "F14",
+      "label": "Concurrent",
+      "required_response": "Explore interleavings and synchronization."
+    },
+    {
+      "id": "F15",
+      "label": "Partial",
+      "required_response": "Verify atomicity or partial-state handling."
+    },
+    {
+      "id": "F16",
+      "label": "Reversed",
+      "required_response": "Check ordering and monotonicity."
+    },
+    {
+      "id": "F17",
+      "label": "Stale",
+      "required_response": "Bind evidence and state to versions and timestamps."
+    },
+    {
+      "id": "F18",
+      "label": "Unexpected",
+      "required_response": "Quarantine, preserve evidence and expand the model."
+    },
+    {
+      "id": "F19",
+      "label": "Cascading",
+      "required_response": "Trace downstream dependencies and containment."
+    },
+    {
+      "id": "F20",
+      "label": "Recovered",
+      "required_response": "Verify restored state and replay correctness."
+    },
+    {
+      "id": "F21",
+      "label": "Unrecoverable",
+      "required_response": "Establish safe terminal boundary and escalate."
+    },
+    {
+      "id": "F22",
+      "label": "Unobservable",
+      "required_response": "Identify missing detection and telemetry."
+    },
+    {
+      "id": "F23",
+      "label": "Unverifiable",
+      "required_response": "Record missing obligations; do not pass."
+    },
+    {
+      "id": "F24",
+      "label": "Misclassified",
+      "required_response": "Correct classification and reopen decisions."
+    },
+    {
+      "id": "F25",
+      "label": "Unexplored",
+      "required_response": "Register region, estimate risk and retain outstanding."
+    }
+  ],
+  "lifecycle_phases": [
+    {
+      "id": "L01",
+      "label": "Discovery"
+    },
+    {
+      "id": "L02",
+      "label": "Initialization"
+    },
+    {
+      "id": "L03",
+      "label": "Planning"
+    },
+    {
+      "id": "L04",
+      "label": "Search"
+    },
+    {
+      "id": "L05",
+      "label": "Reasoning"
+    },
+    {
+      "id": "L06",
+      "label": "Candidate selection"
+    },
+    {
+      "id": "L07",
+      "label": "Implementation"
+    },
+    {
+      "id": "L08",
+      "label": "Testing"
+    },
+    {
+      "id": "L09",
+      "label": "Integration"
+    },
+    {
+      "id": "L10",
+      "label": "Deployment"
+    },
+    {
+      "id": "L11",
+      "label": "Execution"
+    },
+    {
+      "id": "L12",
+      "label": "Monitoring"
+    },
+    {
+      "id": "L13",
+      "label": "Recovery"
+    },
+    {
+      "id": "L14",
+      "label": "Revalidation"
+    },
+    {
+      "id": "L15",
+      "label": "Acceptance"
+    },
+    {
+      "id": "L16",
+      "label": "Archival"
+    }
+  ],
+  "transition_eventualities": [
+    {
+      "id": "T01",
+      "label": "Valid transition",
+      "obligation": "Confirm expected state."
+    },
+    {
+      "id": "T02",
+      "label": "Invalid transition",
+      "obligation": "Reject invalid state change."
+    },
+    {
+      "id": "T03",
+      "label": "Missing transition",
+      "obligation": "Detect unreachable required state."
+    },
+    {
+      "id": "T04",
+      "label": "Repeated transition",
+      "obligation": "Check idempotency."
+    },
+    {
+      "id": "T05",
+      "label": "Reversed transition",
+      "obligation": "Detect ordering violations."
+    },
+    {
+      "id": "T06",
+      "label": "Interrupted transition",
+      "obligation": "Check safe interruption."
+    },
+    {
+      "id": "T07",
+      "label": "Partial transition",
+      "obligation": "Verify atomicity."
+    },
+    {
+      "id": "T08",
+      "label": "Concurrent transitions",
+      "obligation": "Check interleavings."
+    },
+    {
+      "id": "T09",
+      "label": "Conflicting transitions",
+      "obligation": "Resolve conflicts safely."
+    },
+    {
+      "id": "T10",
+      "label": "Delayed transition",
+      "obligation": "Check timeout."
+    },
+    {
+      "id": "T11",
+      "label": "Failed transition",
+      "obligation": "Verify failure handling."
+    },
+    {
+      "id": "T12",
+      "label": "Recovery transition",
+      "obligation": "Verify restored state."
+    },
+    {
+      "id": "T13",
+      "label": "Rollback transition",
+      "obligation": "Verify reversal."
+    },
+    {
+      "id": "T14",
+      "label": "Unexpected transition",
+      "obligation": "Detect unmodeled behavior."
+    },
+    {
+      "id": "T15",
+      "label": "Irreversible transition",
+      "obligation": "Require authorization."
+    }
+  ],
+  "repair_eventualities": [
+    {
+      "id": "R01",
+      "label": "Correct repair",
+      "obligation": "Verify root-cause resolution."
+    },
+    {
+      "id": "R02",
+      "label": "Incorrect repair",
+      "obligation": "Reject patch."
+    },
+    {
+      "id": "R03",
+      "label": "Incomplete repair",
+      "obligation": "Expand implementation."
+    },
+    {
+      "id": "R04",
+      "label": "Overcorrection",
+      "obligation": "Detect unnecessary changes."
+    },
+    {
+      "id": "R05",
+      "label": "Regression",
+      "obligation": "Identify affected functionality."
+    },
+    {
+      "id": "R06",
+      "label": "Conflicting repair",
+      "obligation": "Resolve patch conflicts."
+    },
+    {
+      "id": "R07",
+      "label": "Nonminimal repair",
+      "obligation": "Evaluate simpler alternatives."
+    },
+    {
+      "id": "R08",
+      "label": "Unsafe repair",
+      "obligation": "Reject or escalate."
+    },
+    {
+      "id": "R09",
+      "label": "Dependency-breaking repair",
+      "obligation": "Reassess compatibility."
+    },
+    {
+      "id": "R10",
+      "label": "Test-breaking repair",
+      "obligation": "Investigate test assumptions."
+    },
+    {
+      "id": "R11",
+      "label": "CI-breaking repair",
+      "obligation": "Diagnose workflow failure."
+    },
+    {
+      "id": "R12",
+      "label": "Unreproducible repair",
+      "obligation": "Reproduce in controlled environment."
+    },
+    {
+      "id": "R13",
+      "label": "Repair timeout",
+      "obligation": "Preserve checkpoint and resume."
+    },
+    {
+      "id": "R14",
+      "label": "Failed rollback",
+      "obligation": "Escalate and preserve evidence."
+    },
+    {
+      "id": "R15",
+      "label": "Repair collision",
+      "obligation": "Coordinate agents."
+    },
+    {
+      "id": "R16",
+      "label": "Stale repair",
+      "obligation": "Rebase and revalidate."
+    },
+    {
+      "id": "R17",
+      "label": "Incorrect root cause",
+      "obligation": "Reopen diagnosis."
+    },
+    {
+      "id": "R18",
+      "label": "Multiple valid repairs",
+      "obligation": "Compare explicit objectives."
+    },
+    {
+      "id": "R19",
+      "label": "No valid candidate",
+      "obligation": "Expand search or escalate."
+    },
+    {
+      "id": "R20",
+      "label": "Repair introduces unknown behavior",
+      "obligation": "Create new search regions."
+    }
+  ],
+  "evidence_eventualities": [
+    {
+      "id": "E01",
+      "label": "Evidence exists",
+      "obligation": "Verify provenance."
+    },
+    {
+      "id": "E02",
+      "label": "Evidence missing",
+      "obligation": "BLOCKED."
+    },
+    {
+      "id": "E03",
+      "label": "Evidence contradictory",
+      "obligation": "Investigate contradiction."
+    },
+    {
+      "id": "E04",
+      "label": "Evidence outdated",
+      "obligation": "Revalidate."
+    },
+    {
+      "id": "E05",
+      "label": "Evidence incomplete",
+      "obligation": "Identify missing obligations."
+    },
+    {
+      "id": "E06",
+      "label": "Evidence duplicated",
+      "obligation": "Deduplicate without losing lineage."
+    },
+    {
+      "id": "E07",
+      "label": "Evidence corrupted",
+      "obligation": "Reject and recover."
+    },
+    {
+      "id": "E08",
+      "label": "Evidence unverifiable",
+      "obligation": "NOT VERIFIED."
+    },
+    {
+      "id": "E09",
+      "label": "Evidence irreproducible",
+      "obligation": "Investigate environment."
+    },
+    {
+      "id": "E10",
+      "label": "Evidence fabricated",
+      "obligation": "Reject and escalate."
+    },
+    {
+      "id": "E11",
+      "label": "Evidence bound to wrong commit",
+      "obligation": "Invalidate acceptance."
+    },
+    {
+      "id": "E12",
+      "label": "Test passes but proof missing",
+      "obligation": "Preserve evidence distinction."
+    },
+    {
+      "id": "E13",
+      "label": "Formal proof fails",
+      "obligation": "Reject affected claim."
+    },
+    {
+      "id": "E14",
+      "label": "Independent reviewer disagrees",
+      "obligation": "Investigate."
+    },
+    {
+      "id": "E15",
+      "label": "New counterexample",
+      "obligation": "Reopen verification."
+    },
+    {
+      "id": "E16",
+      "label": "Search certificate incomplete",
+      "obligation": "BLOCKED."
+    },
+    {
+      "id": "E17",
+      "label": "Search domain changes",
+      "obligation": "Reconcile new domain."
+    },
+    {
+      "id": "E18",
+      "label": "Unexplored region remains",
+      "obligation": "UNEXPLORED."
+    },
+    {
+      "id": "E19",
+      "label": "Acceptance conditions conflict",
+      "obligation": "ESCALATE."
+    },
+    {
+      "id": "E20",
+      "label": "Evidence expires or becomes stale",
+      "obligation": "REVALIDATE."
+    }
+  ],
+  "environmental_dimensions": [
+    {
+      "dimension": "operating_system",
+      "values": [
+        "linux",
+        "windows",
+        "macos"
+      ]
+    },
+    {
+      "dimension": "runtime",
+      "values": [
+        "lowest-supported",
+        "highest-supported",
+        "pinned"
+      ]
+    },
+    {
+      "dimension": "dependencies",
+      "values": [
+        "minimum-compatible",
+        "pinned",
+        "latest-compatible",
+        "incompatible-negative-control"
+      ]
+    },
+    {
+      "dimension": "hardware",
+      "values": [
+        "x86_64",
+        "arm64",
+        "constrained-memory",
+        "accelerator-if-applicable"
+      ]
+    },
+    {
+      "dimension": "storage",
+      "values": [
+        "available",
+        "full",
+        "slow",
+        "read-only"
+      ]
+    },
+    {
+      "dimension": "network",
+      "values": [
+        "online",
+        "offline",
+        "intermittent",
+        "restricted"
+      ]
+    },
+    {
+      "dimension": "permissions",
+      "values": [
+        "owner",
+        "contributor",
+        "read-only",
+        "unauthorized"
+      ]
+    },
+    {
+      "dimension": "configuration",
+      "values": [
+        "default",
+        "custom",
+        "missing",
+        "malformed"
+      ]
+    },
+    {
+      "dimension": "time",
+      "values": [
+        "normal-clock",
+        "clock-skew",
+        "clock-rollback",
+        "expired-deadline"
+      ]
+    },
+    {
+      "dimension": "scale",
+      "values": [
+        "empty",
+        "normal",
+        "large",
+        "extreme-bounded"
+      ]
+    },
+    {
+      "dimension": "load",
+      "values": [
+        "idle",
+        "normal",
+        "peak",
+        "overloaded"
+      ]
+    },
+    {
+      "dimension": "external_services",
+      "values": [
+        "available",
+        "degraded",
+        "unavailable"
+      ]
+    },
+    {
+      "dimension": "ci_runner",
+      "values": [
+        "linux",
+        "windows",
+        "macos",
+        "self-hosted-if-applicable"
+      ]
+    },
+    {
+      "dimension": "credential_state",
+      "values": [
+        "trusted",
+        "untrusted",
+        "expired",
+        "revoked"
+      ]
+    }
+  ],
+  "interaction_examples": [
+    {
+      "dimensions": [
+        "dependencies",
+        "environment"
+      ],
+      "failure": "Local success but CI failure."
+    },
+    {
+      "dimensions": [
+        "state",
+        "concurrency"
+      ],
+      "failure": "Race condition."
+    },
+    {
+      "dimensions": [
+        "recovery",
+        "persistence"
+      ],
+      "failure": "Corrupted resumed state."
+    },
+    {
+      "dimensions": [
+        "security",
+        "permissions"
+      ],
+      "failure": "Unauthorized write."
+    },
+    {
+      "dimensions": [
+        "serialization",
+        "versioning"
+      ],
+      "failure": "Incompatible records."
+    },
+    {
+      "dimensions": [
+        "search",
+        "recovery"
+      ],
+      "failure": "Lost candidate accounting."
+    },
+    {
+      "dimensions": [
+        "repair",
+        "regression"
+      ],
+      "failure": "New defect introduced."
+    },
+    {
+      "dimensions": [
+        "ci",
+        "nondeterminism"
+      ],
+      "failure": "Intermittent check failure."
+    },
+    {
+      "dimensions": [
+        "evidence",
+        "commit"
+      ],
+      "failure": "Stale verification."
+    },
+    {
+      "dimensions": [
+        "symbolic_pruning",
+        "constraints"
+      ],
+      "failure": "Valid candidate eliminated."
+    },
+    {
+      "dimensions": [
+        "parallel_search",
+        "worker_identity"
+      ],
+      "failure": "Duplicate execution."
+    },
+    {
+      "dimensions": [
+        "checkpoint",
+        "schema_migration"
+      ],
+      "failure": "Invalid restored state."
+    },
+    {
+      "dimensions": [
+        "counterexample",
+        "adaptive_expansion"
+      ],
+      "failure": "Missing new search region."
+    },
+    {
+      "dimensions": [
+        "approval",
+        "branch_change"
+      ],
+      "failure": "Unauthorized merge."
+    },
+    {
+      "dimensions": [
+        "test_coverage",
+        "hidden_dependency"
+      ],
+      "failure": "False confidence."
+    }
+  ],
+  "search_statuses": [
+    "SEARCHED",
+    "ELIMINATED",
+    "UNRESOLVED",
+    "UNEXPLORED",
+    "EXPANDED",
+    "REOPENED"
+  ],
+  "feasibility_statuses": [
+    "FEASIBLE",
+    "INFEASIBLE",
+    "UNKNOWN"
+  ],
+  "assurance_decisions": [
+    "ACCEPT",
+    "REJECT",
+    "REVALIDATE",
+    "ESCALATE",
+    "BLOCKED"
+  ],
+  "policy": {
+    "unsearched_is_not_verified": true,
+    "sampled_is_not_exhaustive": true,
+    "enumerated_is_not_executed": true,
+    "infeasible_requires_explicit_constraint_reason": true,
+    "searched_requires_evidence_reference": true,
+    "eliminated_requires_justification": true,
+    "status_changes_are_append_only": true,
+    "canonical_event_ids_are_not_allocated_by_scenario_generation": true
+  }
+}
