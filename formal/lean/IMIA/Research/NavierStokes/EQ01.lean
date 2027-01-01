@@ -37,8 +37,12 @@ theorem euclideanSpace_sum_abs_le_sqrt_card_mul_norm
   have hsqrt : 0 ≤ Real.sqrt (Fintype.card ι : ℝ) :=
     Real.sqrt_nonneg _
   have hnorm_nonneg : 0 ≤ ‖x‖ := norm_nonneg _
-  nlinarith [Real.sq_sqrt hcard]
-
+  apply (sq_le_sq₀ hsum (mul_nonneg hsqrt hnorm_nonneg)).mp
+  calc
+    (∑ i, |x i|) ^ 2 ≤
+        (Fintype.card ι : ℝ) * ∑ i, |x i| ^ 2 := hcs
+    _ = (Real.sqrt (Fintype.card ι : ℝ) * ‖x‖) ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt hcard, hnorm]
 
 /-- A continuous multilinear map evaluated on unit vectors is bounded by
 its operator norm. This is the operator-to-coordinate direction needed by
