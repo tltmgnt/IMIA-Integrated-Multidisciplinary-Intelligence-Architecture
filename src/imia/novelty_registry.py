@@ -143,6 +143,8 @@ class NoveltyRegistry:
             raise ValueError("evidence dependencies must reference previously registered evidence")
         if any(dependency in claim.invalidated_evidence for dependency in evidence.depends_on):
             raise ValueError("evidence dependencies cannot reference invalidated evidence")
+        if not isinstance(evidence.supersedes_id, str):
+            raise ValueError("superseded evidence ID must be a string")
         if evidence.supersedes_id and evidence.supersedes_id not in claim.evidence:
             raise ValueError("superseded evidence must already exist on this claim")
         if evidence.supersedes_id in claim.invalidated_evidence:
