@@ -9,7 +9,7 @@ name: Curriculum Evidence Intake
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
-  # Enumerate every workflow; the job-level guard excludes this workflow's own completion.
+  # Enumerate all other workflows. This intake workflow must not subscribe to itself.
   workflow_run:
     workflows:
       - "IMIA Omega Assurance Orchestrator"
@@ -21,7 +21,6 @@ name: Curriculum Evidence Intake
       - "Official Clay PDF ingestion"
       - "C++ CNF witness verifier"
       - "C++17 independent text-DRAT checker"
-      - "Curriculum Evidence Intake"
       - "DRAT assurance"
       - "DRAT Rust Serde to Lean JSON-byte bridge"
       - "E14 Lean dependency exporter smoke"
@@ -123,7 +122,6 @@ concurrency:
 
 jobs:
   capture:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'Curriculum Evidence Intake'
     name: Capture curriculum and evidence intake
     runs-on: ubuntu-latest
     steps:
