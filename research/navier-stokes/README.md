@@ -1,0 +1,56 @@
+# Navier–Stokes TGA-Ω campaign
+
+This directory contains the IMIA assurance workstream for the three-dimensional
+incompressible Navier–Stokes problem. It audits a public forced-breakdown
+formalization; it does not claim a new proof.
+
+## Current campaign disposition
+
+**WP-00: source reference frozen; independent reproduction NOT RUN.**  
+**TECT-X: BLOCKED.** No theorem is accepted by IMIA.
+
+The source snapshot is recorded in
+[wp00-source-freeze.json](wp00-source-freeze.json). It pins the upstream
+`openai/NavierStokesAndEuler` commit, Git tree, selected Git blob identifiers,
+Lean toolchain, named C/D declarations, and upstream formalization metadata.
+The upstream metadata is self-assessed. Git object identifiers provide
+version locators; they are not a substitute for independently checking out
+the repository or hashing downloaded bytes.
+
+Validate the structural contract:
+
+```sh
+python scripts/validate_navier_stokes_source_freeze.py research/navier-stokes/wp00-source-freeze.json
+pytest tests/test_navier_stokes_source_freeze.py
+```
+
+The validator is intentionally fail-closed. It does not fetch Git objects,
+compile Lean, run Comparator, audit PDE estimates, or certify theorem
+correctness.
+
+## Scope boundary
+
+- **C:** forced breakdown on Euclidean space.
+- **D:** forced breakdown on the periodic torus.
+- **A/B:** unforced global regularity/breakdown alternatives remain outside
+  this campaign's C/D claim and are not established by the forced construction.
+
+## Work-package roadmap
+
+| Work package | Objective | State |
+|---|---|---|
+| WP-00 | Freeze source commit, tree, relevant blobs, toolchain, theorem declarations, and evidence boundary | FROZEN REFERENCE; REPRODUCTION NOT RUN |
+| WP-01 | Independently map formal C/D declarations to the exact Clay alternatives and hypotheses | PENDING |
+| WP-02 | Audit core profile and concentrating-vortex definitions/estimates | PENDING |
+| WP-03 | Audit annular stress and oscillatory cancellation | PENDING |
+| WP-04 | Audit the correction/iteration cycle and convergence obligations | PENDING |
+| WP-05 | Audit exterior heat solution and spatial localization | PENDING |
+| WP-06 | Audit smooth extension of the forcing/residual through the terminal time | PENDING |
+| WP-07 | Audit kinetic-energy bound and velocity-norm blow-up conclusions | PENDING |
+| WP-08 | Audit uniqueness/nonexistence implications for alternatives C/D | PENDING |
+| WP-09 | Reproduce Lean/Lake build, Comparator challenges, and axiom inventory | PENDING |
+| WP-10 | Independent PDE review, adversarial reproduction, and TECT-X decision | PENDING |
+
+No later work package is implied complete by this source freeze. Every result
+must bind to exact source revisions and separately report tests, formal
+compilation, statement fidelity, PDE analysis, and independent reproduction.

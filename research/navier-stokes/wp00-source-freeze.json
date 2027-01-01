@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "campaign_id": "IMIA-NS-WP00",
+  "title": "Navier-Stokes source and formalization freeze",
+  "freeze_status": "FROZEN_REFERENCE_NOT_REPRODUCED",
+  "frozen_at_utc": "2027-01-01T09:40:00Z",
+  "source_repository": "https://github.com/openai/NavierStokesAndEuler",
+  "source_commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+  "source_tree": "a503f07635f200c0f2f9c5361df1fa07f95c4741",
+  "source_commit_signature": "UNSIGNED",
+  "source_commit_date": "2026-09-10T13:40:53Z",
+  "source_files": [
+    {"path": "README.md", "git_blob_sha1": "fd962639f68bc87d7a3087a3a5b85d4303276658"},
+    {"path": "formalization.yaml", "git_blob_sha1": "6ec2d2dce2c8f634220c7d3709430e8c7bfc6a0c"},
+    {"path": "lean-toolchain", "git_blob_sha1": "b814d987e0c93cb99938be934d9b277778495ba1"},
+    {"path": "lakefile.toml", "git_blob_sha1": "9ebc030daf98b40aeb90636ef2016d791ad5dd3a"},
+    {"path": "lake-manifest.json", "git_blob_sha1": "f07a8454cb6200d90bcc4371bc9965e9f8f46c7d"},
+    {"path": "NavierStokes.lean", "git_blob_sha1": "999bc01cfa63e5cdae0185b3a4f47a76f8283df9"},
+    {"path": "NavierStokes/ComparatorSolution.lean", "git_blob_sha1": "cc232068cd384dbbddce2753b1fc4a4017c0f2d7"},
+    {"path": "NavierStokes/ComparatorR3Theorem.lean", "git_blob_sha1": "3d651180befa2348b02d4507a7892940eeb89abd"},
+    {"path": "NavierStokes/ComparatorTheorem.lean", "git_blob_sha1": "b92d0efd0a59660d9fd484a35fc2c45c4829b65f"},
+    {"path": "ComparatorChallenges/NavierStokes.json", "git_blob_sha1": "b5fd32b1211faf7d282dac09d70be5527da9f486"},
+    {"path": "ComparatorChallenges/NavierStokes.lean", "git_blob_sha1": "673fb19e26e60818d446363afd953f618719f99b"}
+  ],
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.34.0-rc2",
+    "build_system": "Lake",
+    "dependencies": "Mathlib",
+    "build_commands": ["lake exe cache get", "lake build"],
+    "build_status": "NOT_RUN_BY_IMIA",
+    "comparator_status": "NOT_RUN_BY_IMIA"
+  },
+  "formalization_metadata": {
+    "review_status": "self-assessed",
+    "declared_sorry_count": 0,
+    "declared_axioms": ["propext", "Classical.choice", "Quot.sound"],
+    "declarations": [
+      {
+        "alternative": "C",
+        "declaration": "NavierStokes.Comparator.navier_stokes_breakdown_R3",
+        "file": "NavierStokes/ComparatorSolution.lean",
+        "claim": "No global smooth solution with uniformly bounded kinetic energy for some smooth forced data on R3."
+      },
+      {
+        "alternative": "D",
+        "declaration": "NavierStokes.Comparator.navier_stokes_breakdown_periodic",
+        "file": "NavierStokes/ComparatorSolution.lean",
+        "claim": "Breakdown for some smooth forced periodic data on R3/Z3."
+      }
+    ]
+  },
+  "clay_scope": {
+    "alternatives_in_scope": ["C", "D"],
+    "alternatives_not_established_by_this_campaign": ["A", "B"],
+    "forced_breakdown_is_not_unforced_blowup": true
+  },
+  "assurance": {
+    "source_integrity": "Git commit and Git blob identifiers recorded; byte-for-byte independent checkout verification NOT RUN",
+    "statement_equivalence": "NOT REVIEWED",
+    "independent_lean_build": "NOT RUN",
+    "comparator_reproduction": "NOT RUN",
+    "axiom_audit": "METADATA_RECORDED_NOT_INDEPENDENTLY_RECOMPUTED",
+    "pde_estimate_audit": "NOT RUN",
+    "independent_expert_review": "NOT RUN",
+    "tect_x_decision": "BLOCKED",
+    "claim_state": "PROPOSED"
+  },
+  "limitations": [
+    "This manifest freezes a public Git reference and selected Git blob identifiers; it does not verify a local checkout or downloaded paper bytes.",
+    "The upstream formalization metadata labels review as self-assessed.",
+    "A zero-sorry metadata field and successful compilation, if later reproduced, do not establish statement fidelity or PDE correctness.",
+    "This campaign concerns forced breakdown alternatives C and D only; it does not settle unforced alternatives A or B.",
+    "No IMIA theorem acceptance, independent reproduction, or Clay prize adjudication is asserted."
+  ]
+}
