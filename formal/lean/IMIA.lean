@@ -76,6 +76,7 @@ import IMIA.Complexity.SATBinTM2Frame
 import IMIA.Complexity.SATBinTM2FrameExecution
 import IMIA.Complexity.SATBinTM2CNFFields
 import IMIA.Complexity.SATBinTM2CNFHeader
+import IMIA.Complexity.SATBinTM2CNFPayload
 import IMIA.Complexity.CNFDecoderRoundTrip
 import IMIA.Complexity.CNFClauseListRoundTrip
 import IMIA.Complexity.CNFFormulaRoundTrip
