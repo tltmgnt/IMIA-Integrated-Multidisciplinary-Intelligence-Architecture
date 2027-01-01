@@ -1,0 +1,63 @@
+import json
+from pathlib import Path
+
+from scripts.validate_navier_stokes_eq01 import validate_eq01
+
+
+AUDIT = (
+    Path(__file__).parents[1]
+    / "research"
+    / "navier-stokes"
+    / "wp01-eq01-derivative-audit.json"
+)
+
+
+def audit():
+    return json.loads(AUDIT.read_text(encoding="utf-8"))
+
+
+def test_eq01_audit_specification_is_structurally_valid():
+    assert validate_eq01(audit()) == []
+
+
+def test_uses_three_dimensional_initial_data_and_four_dimensional_space_time():
+    data = audit()
+    assert data["spaces"]["initial_velocity"]["domain_dimension"] == 3
+    assert data["spaces"]["forcing"]["domain_dimension"] == 4
+
+
+def test_records_both_directions_of_norm_comparison():
+    data = audit()["finite_dimensional_norm_comparison"]
+    assert data["operator_to_coordinate"]["constant"] == "1"
+    assert data["coordinate_to_operator"]["constant"] == "d^(m/2)"
+
+
+def test_does_not_claim_decay_constant_uniform_in_derivative_order():
+    data = audit()["finite_dimensional_norm_comparison"]["uniform_decay_exponent"]
+    assert "No uniformity in m" in data
+
+
+def test_keeps_closed_half_space_boundary_obligation_open():
+    data = audit()["boundary_domain_obligation"]
+    assert data["status"] == "OPEN"
+    assert "iteratedFDerivWithin" in data["issue"]
+
+
+def test_rejects_premature_tectx_acceptance():
+    data = audit()
+    data["assurance"]["tect_x_decision"] = "ACCEPT"
+    assert any("tect_x_decision must remain BLOCKED" in e for e in validate_eq01(data))
+
+
+def test_requires_every_proof_obligation():
+    data = audit()
+    data["proof_obligations"] = [
+        item for item in data["proof_obligations"] if item["id"] != "EQ01-L4"
+    ]
+    assert any("EQ01-L4" in e for e in validate_eq01(data))
+
+
+def test_rejects_wrong_product_dimension():
+    data = audit()
+    data["spaces"]["forcing"]["domain_dimension"] = 3
+    assert any("forcing domain dimension must be 4" in e for e in validate_eq01(data))
