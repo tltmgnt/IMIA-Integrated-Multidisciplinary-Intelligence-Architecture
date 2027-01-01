@@ -108,29 +108,25 @@ theorem satBinUnaryScan_true_prefix_run
   | zero =>
       have hinput0 : stackState SATBinStack.input = rest := by
         simpa using hinput
-      simp [finTM2RunN, hinput0]
+      dsimp [finTM2RunN]
+      exact ⟨rfl, rfl, hinput0, rfl⟩
   | succ n ih =>
       have hhead : stackState SATBinStack.input =
           true :: (List.replicate n true ++ rest) := by
         simpa [List.replicate_succ] using hinput
       have hstep := satBinUnaryScan_true_advance_of_variable
         currentVar (List.replicate n true ++ rest) stackState hhead
-      have htail :
-          (Function.update
-            (Function.update stackState SATBinStack.input
-              (List.replicate n true ++ rest))
-            SATBinStack.frameCounter
-            (true :: stackState SATBinStack.frameCounter))
-            SATBinStack.input = List.replicate n true ++ rest := by
-        simp [Function.update]
-      have nextStackState :=
+      let nextStackState :=
         (Function.update
           (Function.update stackState SATBinStack.input
             (List.replicate n true ++ rest))
           SATBinStack.frameCounter
           (true :: stackState SATBinStack.frameCounter))
+      have htail :
+          nextStackState SATBinStack.input = List.replicate n true ++ rest := by
+        simp [nextStackState, Function.update]
       have hrec := ih nextStackState (some true) htail
-      simpa [finTM2RunN, hstep, Function.update,
+      simpa [finTM2RunN, hstep, nextStackState, Function.update,
         List.replicate_succ, List.append_assoc] using hrec
 
 end IMIA.Complexity
