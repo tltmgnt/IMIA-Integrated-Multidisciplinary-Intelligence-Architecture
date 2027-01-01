@@ -37,7 +37,9 @@ def test_descriptor_is_invariant_under_variable_and_clause_renaming():
     renamed = CNF(4, ((3, -1, 2), (-3, 4), (1, -4)))
     first_features = structural_descriptor(first)
     renamed_features = structural_descriptor(renamed)
-    assert first_features["feature_fingerprint_sha256"] == renamed_features["feature_fingerprint_sha256"]
+    first_fingerprint = first_features["feature_fingerprint_sha256"]
+    renamed_fingerprint = renamed_features["feature_fingerprint_sha256"]
+    assert first_fingerprint == renamed_fingerprint
 
 
 def test_descriptor_retains_isolated_declared_variables_and_marks_limits():
