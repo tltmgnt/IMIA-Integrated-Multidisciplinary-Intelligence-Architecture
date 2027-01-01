@@ -27,7 +27,9 @@ def validate_alignment(data: Any) -> list[str]:
         errors.append("WP-01 must remain preliminary until equivalence obligations close")
 
     clay = data.get("authoritative_clay_source")
-    if not isinstance(clay, dict) or clay.get("page") != 2 or not clay.get("url", "").endswith("navierstokes.pdf"):
+    if (not isinstance(clay, dict) or clay.get("page") != 2
+            or not isinstance(clay.get("url"), str)
+            or not clay["url"].endswith("navierstokes.pdf")):
         errors.append("official Clay statement reference and page 2 are required")
 
     frozen = data.get("frozen_formalization")
