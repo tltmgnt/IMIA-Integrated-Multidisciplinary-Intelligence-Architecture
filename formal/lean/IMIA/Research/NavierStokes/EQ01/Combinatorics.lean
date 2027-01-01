@@ -49,7 +49,7 @@ theorem exists_tuple_with_coordinateMultiplicity
       apply Subtype.ext
       apply e.injective
       apply Sigma.ext
-      · exact k.property.symm
+      · exact k.property
       · simp [i, k.property]
     · intro n
       simp [i]
