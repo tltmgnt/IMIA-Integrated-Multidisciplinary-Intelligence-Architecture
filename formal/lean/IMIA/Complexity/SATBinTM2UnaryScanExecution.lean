@@ -106,7 +106,9 @@ theorem satBinUnaryScan_true_prefix_run
         List.replicate n true ++ stackState SATBinStack.frameCounter := by
   induction n generalizing currentVar stackState with
   | zero =>
-      simp [finTM2RunN, hinput]
+      have hinput0 : stackState SATBinStack.input = rest := by
+        simpa using hinput
+      simp [finTM2RunN, hinput0]
   | succ n ih =>
       have hhead : stackState SATBinStack.input =
           true :: (List.replicate n true ++ rest) := by
@@ -121,13 +123,13 @@ theorem satBinUnaryScan_true_prefix_run
             (true :: stackState SATBinStack.frameCounter))
             SATBinStack.input = List.replicate n true ++ rest := by
         simp [Function.update]
-      have hrec := ih (some true)
+      have nextStackState :=
         (Function.update
           (Function.update stackState SATBinStack.input
             (List.replicate n true ++ rest))
           SATBinStack.frameCounter
           (true :: stackState SATBinStack.frameCounter))
-        htail
+      have hrec := ih nextStackState (some true) htail
       simpa [finTM2RunN, hstep, Function.update,
         List.replicate_succ, List.append_assoc] using hrec
 
