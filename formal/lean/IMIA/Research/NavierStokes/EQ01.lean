@@ -37,7 +37,11 @@ theorem euclideanSpace_sum_abs_le_sqrt_card_mul_norm
   have hsqrt : 0 ≤ Real.sqrt (Fintype.card ι : ℝ) :=
     Real.sqrt_nonneg _
   have hnorm_nonneg : 0 ≤ ‖x‖ := norm_nonneg _
-  nlinarith [Real.sq_sqrt hcard]
+  have hproduct :
+      (Real.sqrt (Fintype.card ι : ℝ) * ‖x‖) ^ 2 =
+        (Fintype.card ι : ℝ) * ‖x‖ ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt hcard]
+  nlinarith [hcs, hproduct]
 
 
 /-- A continuous multilinear map evaluated on unit vectors is bounded by
