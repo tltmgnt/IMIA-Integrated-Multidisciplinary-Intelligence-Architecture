@@ -73,6 +73,7 @@ import IMIA.Complexity.SATBinaryVerifier
 import IMIA.Complexity.SATBinTM2Skeleton
 import IMIA.Complexity.SATBinTM2UnaryScan
 import IMIA.Complexity.SATBinTM2Frame
+import IMIA.Complexity.SATBinTM2FrameExecution
 import IMIA.Complexity.SATBinTM2CNFFields
 import IMIA.Complexity.SATBinTM2CNFHeader
 import IMIA.Complexity.CNFDecoderRoundTrip
