@@ -78,20 +78,22 @@ def validate_eq01(data: Any) -> list[str]:
         allowed_lean_states = {
             "NOT_RUN",
             "PARTIAL_SOURCE_ADDED_BUILD_PENDING",
+            "PARTIAL_SOURCE_ADDED_BUILD_PASSED",
         }
         if assurance.get("lean_proofs") not in allowed_lean_states:
             errors.append(
                 "assurance.lean_proofs must remain NOT_RUN or "
-                "PARTIAL_SOURCE_ADDED_BUILD_PENDING until build evidence is recorded"
+                "a partial source/build state until all obligations are discharged"
             )
         allowed_eq01_states = {
             "OPEN",
             "PARTIAL_FORMALIZATION_BUILD_PENDING",
+            "PARTIAL_FORMALIZATION_BUILD_PASSED",
         }
         if assurance.get("eq01_status") not in allowed_eq01_states:
             errors.append(
                 "assurance.eq01_status must remain OPEN or "
-                "PARTIAL_FORMALIZATION_BUILD_PENDING until all obligations are discharged"
+                "a partial formalization/build state until all obligations are discharged"
             )
         expected = {
             "independent_mathematical_review": "NOT_RUN",
@@ -102,13 +104,13 @@ def validate_eq01(data: Any) -> list[str]:
         for key, value in expected.items():
             if assurance.get(key) != value:
                 errors.append(f"assurance.{key} must remain {value}")
-        if assurance.get("eq01_status") == "PARTIAL_FORMALIZATION_BUILD_PENDING":
+        if assurance.get("eq01_status") in {"PARTIAL_FORMALIZATION_BUILD_PENDING", "PARTIAL_FORMALIZATION_BUILD_PASSED"}:
             obligations_by_id = {
                 item.get("id"): item
                 for item in data.get("proof_obligations", [])
                 if isinstance(item, dict)
             }
-            if obligations_by_id.get("EQ01-L1", {}).get("status") != "LEAN_SOURCE_ADDED_BUILD_PENDING":
+            if obligations_by_id.get("EQ01-L1", {}).get("status") not in {"LEAN_SOURCE_ADDED_BUILD_PENDING", "LEAN_SOURCE_ADDED_BUILD_PASSED"}:
                 errors.append(
                     "partial EQ-01 status requires EQ01-L1 source-added/build-pending evidence"
                 )
