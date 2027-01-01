@@ -65,8 +65,8 @@ def test_rejects_wrong_product_dimension():
 
 def test_accepts_partial_lean_source_without_promoting_it_to_verified():
     data = audit()
-    assert data["assurance"]["lean_proofs"] == "PARTIAL_SOURCE_ADDED_BUILD_PASSED"
-    assert data["assurance"]["eq01_status"] == "PARTIAL_FORMALIZATION_BUILD_PASSED"
+    assert data["assurance"]["lean_proofs"] == "PARTIAL_SOURCE_ADDED_BUILD_PENDING"
+    assert data["assurance"]["eq01_status"] == "PARTIAL_FORMALIZATION_BUILD_PENDING"
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
     assert validate_eq01(data) == []
@@ -89,8 +89,8 @@ def test_rejects_claiming_formalization_verified_without_build_evidence():
 
 def test_build_passed_partial_state_does_not_promote_theorem_acceptance():
     data = audit()
-    assert data["assurance"]["lean_proofs"] == "PARTIAL_SOURCE_ADDED_BUILD_PASSED"
-    assert data["assurance"]["eq01_status"] == "PARTIAL_FORMALIZATION_BUILD_PASSED"
+    assert data["assurance"]["lean_proofs"] == "PARTIAL_SOURCE_ADDED_BUILD_PENDING"
+    assert data["assurance"]["eq01_status"] == "PARTIAL_FORMALIZATION_BUILD_PENDING"
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["wp01_equivalence"] == "NOT_ESTABLISHED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
