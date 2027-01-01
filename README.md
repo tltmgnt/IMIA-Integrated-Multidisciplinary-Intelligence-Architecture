@@ -528,3 +528,8 @@ The Rust verifier is assessed against the six assurance dimensions (detection, c
 
 The additive `imia.scientific_world_model` subsystem provides explicit affine state-transition models, same-dataset comparison of competing predictive models, model-conditional counterfactual action scenarios, and reproducible Monte Carlo simulation with declared process noise and between-model disagreement. It is separate from the optional JEPA-inspired latent predictor: this engine uses caller-declared interpretable equations and does not infer physical laws or causal effects. Predictive quantiles are conditional summaries, not calibrated confidence intervals. See [docs/SCIENTIFIC_WORLD_MODEL_ENGINE.md](docs/SCIENTIFIC_WORLD_MODEL_ENGINE.md) and [tests/test_scientific_world_model.py](tests/test_scientific_world_model.py).
 
+
+
+## SAT Structural Engine Ω
+
+The exploratory DIMACS descriptor baseline and the bounded exact-width/adversarial laboratory are documented in [docs/SAT_STRUCTURAL_ENGINE_OMEGA_V2.md](docs/SAT_STRUCTURAL_ENGINE_OMEGA_V2.md). The exact-width engine is exponential and reports exact values only when its bounded search completes; it is not a SAT solver or a P versus NP result.
