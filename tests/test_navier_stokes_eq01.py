@@ -114,3 +114,22 @@ def test_l2_derivation_is_recorded_without_claiming_lean_formalization():
     assert "not a Lean proof" in text
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
+
+
+def test_l3_correspondence_is_specified_but_not_claimed_formalized():
+    data = audit()
+    l3 = next(item for item in data["proof_obligations"] if item["id"] == "EQ01-L3")
+    proof = (
+        Path(__file__).parents[1]
+        / "research"
+        / "navier-stokes"
+        / "eq01-l3-multi-index-coordinate-correspondence.md"
+    )
+    text = proof.read_text(encoding="utf-8")
+    assert l3["status"] == "ANALYTIC_BRIDGE_SPECIFIED"
+    assert l3["proof_reference"] == "eq01-l3-multi-index-coordinate-correspondence.md"
+    assert "surjective, not injective" in text
+    assert "mixed-partial symmetry" in text
+    assert "NOT RUN" in text
+    assert data["assurance"]["tect_x_decision"] == "BLOCKED"
+    assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
