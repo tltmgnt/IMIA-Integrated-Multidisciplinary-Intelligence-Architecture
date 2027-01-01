@@ -9,9 +9,12 @@ name: Curriculum Evidence Intake
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
-  # Wildcard subscription avoids GitHub's 20-workflow name-filter limit.
-  # The capture job below excludes this workflow's own completion event.
+  # Match all completed workflows, then exclude this intake workflow at event-filter time.
+  # Keep the job-level guard below as defense-in-depth.
   workflow_run:
+    workflows:
+      - '*'
+      - '!Curriculum Evidence Intake'
     types: [completed]
   workflow_dispatch:
 
