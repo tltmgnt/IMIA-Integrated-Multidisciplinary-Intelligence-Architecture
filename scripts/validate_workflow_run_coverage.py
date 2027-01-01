@@ -46,7 +46,7 @@ def configured_workflow_run_names(workflow_path: Path) -> set[str] | None:
             in_names = True
             continue
         if in_names:
-            match = re.fullmatch(r'      - ["\\'](.+)["\\']', line)
+            match = re.fullmatch(r"      - ['\"](.+)['\"]", line)
             if match:
                 name = match.group(1)
                 if name in names:
