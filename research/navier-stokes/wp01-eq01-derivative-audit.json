@@ -87,7 +87,9 @@
     {
       "id": "EQ01-L5",
       "claim": "Show the dimension/order constants are absorbed into the per-(m,K) existential decay constant, without asserting a constant uniform in m.",
-      "status": "NOT_FORMALIZED"
+      "status": "SCALAR_ABSORPTION_SUBLEMMA_ADDED_BUILD_PENDING",
+      "supporting_lemma": "IMIA.Research.NavierStokes.EQ01.absorb_nonnegative_constant_into_decay_bound",
+      "scope_note": "This formalizes only multiplication of an already-established bound by a fixed nonnegative constant. The existential quantifier conversion and its dependence on fixed m and K remain to be connected to the full derivative estimates."
     }
   ],
   "assurance": {
