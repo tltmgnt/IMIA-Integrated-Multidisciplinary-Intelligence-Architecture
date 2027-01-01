@@ -76,4 +76,27 @@ class UEMScenarioEngineTests(unittest.TestCase):
             with self.subTest(axes=axes,budget=budget),self.assertRaises(UEMError):
                 generate_region(axes,max_candidates=budget)
 
+
+    def test_upae_certificate_accounts_for_omitted_candidates(self):
+        from imia.uem_scenario_engine import build_upae_certificate, verify_upae_certificate
+        region, rows = generate_region({"domain": ["U01", "U02"], "failure": ["F01", "F02"]},
+                                       max_candidates=3)
+        certificate = build_upae_certificate(region, rows)
+        self.assertEqual(certificate["declared_candidate_count"], 4)
+        self.assertEqual(certificate["enumerated_candidate_count"], 3)
+        self.assertEqual(certificate["unenumerated_candidate_count"], 1)
+        self.assertFalse(certificate["enumeration_complete"])
+        self.assertTrue(verify_upae_certificate(region, rows, certificate))
+        altered = dict(certificate, unenumerated_candidate_count=0)
+        self.assertFalse(verify_upae_certificate(region, rows, altered))
+
+    def test_upae_certificate_rejects_duplicate_or_foreign_candidates(self):
+        from imia.uem_scenario_engine import build_upae_certificate
+        region, rows = generate_region({"a": ["x", "y"]}, max_candidates=2)
+        with self.assertRaises(UEMError):
+            build_upae_certificate(region, [rows[0], rows[0]])
+        foreign = dict(rows[0], region_id="another-region")
+        with self.assertRaises(UEMError):
+            build_upae_certificate(region, [foreign, rows[1]])
+
 if __name__=="__main__": unittest.main()
