@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import json
 
 import pytest
 
@@ -129,7 +131,7 @@ def test_evidence_validation_binds_exact_plan_and_detects_tampering():
     assert validate_dry_run_evidence(result, plan=plan) == []
     changed = copy.deepcopy(result)
     changed["status"] = "EXECUTED"
-    assert "simulation_digest does not match" in validate_dry_run_evidence(
+    assert "recomputed static analysis" in validate_dry_run_evidence(
         changed, plan=plan
     )[0]
     other_plan = make_plan(plan_id="different-plan")
@@ -145,3 +147,30 @@ def test_dry_run_never_authorizes_execution_or_gap_closure():
     assert result["gap_closure"] == "NOT_AUTHORIZED"
     assert result["prerequisite_completion"] == "NOT_ASSESSED"
     assert result["independent_verification"] == "NOT_PERFORMED"
+
+
+def test_rehashed_forged_estimate_is_rejected_by_recomputation():
+    plan = make_plan()
+    result = simulate(plan)
+    forged = copy.deepcopy(result)
+    forged["estimated_resources"]["time_seconds"] = 1
+    payload = {key: value for key, value in forged.items() if key != "simulation_digest"}
+    forged["simulation_digest"] = hashlib.sha256(json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+    assert "recomputed static analysis" in validate_dry_run_evidence(
+        forged, plan=plan
+    )[0]
+
+
+def test_unknown_evidence_fields_are_rejected_even_if_digest_is_valid():
+    plan = make_plan()
+    forged = simulate(plan)
+    forged["shell_command"] = "not executable"
+    payload = {key: value for key, value in forged.items() if key != "simulation_digest"}
+    forged["simulation_digest"] = hashlib.sha256(json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+    assert "fields do not match" in validate_dry_run_evidence(
+        forged, plan=plan
+    )[0]
