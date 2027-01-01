@@ -67,6 +67,27 @@ class UEMScenarioEngineTests(unittest.TestCase):
         with self.assertRaises(UEMError): UEMSearchLedger.from_dict(altered)
         altered=copy.deepcopy(ledger.to_dict()); altered["events"][0]["event"]["kind"]="tampered"
         with self.assertRaises(UEMError): UEMSearchLedger.from_dict(altered)
+    def test_region_partition_must_match_cartesian_domain(self):
+        from imia.uem_scenario_engine import build_upae_certificate
+        region, rows = generate_region({"x": ["a", "b"]}, max_candidates=1)
+        malformed = dict(region, total_candidates=3)
+        with self.assertRaises(UEMError):
+            build_upae_certificate(malformed, rows)
+        malformed = dict(region, candidate_ids=["not-the-generated-id"])
+        with self.assertRaises(UEMError):
+            UEMSearchLedger().add_region(malformed, rows)
+
+    def test_ledger_rejects_orphan_or_reassigned_candidates(self):
+        region, rows = generate_region({"x": ["a", "b"]}, max_candidates=2)
+        ledger = UEMSearchLedger()
+        ledger.add_region(region, rows)
+        altered = copy.deepcopy(ledger.to_dict())
+        altered["regions"][region["region_id"]]["candidate_ids"].pop()
+        from imia.uem_scenario_engine import _digest
+        altered["snapshot_sha256"] = _digest({k: v for k, v in altered.items() if k != "snapshot_sha256"})
+        with self.assertRaises(UEMError):
+            UEMSearchLedger.from_dict(altered)
+
     def test_generated_ids_do_not_allocate_canonical_events(self):
         _,rows=generate_region({"domain":["U01"]},max_candidates=1)
         self.assertTrue(rows[0]["candidate_id"].startswith("UEM-SCN-"))
