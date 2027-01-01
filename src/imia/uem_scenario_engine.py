@@ -97,6 +97,8 @@ def _validate_region_candidates(
     ids = [row.get("candidate_id") for row in candidates if isinstance(row, dict)]
     if len(ids) != len(candidates) or len(ids) != enumerated or len(set(ids)) != len(ids):
         raise UEMError("candidate IDs do not exactly account for the enumerated prefix")
+    if any(not isinstance(candidate_id, str) or not candidate_id for candidate_id in ids):
+        raise UEMError("candidate identifiers must be non-empty strings")
     if region.get("candidate_ids") != ids:
         raise UEMError("region candidate_ids do not match the supplied ordered candidates")
     for row in candidates:
@@ -231,9 +233,23 @@ class UEMSearchLedger:
             if envelope.get("sequence")!=index or envelope.get("previous_hash")!=previous: raise UEMError("event chain sequence/predecessor mismatch")
             if not isinstance(envelope.get("event_hash"),str) or _digest(event_body)!=envelope["event_hash"]: raise UEMError("event chain digest mismatch")
             previous=envelope["event_hash"]
-        for cid,row in candidates.items():
-            if not isinstance(row,dict) or row.get("candidate_id")!=cid or row.get("search_status") not in SEARCH_STATUSES or row.get("region_id") not in regions:
-                raise UEMError("candidate index, status or region invalid")
+        accounted_ids = set()
+        for region_id, region in regions.items():
+            if not isinstance(region, dict) or region.get("region_id") != region_id:
+                raise UEMError("region index is inconsistent")
+            region_ids = region.get("candidate_ids")
+            if not isinstance(region_ids, list):
+                raise UEMError("region candidate_ids must be a list")
+            try:
+                rows = [candidates[candidate_id] for candidate_id in region_ids]
+            except (KeyError, TypeError) as exc:
+                raise UEMError("region references an unknown candidate") from exc
+            _validate_region_candidates(region, rows)
+            if accounted_ids.intersection(region_ids):
+                raise UEMError("candidate is assigned to multiple regions")
+            accounted_ids.update(region_ids)
+        if accounted_ids != set(candidates):
+            raise UEMError("orphan candidates exist outside declared regions")
         ledger=cls(); ledger.regions=regions; ledger.candidates=candidates; ledger.events=events
         return ledger
 
