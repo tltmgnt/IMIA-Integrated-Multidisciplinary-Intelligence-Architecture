@@ -114,3 +114,23 @@ def test_l2_derivation_is_recorded_without_claiming_lean_formalization():
     assert "not a Lean proof" in text
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
+
+
+def test_l2_coordinate_cauchy_schwarz_component_is_present_in_lean_source():
+    source = (
+        Path(__file__).parents[1]
+        / "formal"
+        / "lean"
+        / "IMIA"
+        / "Research"
+        / "NavierStokes"
+        / "EQ01.lean"
+    ).read_text(encoding="utf-8")
+    assert "euclideanSpace_sum_abs_le_sqrt_card_mul_norm" in source
+    assert "sq_sum_le_card_mul_sum_sq" in source
+    # This lemma is only one factor of the multilinear estimate, not EQ01-L2
+    # in full; the audit must continue to say the full obligation is open.
+    data = audit()
+    l2 = next(item for item in data["proof_obligations"] if item["id"] == "EQ01-L2")
+    assert l2["status"] == "ANALYTIC_DERIVATION_RECORDED"
+    assert data["assurance"]["tect_x_decision"] == "BLOCKED"
