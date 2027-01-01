@@ -8,7 +8,7 @@ name: Curriculum Evidence Intake
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [main, "feat/tectx-*"]
+    branches: [main]
   # Enumerate every workflow; the job-level guard excludes this workflow's own completion.
   workflow_run:
     workflows:
@@ -120,8 +120,7 @@ concurrency:
 
 jobs:
   capture:
-    # Use the stable workflow ID: GitHub's workflow_run payload exposes workflow_id even if the display name changes.
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.workflow_id != 470921198 }}
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'Curriculum Evidence Intake'
     name: Capture curriculum and evidence intake
     runs-on: ubuntu-latest
     steps:
