@@ -73,17 +73,45 @@ def validate_eq01(data: Any) -> list[str]:
     if not isinstance(assurance, dict):
         errors.append("assurance must be an object")
     else:
+        # The audit may record source-level progress without promoting it to
+        # verified formal evidence. Keep the allowed intermediate states narrow.
+        allowed_lean_states = {
+            "NOT_RUN",
+            "PARTIAL_SOURCE_ADDED_BUILD_PENDING",
+        }
+        if assurance.get("lean_proofs") not in allowed_lean_states:
+            errors.append(
+                "assurance.lean_proofs must remain NOT_RUN or "
+                "PARTIAL_SOURCE_ADDED_BUILD_PENDING until build evidence is recorded"
+            )
+        allowed_eq01_states = {
+            "OPEN",
+            "PARTIAL_FORMALIZATION_BUILD_PENDING",
+        }
+        if assurance.get("eq01_status") not in allowed_eq01_states:
+            errors.append(
+                "assurance.eq01_status must remain OPEN or "
+                "PARTIAL_FORMALIZATION_BUILD_PENDING until all obligations are discharged"
+            )
         expected = {
-            "lean_proofs": "NOT_RUN",
             "independent_mathematical_review": "NOT_RUN",
             "tect_x_decision": "BLOCKED",
-            "eq01_status": "OPEN",
             "wp01_equivalence": "NOT_ESTABLISHED",
             "theorem_acceptance": "NOT_ACCEPTED",
         }
         for key, value in expected.items():
             if assurance.get(key) != value:
                 errors.append(f"assurance.{key} must remain {value}")
+        if assurance.get("eq01_status") == "PARTIAL_FORMALIZATION_BUILD_PENDING":
+            obligations_by_id = {
+                item.get("id"): item
+                for item in data.get("proof_obligations", [])
+                if isinstance(item, dict)
+            }
+            if obligations_by_id.get("EQ01-L1", {}).get("status") != "LEAN_SOURCE_ADDED_BUILD_PENDING":
+                errors.append(
+                    "partial EQ-01 status requires EQ01-L1 source-added/build-pending evidence"
+                )
 
     scope = data.get("scope_boundary")
     if not isinstance(scope, dict) or scope.get("alternatives") != ["C", "D"] or scope.get("not_established") != ["A", "B"]:
