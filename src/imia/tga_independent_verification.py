@@ -25,8 +25,8 @@ from imia.tga_authorization import (
 )
 
 VERIFICATION_SCHEMA = "imia.tga.independent-verification-receipt.v1"
-DOMAIN = b"IMIA-TGA-OMEGA-INDEPENDENT-VERIFICATION-V1\\0"
-_SHA256 = re.compile(r"[0-9a-f]{64}\\Z")
+DOMAIN = b"IMIA-TGA-OMEGA-INDEPENDENT-VERIFICATION-V1\0"
+_SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 _PLAN_FIELDS = {
     "schema", "plan_id", "parent_gap_id", "source_state_digest",
     "target_state_digest", "source_gap_digest", "preconditions",
