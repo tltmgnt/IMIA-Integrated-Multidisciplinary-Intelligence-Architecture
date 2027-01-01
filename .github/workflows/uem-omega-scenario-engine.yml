@@ -6,8 +6,10 @@ on:
       - "docs/UEM_OMEGA_EXECUTION_MATRIX_V1.json"
       - "docs/UEM_OMEGA_SCENARIO_ENGINE.md"
       - "src/imia/uem_scenario_engine.py"
+      - "src/imia/uem_tga_adapter.py"
       - "scripts/generate_uem_search_plan.py"
       - "tests/test_uem_scenario_engine.py"
+      - "tests/test_uem_tga_adapter.py"
       - ".github/workflows/uem-omega-scenario-engine.yml"
   push:
     branches: [main]
