@@ -55,8 +55,8 @@ def test_known_nonisomorphic_graphs_collide_under_v1_feature_fingerprint():
     assert witness["status"] == "CONSTRUCTED_COUNTEREXAMPLE"
     assert witness["descriptor_collision"] is True
     assert witness["fingerprint_a"] == witness["fingerprint_b"]
-    assert witness["incidence_treewidth_a"].status == "EXACT"
-    assert witness["incidence_treewidth_b"].status == "EXACT"
+    assert witness["primal_treewidth_a"].status == "EXACT"
+    assert witness["primal_treewidth_b"].status == "EXACT"
 
 
 def test_reduction_stability_report_distinguishes_invariant_and_sensitive_changes():
