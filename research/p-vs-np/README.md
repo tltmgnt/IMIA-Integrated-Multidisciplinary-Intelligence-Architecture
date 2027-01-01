@@ -36,6 +36,11 @@ These facts do not resolve the open problem.
 - VERIFICATION_TO_COMPUTATION.md — verifier transformation route.
 - manuscript/P_VS_NP_RESEARCH_PAPER.md — working manuscript.
 
+## Clay curriculum and TGA-Ω programme
+
+- [CLAY_CURRICULUM_36_WEEK.md](CLAY_CURRICULUM_36_WEEK.md) — mathematician-level 12-milestone / 36-week Clay-focused curriculum, dual equality/separation routes, ten work packages, TGA-Ω gap vector, and TECT-X gates.
+- [CLAY_CURRICULUM.json](CLAY_CURRICULUM.json) and [CLAY_CURRICULUM.schema.json](CLAY_CURRICULUM.schema.json) — machine-readable curriculum contract and schema. Regression coverage: `tests/test_p_vs_np_clay_curriculum.py`.
+
 ## ResearchOS / TECT assurance
 
 Problem intake → exact representation → literature and assumption register → candidate theorem/invariant → counterexample search → proof obligations → independent review → formal verification where suitable → evidence-based claim decision.
