@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+from jsonschema import Draft202012Validator
+
 from scripts.validate_navier_stokes_eq01 import validate_eq01
 
 
@@ -171,3 +173,32 @@ def test_l3_combinatorial_proof_uses_mathlib_fiber_equivalence():
     text = source.read_text(encoding="utf-8")
     assert "Equiv.sigmaFiberEquiv i" in text
     assert "let e :" not in text
+
+
+def test_zero_job_curriculum_workflow_failure_is_preserved_as_unclassified():
+    root = Path(__file__).parents[1]
+    event_path = (
+        root
+        / "research"
+        / "navier-stokes"
+        / "wp01-eq01-ci-unclassified-events.json"
+    )
+    schema_path = (
+        root
+        / "research"
+        / "p-vs-np"
+        / "eventuality"
+        / "EVENT_SCHEMA.json"
+    )
+    event = json.loads(event_path.read_text(encoding="utf-8"))
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    errors = list(Draft202012Validator(schema).iter_errors(event))
+    assert errors == []
+    assert event["event_id"] == "UNCLASSIFIED"
+    assert event["event_scope_id"] == "PR1278-CI-UNKNOWN-001"
+    assert event["classification_status"] == "UNCLASSIFIED"
+    assert event["investigation_required"] is True
+    assert event["verification_status"] == "UNVERIFIED"
+    assert event["governance_decision"] == "DEFER"
+    assert event["commit_sha"] == "76c117dcf4535c12054247b8f0be80bacd6c7ff3"
+    assert any("actions/runs/53139617240/jobs" in ref for ref in event["evidence_refs"])
