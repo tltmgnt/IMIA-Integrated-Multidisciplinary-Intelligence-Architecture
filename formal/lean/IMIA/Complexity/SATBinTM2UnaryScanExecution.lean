@@ -83,4 +83,52 @@ theorem satBinUnaryScan_true_advance_of_variable
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
     satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update] <;> rfl
 
+/-- Scanning a unary prefix of exactly n true symbols preserves the
+remaining input suffix and prepends exactly n true symbols to the frame
+counter. The auxiliary register may contain any value initially; after a
+nonempty prefix it records the last consumed true symbol.
+
+This is an n-step scanner invariant, not a complete framed-input parser or
+a polynomial-time verifier theorem. -/
+theorem satBinUnaryScan_true_prefix_run
+    (n : ℕ) (rest : List Bool)
+    (stackState : SATBinStack → List Bool)
+    (currentVar : Option Bool)
+    (hinput : stackState SATBinStack.input = List.replicate n true ++ rest) :
+    let result := finTM2RunN satBinUnaryScan n
+      ({ l := some SATBinUnaryScanLabel.scan
+         var := currentVar
+         stk := stackState } : satBinUnaryScan.Cfg)
+    result.l = some SATBinUnaryScanLabel.scan ∧
+      result.var = (if n = 0 then currentVar else some true) ∧
+      result.stk SATBinStack.input = rest ∧
+      result.stk SATBinStack.frameCounter =
+        List.replicate n true ++ stackState SATBinStack.frameCounter := by
+  induction n generalizing currentVar stackState with
+  | zero =>
+      simp [finTM2RunN, hinput]
+  | succ n ih =>
+      have hhead : stackState SATBinStack.input =
+          true :: (List.replicate n true ++ rest) := by
+        simpa [List.replicate_succ] using hinput
+      have hstep := satBinUnaryScan_true_advance_of_variable
+        currentVar (List.replicate n true ++ rest) stackState hhead
+      have htail :
+          (Function.update
+            (Function.update stackState SATBinStack.input
+              (List.replicate n true ++ rest))
+            SATBinStack.frameCounter
+            (true :: stackState SATBinStack.frameCounter))
+            SATBinStack.input = List.replicate n true ++ rest := by
+        simp [Function.update]
+      have hrec := ih (some true)
+        (Function.update
+          (Function.update stackState SATBinStack.input
+            (List.replicate n true ++ rest))
+          SATBinStack.frameCounter
+          (true :: stackState SATBinStack.frameCounter))
+        htail
+      simpa [finTM2RunN, hstep, Function.update,
+        List.replicate_succ, List.append_assoc] using hrec
+
 end IMIA.Complexity
