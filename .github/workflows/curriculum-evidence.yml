@@ -9,9 +9,12 @@ name: Curriculum Evidence Intake
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
-  # Subscribe to all completed workflows; a finite workflow_run.workflows list is capped by GitHub.
-  # The capture job below excludes this workflow's own completion event.
+  # Match all completed workflows, then exclude this intake workflow at event-filter time.
+  # Keep the job-level guard below as defense-in-depth.
   workflow_run:
+    workflows:
+      - '*'
+      - '!Curriculum Evidence Intake'
     types: [completed]
   workflow_dispatch:
 
@@ -26,7 +29,7 @@ concurrency:
 jobs:
   capture:
     name: Capture curriculum and evidence intake
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'Curriculum Evidence Intake'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.name != github.workflow
     runs-on: ubuntu-latest
     steps:
       - name: Check out exact source revision
