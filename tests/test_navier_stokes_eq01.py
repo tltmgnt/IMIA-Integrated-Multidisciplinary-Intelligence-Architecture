@@ -133,3 +133,24 @@ def test_l3_correspondence_is_specified_but_not_claimed_formalized():
     assert "NOT RUN" in text
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
+
+
+def test_l3_lean_combinatorial_source_is_present_without_overstating_scope():
+    source = (
+        Path(__file__).parents[1]
+        / "formal"
+        / "lean"
+        / "IMIA"
+        / "Research"
+        / "NavierStokes"
+        / "EQ01"
+        / "Combinatorics.lean"
+    )
+    text = source.read_text(encoding="utf-8")
+    data = audit()
+    l3 = next(item for item in data["proof_obligations"] if item["id"] == "EQ01-L3")
+    assert "def coordinateMultiplicity" in text
+    assert "theorem sum_coordinateMultiplicity_eq_order" in text
+    assert l3["combinatorial_lean_status"] == "SOURCE_ADDED_BUILD_PENDING"
+    assert data["assurance"]["tect_x_decision"] == "BLOCKED"
+    assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
