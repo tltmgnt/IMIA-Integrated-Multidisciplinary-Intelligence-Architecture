@@ -107,8 +107,9 @@ name: Curriculum Evidence Intake
       - "UEE Canonical Cross-Matrix"
       - "UEE eventuality matrix integrity"
       - "UEEE E145-E160 operations lifecycle"
-      - "UEM Omega universal extension"
+      - "UEM failure-eventuality matrix"
       - "UEM Omega scenario engine"
+      - "UEM Omega universal extension"
     types: [completed]
   workflow_dispatch:
 
