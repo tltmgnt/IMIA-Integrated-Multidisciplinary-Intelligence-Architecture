@@ -127,6 +127,10 @@ The architecture and assurance boundaries are further described in
 [docs/AUTONOMOUS_LABORATORY_RESEARCH.md](docs/AUTONOMOUS_LABORATORY_RESEARCH.md),
 and [tools/imia-engineering-agent/README.md](tools/imia-engineering-agent/README.md).
 
+The registered novelty hypotheses, prior-art boundaries, comparative evaluation protocols,
+reviewer-independence policy, and TECT-X novelty-state gates are maintained in
+[docs/IMIA_NOVELTY_DOSSIER.md](docs/IMIA_NOVELTY_DOSSIER.md).
+
 ## Pipeline
 
 Observe → Represent → Validate → Analyze → Generate hypotheses → Verify → Preserve
