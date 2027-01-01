@@ -64,4 +64,23 @@ theorem satBinUnaryScan_eof_advance
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
     satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update] <;> rfl
 
+/-- A true-prefix transition is independent of the TM2 auxiliary register.
+This generalization is required for iterating the scanner: after the first
+pop, the register contains the previously consumed symbol rather than none. -/
+theorem satBinUnaryScan_true_advance_of_variable
+    (currentVar : Option Bool) (rest : List Bool)
+    (stackState : SATBinStack → List Bool)
+    (hinput : stackState SATBinStack.input = true :: rest) :
+    finTM2Advance satBinUnaryScan
+      ({ l := some SATBinUnaryScanLabel.scan
+         var := currentVar
+         stk := stackState } : satBinUnaryScan.Cfg) =
+      { l := some SATBinUnaryScanLabel.scan
+        var := some true
+        stk := Function.update
+          (Function.update stackState SATBinStack.input rest)
+          SATBinStack.frameCounter (true :: stackState SATBinStack.frameCounter) } := by
+  simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
+    satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update] <;> rfl
+
 end IMIA.Complexity
