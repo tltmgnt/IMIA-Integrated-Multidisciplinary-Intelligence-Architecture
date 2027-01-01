@@ -1,12 +1,12 @@
 # EQ-01-L3 — ordered coordinate tuples and multi-index derivatives
 
-**Disposition: analytic correspondence specified; formal proof OPEN.**
+**Disposition: finite combinatorial surjectivity source added; exact-head Lean build PASSED. Analytic correspondence remains OPEN.**
 
 ## Objective
 
-Relate the ordered coordinate evaluations of the iterated Fréchet derivative used by the frozen comparator to the coordinate multi-index derivatives in the Clay decay hypotheses. This is the missing identification needed before the finite-dimensional estimate in EQ-01-L2 can be applied to the exact Clay derivative family.
+Relate ordered coordinate evaluations of the iterated Fréchet derivative used by the frozen comparator to the coordinate multi-index derivatives in the Clay decay hypotheses. This is the missing identification needed before the finite-dimensional estimate in EQ-01-L2 can be applied to the exact Clay derivative family.
 
-This note is a proof specification. It does not assert that Mathlib's current API, the frozen comparator, or the repository's Lean module already proves the correspondence.
+This note is a proof specification. It does not assert that the current Lean module proves the analytic correspondence.
 
 ## Finite combinatorial layer
 
@@ -24,11 +24,11 @@ Then each \(\alpha_j\) is a natural number and
 
 Conversely, every multi-index \(\alpha\in\mathbb N^d\) with total order m admits at least one ordered tuple having those multiplicities. The tuple is not unique: all permutations of the same multiset have the same multiplicity vector. The map from ordered tuples to multi-indices is therefore surjective, not injective.
 
-The finite combinatorial obligation is to establish both directions:
+The Lean source now contains both finite combinatorial directions:
 1. every ordered tuple determines a multi-index of total order m;
 2. every total-order-m multi-index has a realizing ordered tuple.
 
-This is independent of any PDE estimate or smoothness assumption.
+The converse theorem constructs a bijection between tuple positions and the dependent sum of Fin (alpha j), then reads the coordinate label from that bijection. This is a finite existence result only. The exact-head Lean formal-check workflow passed for this source; this validates the finite combinatorial Lean declarations, not the analytic correspondence.
 
 ## Analytic permutation layer
 
@@ -50,22 +50,21 @@ Dimensions remain:
 - initial velocity: d=3;
 - space-time forcing: d=4.
 
-## Required Lean proof obligations
+## Remaining Lean proof obligations
 
-1. Define the tuple-to-multiplicity map for \(i:\mathrm{Fin}(m)\to\mathrm{Fin}(d)\).
-2. Prove its total multiplicity is m.
-3. Prove surjectivity onto finite multi-indices of total order m, or provide an equivalent finite multiset/list representation with a proved equivalence.
-4. State the precise iterated-Fréchet evaluation theorem at basis vectors and connect it to the chosen coordinate-partial convention.
-5. Prove permutation invariance only under explicit smoothness hypotheses; keep this separate from the combinatorial layer.
-6. Provide a within-domain version for the forcing domain, or explicitly leave boundary points to EQ-01-L4.
-7. Connect the resulting pointwise coordinate family to the decay quantifiers without introducing uniformity in m.
+1. Prove the finite tuple-to-multiplicity total-order identity.
+2. Prove surjectivity onto finite multi-indices of total order m.
+3. State the precise iterated-Fréchet evaluation theorem at basis vectors and connect it to the chosen coordinate-partial convention.
+4. Prove permutation invariance only under explicit smoothness hypotheses; keep this separate from the combinatorial layer.
+5. Provide a within-domain version for the forcing domain, or explicitly leave boundary points to EQ-01-L4.
+6. Connect the resulting pointwise coordinate family to the decay quantifiers without introducing uniformity in m.
 
-Before implementation, inspect the pinned Mathlib version and the exact definitions in the frozen comparator. Do not guess lemma names or import a theorem whose hypotheses are stronger than the target statement.
+Before implementing the analytic layer, inspect the pinned Mathlib version and the exact definitions in the frozen comparator. Do not guess lemma names or import a theorem whose hypotheses are stronger than the target statement.
 
 ## TECT-X evidence boundary
 
 - Analytic specification: recorded by this document.
-- Combinatorial Lean proof: NOT RUN.
+- Finite combinatorial Lean source: BUILD PASSED on PR head `2315b4bb3c67755d8f5426c6204bf54f98dc80cf` (before the test/documentation-only repair commits).
 - Mixed-partial/permutation Lean proof: NOT RUN.
 - Within-domain boundary equivalence: OPEN under EQ-01-L4.
 - Independent review: NOT RUN.

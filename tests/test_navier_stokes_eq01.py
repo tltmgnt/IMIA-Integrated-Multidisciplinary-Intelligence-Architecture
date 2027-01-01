@@ -153,7 +153,8 @@ def test_l3_lean_combinatorial_source_is_present_without_overstating_scope():
     l3 = next(item for item in data["proof_obligations"] if item["id"] == "EQ01-L3")
     assert "def coordinateMultiplicity" in text
     assert "theorem sum_coordinateMultiplicity_eq_order" in text
-    assert l3["combinatorial_lean_status"] == "SOURCE_ADDED_BUILD_PENDING"
+    assert l3["combinatorial_lean_status"] == "TUPLE_TO_MULTI_INDEX_AND_CONVERSE_BUILD_PASSED"
+    assert "theorem exists_tuple_with_coordinateMultiplicity" in text
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
 
@@ -172,7 +173,10 @@ def test_l3_combinatorial_proof_uses_mathlib_fiber_equivalence():
     )
     text = source.read_text(encoding="utf-8")
     assert "Equiv.sigmaFiberEquiv i" in text
-    assert "let e :" not in text
+    assert "theorem exists_tuple_with_coordinateMultiplicity" in text
+    assert "Fintype.equivOfCardEq hcard" in text
+    assert "Fintype.card_congr hfiber" in text
+    assert "sorry" not in text
 
 
 def test_zero_job_curriculum_workflow_failure_is_preserved_as_unclassified():

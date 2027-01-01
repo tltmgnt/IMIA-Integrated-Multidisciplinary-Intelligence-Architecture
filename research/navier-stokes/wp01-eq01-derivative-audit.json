@@ -83,8 +83,8 @@
       "claim": "Relate ordered coordinate tuples to Clay multi-index derivatives using smoothness and mixed-partial symmetry.",
       "status": "ANALYTIC_BRIDGE_SPECIFIED",
       "proof_reference": "eq01-l3-multi-index-coordinate-correspondence.md",
-      "scope_note": "A Lean lemma now defines tuple-coordinate multiplicities and proves their total is m by finite counting. Build validation is pending. The converse realization of every multi-index and the smoothness-dependent mixed-partial/permutation theorem remain open.",
-      "combinatorial_lean_status": "SOURCE_ADDED_BUILD_PENDING",
+      "scope_note": "The Lean source proves both tuple multiplicity total order and converse realization of every total-order-m multi-index. The exact-head Lean formal check passed for this finite combinatorial scope. This does not prove mixed-partial symmetry or derivative correspondence.",
+      "combinatorial_lean_status": "TUPLE_TO_MULTI_INDEX_AND_CONVERSE_BUILD_PASSED",
       "combinatorial_proof_reference": "../../formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean"
     },
     {
