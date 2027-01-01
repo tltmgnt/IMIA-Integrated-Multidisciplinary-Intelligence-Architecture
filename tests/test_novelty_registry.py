@@ -164,7 +164,7 @@ def test_invalidation_propagates_to_dependents_and_preserves_evidence_history():
     dependent_reg.add_evidence("N1", Evidence(
         "root", "prior_art", "reviewer", "artifact://root", "", False, False
     ))
-    dependent_reg.add_evidence("dependent", Evidence(
+    dependent_reg.add_evidence("N1", Evidence(
         "dependent", "falsifier", "reviewer", "artifact://dependent", "",
         False, False, ("root",)
     ))
