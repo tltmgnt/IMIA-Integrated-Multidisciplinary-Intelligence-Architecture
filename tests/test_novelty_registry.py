@@ -152,3 +152,122 @@ def test_narrowed_decision_requires_revised_statement():
                    ["decision"], commit_sha=COMMIT,
                    metadata={"narrowed_statement": "Supported only for benchmark domain A."})
     assert reg.claim("N1")["narrowed_statement"].startswith("Supported only")
+
+
+
+def test_invalidation_propagates_to_dependents_and_preserves_evidence_history():
+    reg = registry()
+    add(reg, "root", "prior_art", commit="")
+    add(reg, "dependent", "falsifier", commit="")
+    # Replace the dependent record with a dependency-bound record in a fresh registry.
+    dependent_reg = registry()
+    dependent_reg.add_evidence("N1", Evidence(
+        "root", "prior_art", "reviewer", "artifact://root", "", False, False
+    ))
+    dependent_reg.add_evidence("N1", Evidence(
+        "dependent", "falsifier", "reviewer", "artifact://dependent", "",
+        False, False, ("root",)
+    ))
+    invalidated = dependent_reg.invalidate_evidence(
+        "N1", "root", "auditor", "Source artifact withdrawn"
+    )
+    claim = dependent_reg.claim("N1")
+    assert invalidated == ("dependent", "root")
+    assert claim["state"] == "REVALIDATION_REQUIRED"
+    assert claim["recorded_state"] == "DRAFT"
+    assert set(claim["evidence"]) == {"root", "dependent"}
+    assert set(claim["invalidated_evidence"]) == {"root", "dependent"}
+    assert dependent_reg.history()[-1].metadata["event"] == "EVIDENCE_INVALIDATED"
+
+
+def test_invalidated_evidence_cannot_be_used_for_transition():
+    reg = registry()
+    add(reg, "prior", "prior_art", commit="")
+    add(reg, "falsifier", "falsifier", commit="")
+    reg.invalidate_evidence("N1", "prior", "auditor", "Prior-art source is unavailable")
+    with pytest.raises(ValueError, match="stale"):
+        reg.transition("N1", "REGISTERED", "owner", "Register", ["prior", "falsifier"])
+    assert reg.claim("N1")["recorded_state"] == "DRAFT"
+
+
+def test_dependency_must_reference_existing_evidence_and_be_unique():
+    reg = registry()
+    with pytest.raises(ValueError, match="previously registered"):
+        reg.add_evidence("N1", Evidence(
+            "dependent", "test_result", "owner", "artifact://dependent",
+            COMMIT, False, False, ("missing",)
+        ))
+    add(reg, "root", "prior_art", commit="")
+    with pytest.raises(ValueError, match="unique evidence IDs"):
+        reg.add_evidence("N1", Evidence(
+            "dependent", "test_result", "owner", "artifact://dependent",
+            COMMIT, False, False, ("root", "root")
+        ))
+
+
+def test_changed_implementation_commit_invalidates_old_commit_evidence():
+    reg = registry()
+    advance_to_tested(reg)
+    invalidated = reg.invalidate_commit(
+        "N1", "b" * 40, "release-auditor", "Implementation revision changed"
+    )
+    claim = reg.claim("N1")
+    assert {"implementation", "tests"}.issubset(set(invalidated))
+    assert claim["state"] == "REVALIDATION_REQUIRED"
+    assert claim["recorded_state"] == "TESTED"
+    assert len(reg.history()) > 4
+
+
+def test_invalidation_is_idempotence_guarded_and_requires_rationale():
+    reg = registry()
+    add(reg, "prior", "prior_art", commit="")
+    with pytest.raises(ValueError, match="required"):
+        reg.invalidate_evidence("N1", "prior", "auditor", " ")
+    reg.invalidate_evidence("N1", "prior", "auditor", "Evidence superseded")
+    with pytest.raises(ValueError, match="already invalidated"):
+        reg.invalidate_evidence("N1", "prior", "auditor", "Repeat invalidation")
+
+
+
+def test_new_evidence_cannot_depend_on_previously_invalidated_evidence():
+    reg = registry()
+    add(reg, "root", "prior_art", commit="")
+    reg.invalidate_evidence("N1", "root", "auditor", "Source withdrawn")
+    with pytest.raises(ValueError, match="cannot reference invalidated evidence"):
+        reg.add_evidence("N1", Evidence(
+            "late-dependent", "falsifier", "reviewer", "artifact://late-dependent",
+            "", False, False, ("root",)
+        ))
+    assert "late-dependent" not in reg.claim("N1")["evidence"]
+    assert set(reg.claim("N1")["invalidated_evidence"]) == {"root"}
+
+
+def test_dependency_ids_must_be_non_empty_strings():
+    reg = registry()
+    with pytest.raises(ValueError, match="non-empty evidence IDs"):
+        reg.add_evidence("N1", Evidence(
+            "bad-dependency", "test_result", "owner", "artifact://bad",
+            COMMIT, False, False, (None,)
+        ))
+
+
+def test_invalidate_commit_rejects_non_hex_sha_without_mutation():
+    reg = registry()
+    advance_to_tested(reg)
+    before_history = reg.history()
+    with pytest.raises(ValueError, match="hexadecimal SHA"):
+        reg.invalidate_commit("N1", "z" * 40, "auditor", "Invalid SHA")
+    assert reg.claim("N1")["state"] == "TESTED"
+    assert reg.history() == before_history
+
+
+def test_new_evidence_cannot_supersede_invalidated_evidence():
+    reg = registry()
+    add(reg, "root", "prior_art", commit="")
+    reg.invalidate_evidence("N1", "root", "auditor", "Source withdrawn")
+    with pytest.raises(ValueError, match="cannot supersede invalidated evidence"):
+        reg.add_evidence("N1", Evidence(
+            "replacement", "prior_art", "reviewer", "artifact://replacement",
+            "", False, False, (), "root"
+        ))
+    assert "replacement" not in reg.claim("N1")["evidence"]
