@@ -7480,7 +7480,9 @@
       "affected_components": [
         "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean",
         ".github/workflows/canonical-polynomial-coefficients.yml",
-        ".github/workflows/imia-three-language-assurance.yml"
+        ".github/workflows/three-language-assurance.yml",
+        ".github/workflows/e14-dependency-export-smoke.yml",
+        ".github/workflows/ci.yml"
       ],
       "tga_assessment": {
         "status": "ASSESSED",
@@ -7546,10 +7548,10 @@
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
       "test_refs": [
-        "workflow:Canonical polynomial coefficients",
-        "workflow:IMIA three-language assurance",
-        "workflow:E14 Lean dependency exporter smoke",
-        "workflow:CI"
+        "workflow:.github/workflows/canonical-polynomial-coefficients.yml",
+        "workflow:.github/workflows/three-language-assurance.yml",
+        "workflow:.github/workflows/e14-dependency-export-smoke.yml",
+        "workflow:.github/workflows/ci.yml"
       ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [
