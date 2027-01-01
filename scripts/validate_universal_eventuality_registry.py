@@ -128,11 +128,26 @@ def main() -> None:
                 fail(f"{event_id}: partial mapping must state its classifier-only assurance boundary")
             source_text = component_path.read_text(encoding="utf-8")
             for test_ref in row["test_refs"]:
-                if not test_ref.startswith("rust-test:"):
+                if test_ref.startswith("rust-test:"):
+                    test_name = test_ref.removeprefix("rust-test:")
+                    if (
+                        not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", test_name)
+                        or f"fn {test_name}(" not in source_text
+                    ):
+                        fail(f"{event_id}: referenced Rust test does not exist: {test_ref}")
+                elif test_ref.startswith("workflow:"):
+                    workflow_path = test_ref.removeprefix("workflow:")
+                    workflow = Path(workflow_path)
+                    if (
+                        not workflow_path.startswith(".github/workflows/")
+                        or workflow.suffix not in {".yml", ".yaml"}
+                        or ".." in workflow.parts
+                        or workflow_path not in row.get("affected_components", [])
+                        or not (ROOT / workflow).is_file()
+                    ):
+                        fail(f"{event_id}: referenced workflow is not an affected repository workflow: {test_ref}")
+                else:
                     fail(f"{event_id}: unsupported test reference format: {test_ref}")
-                test_name = test_ref.removeprefix("rust-test:")
-                if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", test_name) or f"fn {test_name}(" not in source_text:
-                    fail(f"{event_id}: referenced Rust test does not exist: {test_ref}")
             if any(value == "PASS" for value in row.get("coverage", {}).values()):
                 fail(f"{event_id}: partial classifier mapping cannot claim six-dimensional coverage PASS")
         if row["mapping_status"] == "MAPPED":
