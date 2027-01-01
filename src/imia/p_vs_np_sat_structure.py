@@ -11,7 +11,6 @@ import json
 from collections import Counter, deque
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 
 class DimacsError(ValueError):
