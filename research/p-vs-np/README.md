@@ -36,7 +36,13 @@ These facts do not resolve the open problem.
 - VERIFICATION_TO_COMPUTATION.md — verifier transformation route.
 - manuscript/P_VS_NP_RESEARCH_PAPER.md — working manuscript.
 
-## SAT Structural Engine Ω\n\n- [SAT_STRUCTURAL_ENGINE_OMEGA_V1.md](SAT_STRUCTURAL_ENGINE_OMEGA_V1.md) — first executable DIMACS structural descriptor, normalization audit, and explicit epistemic/complexity limitations.\n- `src/imia/p_vs_np_sat_structure.py` — dependency-free parser and exploratory incidence/primal feature extractor.\n- Regression coverage: `tests/test_p_vs_np_sat_structure.py`.\n\n## Clay curriculum and TGA-Ω programme
+## SAT Structural Engine Ω
+
+- [SAT_STRUCTURAL_ENGINE_OMEGA_V1.md](SAT_STRUCTURAL_ENGINE_OMEGA_V1.md) — first executable DIMACS structural descriptor, normalization audit, and explicit epistemic/complexity limitations.
+- `src/imia/p_vs_np_sat_structure.py` — dependency-free parser and exploratory incidence/primal feature extractor.
+- Regression coverage: `tests/test_p_vs_np_sat_structure.py`.
+
+## Clay curriculum and TGA-Ω programme
 
 - [CLAY_CURRICULUM_36_WEEK.md](CLAY_CURRICULUM_36_WEEK.md) — mathematician-level 12-milestone / 36-week Clay-focused curriculum, dual equality/separation routes, ten work packages, TGA-Ω gap vector, and TECT-X gates.
 - [CLAY_CURRICULUM.json](CLAY_CURRICULUM.json) and [CLAY_CURRICULUM.schema.json](CLAY_CURRICULUM.schema.json) — machine-readable curriculum contract and schema. Regression coverage: `tests/test_p_vs_np_clay_curriculum.py`.
