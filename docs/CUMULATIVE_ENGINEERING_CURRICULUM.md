@@ -1186,3 +1186,13 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Coverage added in tests:** all sixteen catalog event dispositions; E145 stable-key/input idempotency; E145 conflicting input rejection with E146 handoff; E147 optimistic version conflicts; E151 quota boundary; E152 digest mismatch; E157 schema-version distinction; orphan fail-closed behavior; E159 retention non-execution; E160 incident persistence and dependent-claim blocking.
 - **Governance:** no claim-state transition, scientific-truth assertion, autonomous deletion, external-store repair, schema migration, or evidence restoration. Retention and recovery remain host-authorized operations. E156-E158 request revalidation/reassessment; they do not auto-promote or invalidate scientific claims.
 - **Validation status:** implementation and regression tests are committed to the PR branch. Exact-head Ruff, focused pytest, aggregate CI, and post-merge reproduction have not yet been observed. Event coverage remains NOT_ACCEPTED pending those gates and operational evidence.
+
+
+### PR #1278 — EQ-01 tuple multiplicity / IMIA Ω∞ repair cycle (IN PROGRESS)
+
+- **Work item:** PR #1278, `research/navier-stokes-eq01-lean-combinatorics`; current source/test repair sequence `38b6612b3c2aa877aa5eefb468bb141a86ce42be` → `babc5aa3e41d7a55fd684e0531e52f17e6f6555a`.
+- **Failure lineage:** two manual dependent-sigma equivalence repairs failed in Lean 4.37.1. The second failure showed `introN` had no binders in the `left_inv`/`right_inv` goals; earlier projection errors and all later parser/build errors remain preserved as failed attempts.
+- **Reusable lesson:** before hand-writing a dependent equivalence, search the pinned Mathlib API for a canonical construction. The current candidate uses `Equiv.sigmaFiberEquiv` and a regression guards against reintroducing the fragile hand-written equivalence.
+- **Ω∞ event references:** E073, E074, E077, E104, E135, E136, E143 in the existing canonical catalog. These references identify applicable event classes; they do not imply that all six coverage dimensions are implemented or tested. CI diagnostics are retained, but automated durable event-store/restart recovery for this failure class is not demonstrated.
+- **Verification:** exact-head Lean build and aggregate CI for the latest test commit remain pending at entry time. TECT-X BLOCKED; theorem acceptance NOT_ACCEPTED; independent mathematical review/reproduction NOT PERFORMED. No mathematical claim beyond the finite tuple-counting statement is made.
+- **Next:** exact-head CI, inspect every failed/pending job and artifact, add a regression for any new diagnostic, and update the event coverage and this curriculum only after evidence.
