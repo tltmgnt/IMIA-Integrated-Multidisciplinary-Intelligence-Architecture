@@ -1,6 +1,8 @@
 import hashlib
 import json
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 
@@ -122,3 +124,32 @@ def test_revision_snapshot_hash_is_rechecked_during_reconstruction(tmp_path):
         )
     with pytest.raises(LedgerIntegrityError, match="snapshot hash mismatch"):
         ledger.reconstruct("N1")
+
+
+def test_concurrent_revision_writers_cannot_create_duplicate_ids(tmp_path):
+    path = tmp_path / "ledger.sqlite"
+    ledger_a = DurableEvidenceLedger(path)
+    ledger_b = DurableEvidenceLedger(path)
+    barrier = Barrier(2)
+
+    def create(ledger):
+        barrier.wait(timeout=5)
+        try:
+            return ledger.create_revision(
+                "N1", "same-revision", None, {"evidence": ["e1"]},
+                "actor", "concurrent create",
+            )
+        except ValueError as exc:
+            return exc
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(create, (ledger_a, ledger_b)))
+
+    successes = [item for item in outcomes if isinstance(item, dict)]
+    failures = [item for item in outcomes if isinstance(item, ValueError)]
+    assert len(successes) == 1
+    assert len(failures) == 1
+    assert "already exists" in str(failures[0])
+    rebuilt = ledger_a.reconstruct("N1")
+    assert list(rebuilt["revisions"]) == ["same-revision"]
+    assert rebuilt["head"]["sequence"] == 1

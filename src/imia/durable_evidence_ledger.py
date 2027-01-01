@@ -175,7 +175,8 @@ class DurableEvidenceLedger:
         *,
         expected_head_hash: str | None = None,
     ) -> dict[str, Any]:
-        """Record a new immutable evidence snapshot linked to its parent revision."""
+        """Atomically validate revision lineage and append its immutable snapshot."""
+        self._validate_text(stream_id, "stream_id")
         for value, label in ((revision_id, "revision_id"), (actor, "actor"),
                              (rationale, "rationale")):
             self._validate_text(value, label)
@@ -184,26 +185,77 @@ class DurableEvidenceLedger:
         if not isinstance(evidence_snapshot, Mapping):
             raise ValueError("evidence_snapshot must be a mapping")
         snapshot = dict(evidence_snapshot)
-        snapshot_hash = _digest(snapshot)
-        prior = self.reconstruct(stream_id)
-        revisions = prior["revisions"]
-        if revision_id in revisions:
-            raise ValueError("revision_id already exists in this stream")
-        if parent_revision_id is not None and parent_revision_id not in revisions:
-            raise ValueError("parent revision does not exist in this stream")
-        return self.append_event(
-            stream_id,
-            "REVISION_CREATED",
-            {
-                "revision_id": revision_id,
-                "parent_revision_id": parent_revision_id,
-                "evidence_snapshot": snapshot,
-                "snapshot_sha256": snapshot_hash,
-                "actor": actor,
-                "rationale": rationale,
-            },
-            expected_head_hash=expected_head_hash,
-        )
+        payload = {
+            "revision_id": revision_id,
+            "parent_revision_id": parent_revision_id,
+            "evidence_snapshot": snapshot,
+            "snapshot_sha256": _digest(snapshot),
+            "actor": actor,
+            "rationale": rationale,
+        }
+        payload_json = _canonical(payload)
+
+        # Serialize competing revision writers so lineage checks and insertion
+        # observe one transaction state and cannot race each other.
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            rows = connection.execute(
+                """SELECT payload_json FROM ledger_events
+                   WHERE stream_id = ? AND event_type = 'REVISION_CREATED'
+                   ORDER BY sequence""",
+                (stream_id,),
+            ).fetchall()
+            revisions: dict[str, dict[str, Any]] = {}
+            for row in rows:
+                existing = json.loads(row["payload_json"])
+                existing_id = existing.get("revision_id")
+                if not isinstance(existing_id, str) or existing_id in revisions:
+                    connection.rollback()
+                    raise LedgerIntegrityError("duplicate or malformed revision identifier")
+                parent = existing.get("parent_revision_id")
+                if parent is not None and parent not in revisions:
+                    connection.rollback()
+                    raise LedgerIntegrityError("revision parent is missing or out of order")
+                revisions[existing_id] = existing
+            if revision_id in revisions:
+                connection.rollback()
+                raise ValueError("revision_id already exists in this stream")
+            if parent_revision_id is not None and parent_revision_id not in revisions:
+                connection.rollback()
+                raise ValueError("parent revision does not exist in this stream")
+
+            head_row = connection.execute(
+                "SELECT sequence, event_hash FROM ledger_heads WHERE stream_id = ?",
+                (stream_id,),
+            ).fetchone()
+            sequence = 0 if head_row is None else int(head_row["sequence"])
+            previous_hash = GENESIS_HASH if head_row is None else str(head_row["event_hash"])
+            if expected_head_hash is not None and expected_head_hash != previous_hash:
+                connection.rollback()
+                raise ConcurrentLedgerUpdate("ledger head differs from expected checkpoint")
+            sequence += 1
+            body = {
+                "stream_id": stream_id,
+                "sequence": sequence,
+                "event_type": "REVISION_CREATED",
+                "payload": json.loads(payload_json),
+                "previous_hash": previous_hash,
+            }
+            event_hash = _digest(body)
+            connection.execute(
+                """INSERT INTO ledger_events
+                   (stream_id, sequence, event_type, payload_json, previous_hash, event_hash)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (stream_id, sequence, "REVISION_CREATED", payload_json, previous_hash, event_hash),
+            )
+            connection.execute(
+                """INSERT INTO ledger_heads(stream_id, sequence, event_hash) VALUES (?, ?, ?)
+                   ON CONFLICT(stream_id) DO UPDATE SET
+                     sequence = excluded.sequence, event_hash = excluded.event_hash""",
+                (stream_id, sequence, event_hash),
+            )
+            connection.commit()
+        return {**body, "event_hash": event_hash}
 
     def verify(
         self, stream_id: str, *, expected_head_hash: str | None = None
