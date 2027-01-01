@@ -172,7 +172,6 @@ theorem satBinUnaryScan_true_prefix_run
               stackState SATBinStack.frameCounter := by
                 simpa [nextStackState, Function.update] using hcounter
       exact ⟨hl, by
-        simp only [Nat.succ_ne_zero]
         change (finTM2RunN satBinUnaryScan n
           ({ l := some SATBinUnaryScanLabel.scan
              var := some true
