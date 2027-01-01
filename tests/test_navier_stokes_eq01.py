@@ -153,7 +153,7 @@ def test_l3_lean_combinatorial_source_is_present_without_overstating_scope():
     l3 = next(item for item in data["proof_obligations"] if item["id"] == "EQ01-L3")
     assert "def coordinateMultiplicity" in text
     assert "theorem sum_coordinateMultiplicity_eq_order" in text
-    assert l3["combinatorial_lean_status"] == "TUPLE_TO_MULTI_INDEX_AND_CONVERSE_BUILD_PASSED"
+    assert l3["combinatorial_lean_status"] == "TUPLE_TO_MULTI_INDEX_AND_CONVERSE_BUILD_PENDING"
     assert "theorem exists_tuple_with_coordinateMultiplicity" in text
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
