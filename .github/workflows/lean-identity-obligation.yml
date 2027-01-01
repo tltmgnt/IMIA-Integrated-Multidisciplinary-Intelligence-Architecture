@@ -20,8 +20,44 @@ jobs:
           python -m pytest tests/test_g6_candidate_execution.py tests/test_g6_registry_binding.py tests/test_g6_acceptance_gate.py tests/test_g6_proof_replay.py
           python -m imia.lean_identity > /tmp/imia_identity.lean
       - name: Install pinned Lean toolchain
+        shell: bash
         run: |
+          set -euo pipefail
           curl --retry 5 --retry-delay 2 --retry-max-time 120 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Check generated theorem
         run: lean /tmp/imia_identity.lean
+      - name: Compile the changed SAT_bin frame module and aggregate imports
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.1"
+          lake update
+          lake exe cache get
+          log="$RUNNER_TEMP/sat-bin-tm2-frame-build.log"
+          : > "$log"
+          run_build() {
+            target="$1"
+            echo "=== lake build $target ===" | tee -a "$log"
+            lake build "$target" >> "$log" 2>&1
+            status=$?
+            echo "=== exit status: $status ($target) ===" | tee -a "$log"
+            if [ "$status" -ne 0 ]; then
+              echo "::group::Lean diagnostics for $target"
+              grep -n -m 60 -E '(^| )error:|unsolved goals|declaration has metavariables|failed to synthesize|tactic.*failed' "$log" || true
+              echo "::endgroup::"
+              tail -n 160 "$log"
+              return "$status"
+            fi
+          }
+          run_build IMIA.Complexity.SATBinTM2Frame || exit $?
+          run_build IMIA || exit $?
+      - name: Retain SAT_bin Lean build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sat-bin-tm2-frame-lean-build-${{ github.sha }}
+          path: ${{ runner.temp }}/sat-bin-tm2-frame-build.log
+          if-no-files-found: warn
+          retention-days: 30
