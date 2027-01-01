@@ -7903,8 +7903,8 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REVIEW",
-      "mapping_status": "PARTIALLY_MAPPED",
-      "source_component": "formal/lean/lakefile.lean",
+      "mapping_status": "UNMAPPED",
+      "source_component": null,
       "affected_components": [
         "formal/lean/lakefile.lean",
         "formal/lean/lean-toolchain",
@@ -7973,11 +7973,7 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [
-        "workflow:Canonical polynomial coefficients",
-        "workflow:IMIA three-language assurance",
-        "workflow:CI"
-      ],
+      "test_refs": [],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -7994,7 +7990,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "The Lean proof depends on the repository-pinned Mathlib/toolchain declarations in formal/lean/lakefile.lean and formal/lean/lean-toolchain. Version drift is an applicable reproducibility risk; no drift is asserted as observed in this repair cycle. Automated mismatch classification and revalidation handling remain NOT_IMPLEMENTED."
+      "mapping_notes": "No event-specific classifier, runtime handler, or verified lifecycle mapping is asserted. The referenced workflow, environment, or research audit artifacts are contextual affected components only; they do not establish UEM event classification or handling. Mapping remains unverified and no coverage PASS is claimed."
     },
     {
       "event_id": "E078",
@@ -10665,8 +10661,8 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "STALE",
-      "mapping_status": "PARTIALLY_MAPPED",
-      "source_component": ".github/workflows/canonical-polynomial-coefficients.yml",
+      "mapping_status": "UNMAPPED",
+      "source_component": null,
       "affected_components": [
         ".github/workflows/canonical-polynomial-coefficients.yml",
         ".github/workflows/imia-three-language-assurance.yml",
@@ -10735,10 +10731,7 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [
-        "workflow:exact-head PR validation",
-        "workflow:CI"
-      ],
+      "test_refs": [],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -10755,7 +10748,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "PR #1278 previously had stale-head CI evidence during repair. The branch has since been reconciled with current main and exact-head workflows were queued for merge commit c07a5d0ebaef315ad277cb75eea8e312e6a0f9f0. Stale-run invalidation is not yet an executable event handler; current exact-head results remain pending."
+      "mapping_notes": "No event-specific classifier, runtime handler, or verified lifecycle mapping is asserted. The referenced workflow, environment, or research audit artifacts are contextual affected components only; they do not establish UEM event classification or handling. Mapping remains unverified and no coverage PASS is claimed."
     },
     {
       "event_id": "E105",
@@ -14650,8 +14643,8 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "SUPPORTED_BOUNDED",
-      "mapping_status": "PARTIALLY_MAPPED",
-      "source_component": "research/navier-stokes/wp01-eq01-derivative-audit.json",
+      "mapping_status": "UNMAPPED",
+      "source_component": null,
       "affected_components": [
         "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean",
         "research/navier-stokes/wp01-eq01-derivative-audit.json",
@@ -14720,10 +14713,7 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [
-        "test:test_l3_lean_combinatorial_source_is_present_without_overstating_scope",
-        "test:test_build_passed_partial_state_does_not_promote_theorem_acceptance"
-      ],
+      "test_refs": [],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -14740,7 +14730,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "The theorem proves only that the sum of coordinate multiplicities of an already supplied finite tuple equals its order. It does not realize all multi-indices, prove mixed-partial symmetry, establish derivative-norm equivalence, or resolve Navier-Stokes. The audit preserves this restricted scope; no broader theorem claim is promoted."
+      "mapping_notes": "No event-specific classifier, runtime handler, or verified lifecycle mapping is asserted. The referenced workflow, environment, or research audit artifacts are contextual affected components only; they do not establish UEM event classification or handling. Mapping remains unverified and no coverage PASS is claimed."
     },
     {
       "event_id": "E144",
