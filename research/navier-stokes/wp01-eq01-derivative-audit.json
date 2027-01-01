@@ -21,7 +21,12 @@
     "forcing": {
       "domain_dimension": 4,
       "codomain_dimension": 3,
-      "domain_coordinates": ["x₁", "x₂", "x₃", "t"],
+      "domain_coordinates": [
+        "x₁",
+        "x₂",
+        "x₃",
+        "t"
+      ],
       "lean_expression": "EuclideanSpace ℝ (Fin 3) × ℝ",
       "derivative": "iteratedFDerivWithin ℝ m (↿f) (Set.univ ×ˢ Set.Ici 0) (x, t)",
       "clay_derivatives": "all mixed spatial/time coordinate multi-index derivatives"
@@ -78,8 +83,8 @@
       "claim": "Relate ordered coordinate tuples to Clay multi-index derivatives using smoothness and mixed-partial symmetry.",
       "status": "ANALYTIC_BRIDGE_SPECIFIED",
       "proof_reference": "eq01-l3-multi-index-coordinate-correspondence.md",
-      "scope_note": "A Lean theorem now specifies tuple multiplicities and a converse realization of every total-order-m multi-index. The finite combinatorial source has been added; build validation is pending. The converse realization does not prove mixed-partial symmetry or derivative correspondence.",
-      "combinatorial_lean_status": "TUPLE_TO_MULTI_INDEX_AND_CONVERSE_SOURCE_ADDED_BUILD_PENDING",
+      "scope_note": "The Lean source proves both tuple multiplicity total order and converse realization of every total-order-m multi-index. The exact-head Lean formal check passed for this finite combinatorial scope. This does not prove mixed-partial symmetry or derivative correspondence.",
+      "combinatorial_lean_status": "TUPLE_TO_MULTI_INDEX_AND_CONVERSE_BUILD_PASSED",
       "combinatorial_proof_reference": "../../formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean"
     },
     {
@@ -105,8 +110,14 @@
     "theorem_acceptance": "NOT_ACCEPTED"
   },
   "scope_boundary": {
-    "alternatives": ["C", "D"],
-    "not_established": ["A", "B"],
+    "alternatives": [
+      "C",
+      "D"
+    ],
+    "not_established": [
+      "A",
+      "B"
+    ],
     "note": "This audit concerns equivalence of derivative encodings only; it does not verify any Navier–Stokes estimate or breakdown theorem."
   }
 }
