@@ -67,14 +67,16 @@
     {
       "id": "EQ01-L1",
       "claim": "Prove operator-to-coordinate derivative bound for each ordered coordinate tuple.",
-      "status": "LEAN_SOURCE_ADDED_BUILD_PENDING"
+      "status": "LEAN_SOURCE_ADDED_BUILD_PASSED"
     },
     {
       "id": "EQ01-L2",
       "claim": "Prove coordinate-to-operator bound with d^(m/2) under the stated Euclidean assumptions.",
       "status": "ANALYTIC_DERIVATION_RECORDED",
       "proof_reference": "eq01-l2-coordinate-to-operator-proof.md",
-      "scope_note": "Finite-dimensional multilinear expansion and Cauchy-Schwarz derivation recorded; Lean formalization, coordinate/multi-index identification, and boundary obligations remain open."
+      "scope_note": "Finite-dimensional multilinear expansion and Cauchy-Schwarz derivation recorded; Lean formalization, coordinate/multi-index identification, and boundary obligations remain open.",
+      "formalization_progress": "COORDINATE_L1_CAUCHY_SCHWARZ_LEAN_SOURCE_ADDED_BUILD_PENDING",
+      "formalization_scope_note": "The new EuclideanSpace lemma proves only the coordinate l1-to-l2 factor. The finite multilinear expansion, product factorization, and operator-norm supremum step remain to be formalized; EQ01-L2 is not yet proved."
     },
     {
       "id": "EQ01-L3",
