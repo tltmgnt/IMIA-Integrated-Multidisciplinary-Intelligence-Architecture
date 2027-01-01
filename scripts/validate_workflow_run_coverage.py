@@ -52,11 +52,11 @@ def workflow_run_block(workflow_text: str, workflow_path: Path) -> list[str]:
     return block
 
 
-def configured_workflow_run_names(workflow_path: Path) -> set[str]:
+def configured_workflow_run_names(workflow_path: Path) -> list[str]:
     block = workflow_run_block(
         workflow_path.read_text(encoding="utf-8"), workflow_path
     )
-    names: set[str] = set()
+    names: list[str] = []
     in_names = False
     for line in block:
         if re.fullmatch(r"    workflows:\s*", line):
@@ -68,7 +68,7 @@ def configured_workflow_run_names(workflow_path: Path) -> set[str]:
                 name = match.group(1)
                 if name in names:
                     raise ValueError(f"duplicate workflow_run entry: {name}")
-                names.add(name)
+                names.append(name)
                 continue
             if line.startswith("    ") and not line.startswith("      -"):
                 in_names = False
@@ -92,12 +92,15 @@ def validate(directory: Path) -> list[str]:
             f"workflow_run.workflows has {len(configured)} names; "
             f"GitHub permits at most {MAX_WORKFLOW_FILTER_NAMES}"
         )
-    if self_name in configured:
-        errors.append(f"workflow_run must not subscribe to itself: {self_name}")
-    if configured:
+    expected_filter = ["*", f"!{self_name}"]
+    if self_name in configured or f"!{self_name}" not in configured:
         errors.append(
-            "workflow_run.workflows must be omitted to enable wildcard coverage "
-            "without the 20-name limit"
+            f"workflow_run must exclude its own workflow at event-filter level: {self_name}"
+        )
+    if configured != expected_filter:
+        errors.append(
+            "workflow_run.workflows must be exactly ['*', "
+            f"'!{self_name}'] in that order to cover all other workflows without self-intake"
         )
 
     jobs_match = re.search(r"(?ms)^jobs:\s*\n(.*)$", workflow_text)
