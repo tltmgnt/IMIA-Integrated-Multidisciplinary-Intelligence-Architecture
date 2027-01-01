@@ -29,18 +29,20 @@ class WorkflowRunCoverageTests(unittest.TestCase):
             directory,
             "curriculum-evidence.yml",
             "Curriculum Evidence Intake",
-            '"on":\n  workflow_run:\n    workflows:\n      - \'*\'\n      - \'!Curriculum Evidence Intake\'\n    types: [completed]\n'
+            '"on":\n  workflow_run:\n    workflows:\n'
+            "      - '*'\n      - '!Curriculum Evidence Intake'\n"
+            "    types: [completed]\n"
             "jobs:\n  capture:\n" + condition,
         )
         self.write_workflow(directory, "ci.yml", "CI")
 
-    def test_wildcard_covers_repository_workflows_without_name_filter(self):
+    def test_wildcard_covers_repository_workflows_with_event_level_exclusion(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             self.setup_wildcard(directory)
             self.assertEqual(validate(directory), [])
 
-    def test_missing_self_event_guard_is_rejected(self):
+    def test_missing_job_level_self_event_guard_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             self.setup_wildcard(directory, guard=False)
@@ -54,13 +56,15 @@ class WorkflowRunCoverageTests(unittest.TestCase):
                 directory,
                 "curriculum-evidence.yml",
                 "Curriculum Evidence Intake",
-                '\"on\":\\n  workflow_run:\\n    workflows:\\n'
-                "      - '*'\\n    types: [completed]\\n"
-                "jobs:\\n  capture:\\n" + GUARD,
+                '"on":\n  workflow_run:\n    workflows:\n'
+                "      - '*'\n    types: [completed]\n"
+                "jobs:\n  capture:\n" + GUARD,
             )
             self.write_workflow(directory, "ci.yml", "CI")
             errors = validate(directory)
-            self.assertTrue(any("exclude its own workflow at event-filter level" in e for e in errors))
+            self.assertTrue(
+                any("exclude its own workflow at event-filter level" in e for e in errors)
+            )
 
     def test_positive_pattern_after_exclusion_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -69,16 +73,16 @@ class WorkflowRunCoverageTests(unittest.TestCase):
                 directory,
                 "curriculum-evidence.yml",
                 "Curriculum Evidence Intake",
-                '\"on\":\\n  workflow_run:\\n    workflows:\\n'
-                "      - '*'\\n      - '!Curriculum Evidence Intake'\\n"
-                "      - 'Curriculum*'\\n    types: [completed]\\n"
-                "jobs:\\n  capture:\\n" + GUARD,
+                '"on":\n  workflow_run:\n    workflows:\n'
+                "      - '*'\n      - '!Curriculum Evidence Intake'\n"
+                "      - 'Curriculum*'\n    types: [completed]\n"
+                "jobs:\n  capture:\n" + GUARD,
             )
             self.write_workflow(directory, "ci.yml", "CI")
             errors = validate(directory)
             self.assertTrue(any("exactly ['*'" in e for e in errors))
 
-    def test_self_reference_is_rejected(self):
+    def test_direct_self_subscription_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             self.write_workflow(
@@ -86,18 +90,20 @@ class WorkflowRunCoverageTests(unittest.TestCase):
                 "curriculum-evidence.yml",
                 "Curriculum Evidence Intake",
                 '"on":\n  workflow_run:\n    workflows:\n'
-                '      - "Curriculum Evidence Intake"\n'
+                "      - 'Curriculum Evidence Intake'\n"
                 "    types: [completed]\n"
                 "jobs:\n  capture:\n" + GUARD,
             )
             self.write_workflow(directory, "ci.yml", "CI")
             errors = validate(directory)
-            self.assertTrue(any("must not subscribe to itself" in e for e in errors))
+            self.assertTrue(
+                any("exclude its own workflow at event-filter level" in e for e in errors)
+            )
 
     def test_explicit_filter_over_github_limit_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
-            names = "".join(f'      - "Workflow {i}"\n' for i in range(21))
+            names = "".join(f"      - 'Workflow {i}'\n" for i in range(21))
             self.write_workflow(
                 directory,
                 "curriculum-evidence.yml",
@@ -110,7 +116,7 @@ class WorkflowRunCoverageTests(unittest.TestCase):
             errors = validate(directory)
             self.assertTrue(any("at most 20" in error for error in errors))
 
-    def test_explicit_filter_under_limit_is_still_rejected_in_strategy_c(self):
+    def test_partial_allowlist_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             self.write_workflow(
@@ -118,12 +124,12 @@ class WorkflowRunCoverageTests(unittest.TestCase):
                 "curriculum-evidence.yml",
                 "Curriculum Evidence Intake",
                 '"on":\n  workflow_run:\n    workflows:\n'
-                '      - "CI"\n    types: [completed]\n'
+                "      - 'CI'\n    types: [completed]\n"
                 "jobs:\n  capture:\n" + GUARD,
             )
             self.write_workflow(directory, "ci.yml", "CI")
             errors = validate(directory)
-            self.assertTrue(any("wildcard coverage" in e for e in errors))
+            self.assertTrue(any("exactly ['*'" in e for e in errors))
 
 
 if __name__ == "__main__":
