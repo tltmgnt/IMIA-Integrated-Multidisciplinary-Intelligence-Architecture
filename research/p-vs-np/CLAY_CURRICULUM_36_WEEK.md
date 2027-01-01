@@ -21,7 +21,7 @@ These are established background results, not new discoveries of this curriculum
 
 ## 2. Two independent, concurrent proof routes
 
-### Equality route — construct a polynomial-time SAT decider
+### EQUALITY — construct a polynomial-time SAT decider
 
 Find one fixed deterministic total Turing machine \(M\), and fixed \(c,k\), such that for every encoded input \(x\), \(M\) decides SAT and
 \[
@@ -31,7 +31,7 @@ The proof ledger must cover totality (including malformed encodings under the se
 
 A randomized, average-case, parameterized, promise, restricted-family, or subexponential algorithm does not discharge this obligation without a separate theorem transferring it to the exact deterministic worst-case target.
 
-### Separation route — exclude every polynomial-time SAT decider
+### SEPARATION — exclude every polynomial-time SAT decider
 
 Prove that every deterministic polynomial-time Turing-machine decider fails to decide SAT on at least one input. The proof must quantify over all eligible machines and every fixed polynomial exponent/constant under the declared encoding and model.
 
