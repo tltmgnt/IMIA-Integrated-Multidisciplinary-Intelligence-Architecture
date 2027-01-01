@@ -120,7 +120,8 @@ concurrency:
 
 jobs:
   capture:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'Curriculum Evidence Intake'
+    # Use the stable workflow ID: GitHub's workflow_run payload exposes workflow_id even if the display name changes.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.workflow_id != 470921198 }}
     name: Capture curriculum and evidence intake
     runs-on: ubuntu-latest
     steps:
