@@ -9,12 +9,14 @@ from __future__ import annotations
 import hashlib
 import heapq
 import json
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 from imia.tga_transformation_plan import validate_transformation_plan
 
 SIMULATION_SCHEMA = "imia.tga.dry-run-evidence.v1"
+_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _OPERATION_FIELDS = {
     "operation_id",
     "dependencies",
@@ -214,12 +216,30 @@ def simulate_transformation_plan(
 
 
 def validate_dry_run_evidence(evidence: Any, *, plan: Mapping[str, Any]) -> list[str]:
-    """Check dry-run envelope integrity and binding; does not verify its truth."""
+    """Recompute static analysis, envelope integrity, and exact plan binding.
+
+    Validation confirms internal consistency of the supplied declarations; it
+    does not authenticate the producer or establish estimate accuracy.
+    """
     plan_errors = validate_transformation_plan(plan)
     if plan_errors:
         return ["plan is invalid: " + "; ".join(plan_errors)]
     if not isinstance(evidence, Mapping):
         return ["dry-run evidence must be an object"]
+
+    required = {
+        "schema", "simulation_mode", "plan_id", "plan_digest",
+        "source_state_digest", "target_state_digest", "simulator_id",
+        "simulator_version", "operations", "operation_order",
+        "operation_graph_errors", "estimated_resources",
+        "declared_resource_limits", "budget_errors", "status",
+        "execution_observed", "actual_resource_usage",
+        "prerequisite_completion", "evidence_authenticity", "evidence_truth",
+        "independent_verification", "execution", "authorization",
+        "gap_closure", "simulation_digest",
+    }
+    if set(evidence) != required:
+        return ["dry-run evidence fields do not match the versioned contract"]
     if evidence.get("schema") != SIMULATION_SCHEMA:
         return ["dry-run evidence schema is invalid"]
     if (
@@ -231,17 +251,67 @@ def validate_dry_run_evidence(evidence: Any, *, plan: Mapping[str, Any]) -> list
         return ["dry-run evidence is bound to a different plan or state"]
     if evidence.get("simulation_mode") != "STATIC_NON_EXECUTING":
         return ["dry-run evidence mode is invalid"]
+    for field in ("simulator_id", "simulator_version"):
+        value = evidence.get(field)
+        if not isinstance(value, str) or not value or value.strip() != value:
+            return [f"{field} must be a non-empty trimmed string"]
+
+    try:
+        operations = _normalize_operations(evidence.get("operations"))
+    except ValueError as exc:
+        return [str(exc)]
+    order, graph_errors = _operation_order(operations)
+    estimated = {
+        "time_seconds": sum(item["estimated_time_seconds"] for item in operations),
+        "operation_count": sum(item["estimated_operation_count"] for item in operations),
+        "memory_mb_aggregate": sum(item["estimated_memory_mb"] for item in operations),
+    }
+    limits = plan["resource_budget"]
+    declared_limits = {
+        "time_seconds": limits["time_seconds"],
+        "operation_count": limits["max_operations"],
+        "memory_mb": limits["max_memory_mb"],
+    }
+    budget_errors = []
+    if estimated["time_seconds"] > limits["time_seconds"]:
+        budget_errors.append("TIME_BUDGET_EXCEEDED")
+    if estimated["operation_count"] > limits["max_operations"]:
+        budget_errors.append("OPERATION_BUDGET_EXCEEDED")
+    if estimated["memory_mb_aggregate"] > limits["max_memory_mb"]:
+        budget_errors.append("MEMORY_BUDGET_EXCEEDED")
+    expected_status = (
+        "BLOCKED" if graph_errors else
+        "BUDGET_EXCEEDED" if budget_errors else
+        "STATIC_ESTIMATE_WITHIN_DECLARED_BUDGET"
+    )
     if (
-        evidence.get("execution_observed") is not False
-        or evidence.get("actual_resource_usage") != "NOT_MEASURED"
-        or evidence.get("execution") != "NOT_AUTHORIZED"
-        or evidence.get("authorization") != "NOT_REQUESTED"
-        or evidence.get("gap_closure") != "NOT_AUTHORIZED"
+        evidence.get("operations") != operations
+        or evidence.get("operation_order") != order
+        or evidence.get("operation_graph_errors") != graph_errors
+        or evidence.get("estimated_resources") != estimated
+        or evidence.get("declared_resource_limits") != declared_limits
+        or evidence.get("budget_errors") != budget_errors
+        or evidence.get("status") != expected_status
     ):
+        return ["dry-run evidence does not match recomputed static analysis"]
+
+    boundaries = {
+        "execution_observed": False,
+        "actual_resource_usage": "NOT_MEASURED",
+        "prerequisite_completion": "NOT_ASSESSED",
+        "evidence_authenticity": "UNVERIFIED",
+        "evidence_truth": "UNVERIFIED",
+        "independent_verification": "NOT_PERFORMED",
+        "execution": "NOT_AUTHORIZED",
+        "authorization": "NOT_REQUESTED",
+        "gap_closure": "NOT_AUTHORIZED",
+    }
+    if any(evidence.get(key) != value for key, value in boundaries.items()):
         return ["dry-run evidence authority or observation boundary is invalid"]
+
     digest = evidence.get("simulation_digest")
-    if not isinstance(digest, str) or len(digest) != 64:
-        return ["simulation_digest is malformed"]
+    if not isinstance(digest, str) or not _SHA256.fullmatch(digest):
+        return ["simulation_digest must be a lowercase SHA-256 digest"]
     payload = {key: value for key, value in evidence.items() if key != "simulation_digest"}
     try:
         expected = hashlib.sha256(_canonical_json(payload)).hexdigest()
