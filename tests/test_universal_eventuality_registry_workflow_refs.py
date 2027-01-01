@@ -31,3 +31,14 @@ def test_universal_eventuality_registry_validator_accepts_typed_workflow_refs():
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "PASS: Draft 2020-12 schemas and canonical catalog linkage" in result.stdout
+
+def test_e074_remains_unmapped_until_event_classifier_is_implemented():
+    registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    event = next(row for row in registry["events"] if row["event_id"] == "E074")
+
+    assert event["mapping_status"] == "UNMAPPED"
+    assert event["source_component"] is None
+    assert event["test_refs"] == []
+    assert event["evidence_artifact_refs"] == []
+    assert all(value != "PASS" for value in event["coverage"].values())
+    assert "do not establish UEM event classification or handling" in event["mapping_notes"]
