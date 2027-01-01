@@ -2,23 +2,20 @@ from __future__ import annotations
 
 import unittest
 
-from imia.tga_omega import TopologyState
 from imia.uem_scenario_engine import UEMSearchLedger, generate_region
 from imia.uem_tga_adapter import to_tga_topology_state
+from imia.tga_omega import TopologyState
 
 
 class UEMTGAAdapterTests(unittest.TestCase):
     def test_projects_regions_candidates_status_and_evidence(self):
-        region, candidates = generate_region(
-            {"domain": ["U28"], "failure": ["F25"]}, max_candidates=1
-        )
+        region, candidates = generate_region({"domain": ["U28"], "failure": ["F25"]},
+                                             max_candidates=1)
         ledger = UEMSearchLedger()
         ledger.add_region(region, candidates)
-        ledger.record_outcome(
-            candidates[0]["candidate_id"], "SEARCHED",
-            outcome="scenario investigation executed",
-            evidence_refs=["artifact:sha256:abc"],
-        )
+        ledger.record_outcome(candidates[0]["candidate_id"], "SEARCHED",
+                              outcome="enumeration test executed",
+                              evidence_refs=["artifact:sha256:abc"])
         state = to_tga_topology_state(ledger)
         self.assertIsInstance(state, TopologyState)
         self.assertEqual(len(state.nodes), 2)
@@ -28,7 +25,7 @@ class UEMTGAAdapterTests(unittest.TestCase):
         self.assertIn("artifact:sha256:abc", state.evidence[f"{candidate_node}:references"])
 
     def test_partial_region_is_visible_as_tga_constraint(self):
-        region, candidates = generate_region({"axis": ["1", "2", "3"]}, max_candidates=1)
+        region, candidates = generate_region({"a": ["1", "2", "3"]}, max_candidates=1)
         ledger = UEMSearchLedger()
         ledger.add_region(region, candidates)
         state = to_tga_topology_state(ledger)
