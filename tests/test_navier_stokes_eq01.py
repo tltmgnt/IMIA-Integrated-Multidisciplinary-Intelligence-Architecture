@@ -95,3 +95,22 @@ def test_build_passed_partial_state_does_not_promote_theorem_acceptance():
     assert data["assurance"]["wp01_equivalence"] == "NOT_ESTABLISHED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
     assert validate_eq01(data) == []
+
+
+def test_l2_derivation_is_recorded_without_claiming_lean_formalization():
+    data = audit()
+    l2 = next(item for item in data["proof_obligations"] if item["id"] == "EQ01-L2")
+    proof = (
+        Path(__file__).parents[1]
+        / "research"
+        / "navier-stokes"
+        / "eq01-l2-coordinate-to-operator-proof.md"
+    )
+    text = proof.read_text(encoding="utf-8")
+    assert l2["status"] == "ANALYTIC_DERIVATION_RECORDED"
+    assert l2["proof_reference"] == "eq01-l2-coordinate-to-operator-proof.md"
+    assert "d^{m/2}" in text
+    assert "Cauchy" in text
+    assert "not a Lean proof" in text
+    assert data["assurance"]["tect_x_decision"] == "BLOCKED"
+    assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
