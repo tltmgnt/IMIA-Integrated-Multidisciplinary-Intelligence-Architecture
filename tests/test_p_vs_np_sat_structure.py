@@ -34,7 +34,7 @@ def test_normalization_preserves_empty_clause_and_audits_redundancy():
 
 def test_descriptor_is_invariant_under_variable_and_clause_renaming():
     first = CNF(4, ((1, -2, 3), (-1, 4), (2, -4)))
-    renamed = CNF(4, ((-3, 1), (-4, 2, 3), (-1, 4)))
+    renamed = CNF(4, ((-3, 2), (1, -2), (3, -1, 4)))
     first_features = structural_descriptor(first)
     renamed_features = structural_descriptor(renamed)
     assert first_features["feature_fingerprint_sha256"] == renamed_features["feature_fingerprint_sha256"]
