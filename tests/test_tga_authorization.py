@@ -170,3 +170,14 @@ def test_unknown_fields_and_authority_escalation_are_rejected(tmp_path):
         forged, plan, evidence, registry_path=path,
         verification_time="2027-01-01T00:00:00Z",
     )
+
+
+def test_approval_fails_closed_for_blocked_or_over_budget_dry_run(tmp_path):
+    plan = make_plan()
+    private, key_id, path = setup_registry(tmp_path)
+    evidence = make_evidence(plan)
+    evidence["status"] = "BUDGET_EXCEEDED"
+    args = signed_receipt_inputs(private, key_id, plan, evidence)
+    # Even a valid signature over a substituted status cannot bypass recomputation.
+    with pytest.raises(TgaAuthorizationError, match="dry-run evidence is invalid"):
+        create_tga_authorization_receipt(plan, evidence, **args, registry_path=path)
