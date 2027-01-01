@@ -36,6 +36,12 @@ These facts do not resolve the open problem.
 - VERIFICATION_TO_COMPUTATION.md — verifier transformation route.
 - manuscript/P_VS_NP_RESEARCH_PAPER.md — working manuscript.
 
+## SAT Structural Engine Ω
+
+- [SAT_STRUCTURAL_ENGINE_OMEGA_V1.md](SAT_STRUCTURAL_ENGINE_OMEGA_V1.md) — first executable DIMACS structural descriptor, normalization audit, and explicit epistemic/complexity limitations.
+- `src/imia/p_vs_np_sat_structure.py` — dependency-free parser and exploratory incidence/primal feature extractor.
+- Regression coverage: `tests/test_p_vs_np_sat_structure.py`.
+
 ## Clay curriculum and TGA-Ω programme
 
 - [CLAY_CURRICULUM_36_WEEK.md](CLAY_CURRICULUM_36_WEEK.md) — mathematician-level 12-milestone / 36-week Clay-focused curriculum, dual equality/separation routes, ten work packages, TGA-Ω gap vector, and TECT-X gates.
@@ -54,3 +60,7 @@ A bounded search cannot prove an unrestricted lower bound. Passing software test
 Use Rust for executable parsing, normalization, deterministic experiment orchestration, certificate checking, and reproducible pipelines where implemented. Use Lean for formal definitions and proofs. Python may support exploratory analysis. Every experiment must record toolchain, inputs, seeds, budgets, and raw outputs.
 
 No component in this workspace is represented as a general SAT solver or a solution to P versus NP.
+
+## Validation integration dependency
+
+The repository-wide test suite includes UEM-to-TGA adapter tests that import `imia.uem_scenario_engine`, introduced by PR #1281. This SAT structural-engine branch is temporarily based on `feat/uem-omega-scenario-engine` to validate against that prerequisite. After #1281 merges, retarget this PR to `main` and rerun the complete exact-head suite. This sequencing does not imply a dependency of the SAT structural algorithm itself on UEM.
