@@ -7572,7 +7572,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "PR #1278 observed repeated Lean 4.37.1 elaboration/build failures. Failed workflow logs and diagnostic artifacts are retained for commits 26927b97340881dc25a9a3db159a443ef1e69028; manual repair is in progress. The canonical event is mapped to the affected formal source and CI paths only. No automated durable ResearchEventStore emission or recovery handler is demonstrated; all six coverage dimensions remain NOT_IMPLEMENTED."
+      "mapping_notes": "Classifier mapping only: PR #1278 observed repeated Lean 4.37.1 elaboration/build failures. Failed workflow logs and diagnostic artifacts are retained for commits 26927b97340881dc25a9a3db159a443ef1e69028; manual repair is in progress. The canonical event is mapped to the affected formal source and CI paths only. No automated durable ResearchEventStore emission or recovery handler is demonstrated; all six coverage dimensions remain NOT_IMPLEMENTED."
     },
     {
       "event_id": "E074",
