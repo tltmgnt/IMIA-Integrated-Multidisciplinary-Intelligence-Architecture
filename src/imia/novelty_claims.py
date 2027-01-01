@@ -137,8 +137,39 @@ def register_novelty_hypotheses(
     """Register supplied hypotheses as DRAFT claims; never attach evidence or promote."""
     if not isinstance(owner, str) or not owner.strip():
         raise ValueError("a non-empty claim owner is required")
-    registered: list[str] = []
-    for hypothesis in hypotheses:
+
+    items = tuple(hypotheses)
+    claim_ids: list[str] = []
+    for hypothesis in items:
+        if not isinstance(hypothesis, NoveltyHypothesis):
+            raise ValueError("each hypothesis must be a NoveltyHypothesis")
+        text_fields = (
+            hypothesis.claim_id,
+            hypothesis.title,
+            hypothesis.statement,
+            hypothesis.prior_art_boundary,
+        )
+        if any(not isinstance(value, str) or not value.strip() for value in text_fields):
+            raise ValueError("hypothesis ID, title, statement, and prior-art boundary are required")
+        for field_name in ("prior_art_refs", "falsifiers", "component_refs", "required_evidence"):
+            values = getattr(hypothesis, field_name)
+            if not values or any(not isinstance(value, str) or not value.strip() for value in values):
+                raise ValueError(f"hypothesis {field_name} must contain non-empty strings")
+        claim_ids.append(hypothesis.claim_id)
+
+    if len(claim_ids) != len(set(claim_ids)):
+        raise ValueError("duplicate claim ID in hypothesis batch")
+
+    # Preflight the complete batch before mutating the registry, so a late
+    # collision cannot leave earlier hypotheses partially registered.
+    for claim_id in claim_ids:
+        try:
+            registry.claim(claim_id)
+        except KeyError:
+            continue
+        raise ValueError(f"duplicate claim: {claim_id}")
+
+    for hypothesis in items:
         registry.register_claim(
             claim_id=hypothesis.claim_id,
             owner=owner,
@@ -147,5 +178,4 @@ def register_novelty_hypotheses(
             falsifiers=hypothesis.falsifiers,
             components=hypothesis.component_refs,
         )
-        registered.append(hypothesis.claim_id)
-    return tuple(registered)
+    return tuple(claim_ids)
