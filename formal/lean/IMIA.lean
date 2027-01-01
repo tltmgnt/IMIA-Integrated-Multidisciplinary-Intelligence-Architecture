@@ -79,4 +79,5 @@ import IMIA.PvsNP.SingleTapeMultiLayerWindowCorrespondence
 import IMIA.PvsNP.SingleTapeInitialClearanceCorrespondence
 import IMIA.PvsNP.SingleTapeFiniteWindowCircuitInitialClearance
 import IMIA.Complexity.SATBinTM2UnaryScanExecution
+import IMIA.Research.NavierStokes.EQ01
 /-! Aggregate import target for the IMIA formal library. -/
