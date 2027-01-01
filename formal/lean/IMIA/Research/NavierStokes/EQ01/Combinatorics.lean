@@ -39,18 +39,23 @@ theorem exists_tuple_with_coordinateMultiplicity
   let i : Fin m → Fin d := fun k => (e k).1
   refine ⟨i, ?_⟩
   intro j
-  have hfiber : {k : Fin m // i k = j} ≃ Fin (α j) := by
+  have hbeta : {b : β // b.1 = j} ≃ Fin (α j) := by
     refine
-      { toFun := fun k => Fin.cast (congrArg α k.property) (e k.1).2
-        invFun := fun n => ⟨e.symm ⟨j, n⟩, by simp [i]⟩
+      { toFun := fun b => by
+          rcases b with ⟨⟨j', n⟩, h⟩
+          cases h
+          exact n
+        invFun := fun n => ⟨⟨j, n⟩, rfl⟩
         left_inv := ?_
         right_inv := ?_ }
-    · intro k
-      apply Subtype.ext
-      apply e.injective
-      simp [i, k.property]
+    · intro b
+      rcases b with ⟨⟨j', n⟩, h⟩
+      cases h
+      rfl
     · intro n
-      simp
-  exact Fintype.card_congr hfiber
+      rfl
+  have hfiber : {k : Fin m // i k = j} ≃ Fin (α j) :=
+    (e.subtypeEquiv (by intro k; rfl)).trans hbeta
+  simpa [coordinateMultiplicity] using Fintype.card_congr hfiber
 
 end IMIA.Research.NavierStokes.EQ01

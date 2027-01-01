@@ -153,7 +153,7 @@ def test_l3_lean_combinatorial_source_is_present_without_overstating_scope():
     l3 = next(item for item in data["proof_obligations"] if item["id"] == "EQ01-L3")
     assert "def coordinateMultiplicity" in text
     assert "theorem sum_coordinateMultiplicity_eq_order" in text
-    assert l3["combinatorial_lean_status"] == "TUPLE_TO_MULTI_INDEX_AND_CONVERSE_BUILD_PASSED"
+    assert l3["combinatorial_lean_status"] == "TUPLE_TO_MULTI_INDEX_AND_CONVERSE_BUILD_PENDING"
     assert "theorem exists_tuple_with_coordinateMultiplicity" in text
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
@@ -206,3 +206,12 @@ def test_zero_job_curriculum_workflow_failure_is_preserved_as_unclassified():
     assert event["governance_decision"] == "DEFER"
     assert event["commit_sha"] == "76c117dcf4535c12054247b8f0be80bacd6c7ff3"
     assert any("actions/runs/53139617240/jobs" in ref for ref in event["evidence_refs"])
+
+
+def test_l3_combinatorics_module_is_included_by_eq01_build_target():
+    root = Path(__file__).parents[1]
+    aggregate = (
+        root / "formal" / "lean" / "IMIA" / "Research" / "NavierStokes" / "EQ01.lean"
+    )
+    text = aggregate.read_text(encoding="utf-8")
+    assert "import IMIA.Research.NavierStokes.EQ01.Combinatorics" in text

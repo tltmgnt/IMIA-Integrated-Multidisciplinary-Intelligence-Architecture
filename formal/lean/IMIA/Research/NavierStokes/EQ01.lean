@@ -1,4 +1,5 @@
 import Mathlib
+import IMIA.Research.NavierStokes.EQ01.Combinatorics
 
 /-!
 # Navier–Stokes EQ-01: one direction of derivative-norm comparison
