@@ -426,6 +426,11 @@ def validate_independent_verification_receipt(
     if set(receipt) != fields:
         return ["independent verification receipt fields do not match the contract"]
     try:
+        issued = _utc(receipt["issued_at"], "issued_at")
+        recorded = _utc(receipt["verification_time"], "receipt.verification_time")
+        current = _utc(verification_time, "verification_time")
+        if not issued <= recorded <= current:
+            return ["receipt verification time is inconsistent with the requested current time"]
         rebuilt = create_independent_verification_receipt(
             plan, dry_run_evidence, authorization_receipt,
             verification_id=receipt["verification_id"],
@@ -438,6 +443,14 @@ def validate_independent_verification_receipt(
         )
     except (KeyError, TgaIndependentVerificationError) as exc:
         return [str(exc)]
-    if any(receipt.get(key) != value for key, value in rebuilt.items()):
+    stable_fields = set(rebuilt) - {"verification_time", "verification_receipt_digest"}
+    if any(receipt.get(key) != rebuilt.get(key) for key in stable_fields):
         return ["independent verification receipt differs from recomputed evidence or policy"]
+    original_payload = {
+        key: value for key, value in receipt.items()
+        if key != "verification_receipt_digest"
+    }
+    expected_digest = hashlib.sha256(_canonical(original_payload)).hexdigest()
+    if receipt.get("verification_receipt_digest") != expected_digest:
+        return ["independent verification receipt digest is invalid"]
     return []
