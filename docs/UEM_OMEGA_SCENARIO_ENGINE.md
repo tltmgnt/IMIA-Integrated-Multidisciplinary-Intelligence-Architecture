@@ -12,9 +12,9 @@ canonical event IDs or create coverage claims.
 
 ## Quick start
 
-\`\`\`bash
+```bash
 PYTHONPATH=src python scripts/generate_uem_search_plan.py --max-candidates 10000 --output artifacts/uem-search-ledger.json
-\`\`\`
+```
 
 The domain x failure x lifecycle product is 30 x 25 x 16 = 12,000.
 A budget of 10,000 leaves 2,000 explicitly unenumerated. Enumerated candidates
