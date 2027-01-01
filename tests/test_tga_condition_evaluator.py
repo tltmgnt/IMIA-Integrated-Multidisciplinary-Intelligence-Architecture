@@ -185,7 +185,18 @@ def test_unmatched_evidence_is_counted_and_does_not_satisfy_conditions():
 
 def test_evidence_constructor_rejects_non_string_phase_and_outcome():
     plan = make_plan()
+    common = {
+        "evidence_id": "bad-input",
+        "plan": plan,
+        "condition": "source snapshot is current",
+        "observed_state_digest": plan["source_state_digest"],
+        "evidence_artifact_digest": "d" * 64,
+        "evaluation_context_digest": "e" * 64,
+        "method_id": "fixture-validator",
+        "method_version": "1.0",
+        "outcome": "SUPPORTS",
+    }
     with pytest.raises(ValueError, match="phase"):
-        evidence(plan, "PRECONDITION", "source snapshot is current", phase=[])
+        create_condition_evidence(**{**common, "phase": []})
     with pytest.raises(ValueError, match="outcome"):
-        evidence(plan, "PRECONDITION", "source snapshot is current", outcome=[])
+        create_condition_evidence(**{**common, "phase": "PRECONDITION", "outcome": []})
