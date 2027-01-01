@@ -100,7 +100,7 @@
     }
   ],
   "tga_omega": {
-    "definition": "DeltaOmega_t = d_Omega(S_t,S*) is a structured assurance-gap representation; no scalar metric or numerical progress score is asserted.",
+    "definition": "DeltaOmega_t = d_Omega(S_t,S*) is a structured assurance-gap vector, not a calibrated scalar metric; no numerical progress score is asserted.",
     "dimensions": [
       {
         "id": "G_s",
@@ -321,7 +321,7 @@
       "BLOCKED"
     ],
     "rules": [
-      "No generator self-approval",
+      "A generating agent cannot approve its own theorem (no generator self-approval).",
       "Tests never substitute for proof",
       "Finite search never proves a universal statement",
       "Formal compilation does not establish statement fidelity",
