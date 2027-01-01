@@ -156,7 +156,6 @@ def test_l3_lean_combinatorial_source_is_present_without_overstating_scope():
     assert l3["combinatorial_lean_status"] == "TUPLE_TO_MULTI_INDEX_AND_CONVERSE_BUILD_PASSED"
     assert "theorem exists_tuple_with_coordinateMultiplicity" in text
     assert data["assurance"]["tect_x_decision"] == "BLOCKED"
-    assert data["assurance"]["tect_x_decision"] == "BLOCKED"
     assert data["assurance"]["theorem_acceptance"] == "NOT_ACCEPTED"
 
 
