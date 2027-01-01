@@ -171,6 +171,6 @@ theorem satBinUnaryScan_true_prefix_run
           _ = List.replicate (n + 1) true ++
               stackState SATBinStack.frameCounter := by
                 simpa [nextStackState, Function.update] using hcounter
-      exact ⟨hl, hv, hi, hframe⟩
+      exact ⟨hl, by simpa using hv, hi, hframe⟩
 
 end IMIA.Complexity
