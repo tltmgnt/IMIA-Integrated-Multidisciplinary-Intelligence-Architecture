@@ -16,9 +16,11 @@ create subprocesses, contact external systems, or measure actual runtime use.
   deterministic prerequisite-first order, totals caller-declared estimates,
   compares them with the plan's resource budget, and emits a digest-bound
   report.
-- `validate_dry_run_evidence(evidence, plan=...)` verifies report digest and
-  exact plan/source/target binding. It does not establish who produced the
-  report or whether the estimates are accurate.
+- `validate_dry_run_evidence(evidence, plan=...)` recomputes the operation DAG,
+  estimates, budget comparison, and result status, then verifies the report
+  digest and exact plan/source/target binding. A caller cannot make a forged
+  estimate valid merely by recomputing the outer digest. It still does not
+  establish who produced the report or whether the estimates are accurate.
 
 Each operation has a unique ID, dependency IDs, estimated time, operation
 count, and memory requirement. Missing dependencies and cycles block the
