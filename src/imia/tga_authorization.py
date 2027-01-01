@@ -72,12 +72,14 @@ def _utc(value: Any, field: str) -> datetime:
 def _verify_enrolled_key(
     *, key_id: str, signature_hex: str, message: bytes,
     authorized_by: str, registry_path: str | Path, verification_time: str,
+    issued_at: str,
 ) -> None:
     if not isinstance(key_id, str) or not _HEX_64.fullmatch(key_id):
         raise TgaAuthorizationError("key_id must be 64 lowercase hexadecimal characters")
     if not isinstance(signature_hex, str) or not _HEX_128.fullmatch(signature_hex):
         raise TgaAuthorizationError("signature_hex must be 128 lowercase hexadecimal characters")
     instant = _utc(verification_time, "verification_time")
+    issued = _utc(issued_at, "issued_at")
     try:
         registry = json.loads(Path(registry_path).read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -96,11 +98,15 @@ def _verify_enrolled_key(
     try:
         start = _utc(entry["valid_from"], "key.valid_from")
         end = _utc(entry["valid_until"], "key.valid_until")
-        if start >= end or not start <= instant < end:
+        if start >= end or not start <= issued < end or not start <= instant < end:
             raise TgaAuthorizationError("authorization key is outside its validity interval")
         revoked_at = entry.get("revoked_at")
-        if revoked_at is not None and instant >= _utc(revoked_at, "key.revoked_at"):
-            raise TgaAuthorizationError("authorization key was revoked at verification time")
+        if revoked_at is not None:
+            revoked = _utc(revoked_at, "key.revoked_at")
+            if issued >= revoked:
+                raise TgaAuthorizationError("authorization key was revoked at issuance time")
+            if instant >= revoked:
+                raise TgaAuthorizationError("authorization key was revoked at verification time")
     except KeyError as exc:
         raise TgaAuthorizationError("authorization key validity metadata is incomplete") from exc
     if entry.get("reviewer_full_name") != authorized_by:
@@ -172,7 +178,7 @@ def create_tga_authorization_receipt(
     _verify_enrolled_key(
         key_id=key_id, signature_hex=signature_hex, message=message,
         authorized_by=authorized_by, registry_path=registry_path,
-        verification_time=verification_time,
+        verification_time=verification_time, issued_at=issued_at,
     )
     payload = {
         "schema": AUTHORIZATION_SCHEMA,
