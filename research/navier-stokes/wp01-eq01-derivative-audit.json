@@ -67,7 +67,7 @@
     {
       "id": "EQ01-L1",
       "claim": "Prove operator-to-coordinate derivative bound for each ordered coordinate tuple.",
-      "status": "LEAN_SOURCE_ADDED_BUILD_PENDING"
+      "status": "LEAN_SOURCE_ADDED_BUILD_PASSED"
     },
     {
       "id": "EQ01-L2",
@@ -87,17 +87,17 @@
     {
       "id": "EQ01-L5",
       "claim": "Show the dimension/order constants are absorbed into the per-(m,K) existential decay constant, without asserting a constant uniform in m.",
-      "status": "SCALAR_ABSORPTION_SUBLEMMA_ADDED_BUILD_PENDING",
+      "status": "SCALAR_ABSORPTION_SUBLEMMA_BUILD_PASSED",
       "supporting_lemma": "IMIA.Research.NavierStokes.EQ01.absorb_nonnegative_constant_into_decay_bound",
       "scope_note": "This formalizes only multiplication of an already-established bound by a fixed nonnegative constant. The existential quantifier conversion and its dependence on fixed m and K remain to be connected to the full derivative estimates."
     }
   ],
   "assurance": {
     "analysis": "FINITE_DIMENSIONAL_ESTIMATE_OUTLINED",
-    "lean_proofs": "PARTIAL_SOURCE_ADDED_BUILD_PENDING",
+    "lean_proofs": "PARTIAL_SOURCE_ADDED_BUILD_PASSED",
     "independent_mathematical_review": "NOT_RUN",
     "tect_x_decision": "BLOCKED",
-    "eq01_status": "PARTIAL_FORMALIZATION_BUILD_PENDING",
+    "eq01_status": "PARTIAL_FORMALIZATION_BUILD_PASSED",
     "wp01_equivalence": "NOT_ESTABLISHED",
     "theorem_acceptance": "NOT_ACCEPTED"
   },
