@@ -26,7 +26,7 @@ K3,3 and the triangular prism are non-isomorphic 3-regular graphs on six vertice
 
 The report distinguishes:
 - variable renaming and clause permutation;
-- tautology addition and duplicate-literal additions, which normalization removes;
+- tautology and duplicate-literal additions, which preserve the normalized core structure but intentionally change the full fingerprint because the normalization audit is part of that fingerprint;
 - existential extension by a fresh variable constrained with a unit clause, which preserves satisfiability under projection but changes the representation fingerprint.
 
 These experiments measure the selected transformations only. They do not establish invariance under arbitrary polynomial-time reductions or a complexity-theoretic invariant.
