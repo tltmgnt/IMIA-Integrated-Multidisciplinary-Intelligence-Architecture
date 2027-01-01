@@ -21,7 +21,12 @@
     "forcing": {
       "domain_dimension": 4,
       "codomain_dimension": 3,
-      "domain_coordinates": ["x₁", "x₂", "x₃", "t"],
+      "domain_coordinates": [
+        "x₁",
+        "x₂",
+        "x₃",
+        "t"
+      ],
       "lean_expression": "EuclideanSpace ℝ (Fin 3) × ℝ",
       "derivative": "iteratedFDerivWithin ℝ m (↿f) (Set.univ ×ˢ Set.Ici 0) (x, t)",
       "clay_derivatives": "all mixed spatial/time coordinate multi-index derivatives"
@@ -59,24 +64,50 @@
     "prohibited_inference": "Do not silently replace iteratedFDerivWithin by unrestricted iteratedFDeriv at boundary points."
   },
   "proof_obligations": [
-    {"id": "EQ01-L1", "claim": "Prove operator-to-coordinate derivative bound for each ordered coordinate tuple.", "status": "NOT_FORMALIZED"},
-    {"id": "EQ01-L2", "claim": "Prove coordinate-to-operator bound with d^(m/2) under the stated Euclidean assumptions.", "status": "NOT_FORMALIZED"},
-    {"id": "EQ01-L3", "claim": "Relate ordered coordinate tuples to Clay multi-index derivatives using smoothness and mixed-partial symmetry.", "status": "NOT_FORMALIZED"},
-    {"id": "EQ01-L4", "claim": "Handle the closed time half-space and boundary derivatives without changing the force hypothesis.", "status": "OPEN"},
-    {"id": "EQ01-L5", "claim": "Show the dimension/order constants are absorbed into the per-(m,K) existential decay constant, without asserting a constant uniform in m.", "status": "NOT_FORMALIZED"}
+    {
+      "id": "EQ01-L1",
+      "claim": "Prove operator-to-coordinate derivative bound for each ordered coordinate tuple.",
+      "status": "LEAN_SOURCE_ADDED_BUILD_PENDING"
+    },
+    {
+      "id": "EQ01-L2",
+      "claim": "Prove coordinate-to-operator bound with d^(m/2) under the stated Euclidean assumptions.",
+      "status": "NOT_FORMALIZED"
+    },
+    {
+      "id": "EQ01-L3",
+      "claim": "Relate ordered coordinate tuples to Clay multi-index derivatives using smoothness and mixed-partial symmetry.",
+      "status": "NOT_FORMALIZED"
+    },
+    {
+      "id": "EQ01-L4",
+      "claim": "Handle the closed time half-space and boundary derivatives without changing the force hypothesis.",
+      "status": "OPEN"
+    },
+    {
+      "id": "EQ01-L5",
+      "claim": "Show the dimension/order constants are absorbed into the per-(m,K) existential decay constant, without asserting a constant uniform in m.",
+      "status": "NOT_FORMALIZED"
+    }
   ],
   "assurance": {
     "analysis": "FINITE_DIMENSIONAL_ESTIMATE_OUTLINED",
-    "lean_proofs": "NOT_RUN",
+    "lean_proofs": "PARTIAL_SOURCE_ADDED_BUILD_PENDING",
     "independent_mathematical_review": "NOT_RUN",
     "tect_x_decision": "BLOCKED",
-    "eq01_status": "OPEN",
+    "eq01_status": "PARTIAL_FORMALIZATION_BUILD_PENDING",
     "wp01_equivalence": "NOT_ESTABLISHED",
     "theorem_acceptance": "NOT_ACCEPTED"
   },
   "scope_boundary": {
-    "alternatives": ["C", "D"],
-    "not_established": ["A", "B"],
+    "alternatives": [
+      "C",
+      "D"
+    ],
+    "not_established": [
+      "A",
+      "B"
+    ],
     "note": "This audit concerns equivalence of derivative encodings only; it does not verify any Navier–Stokes estimate or breakdown theorem."
   }
 }
