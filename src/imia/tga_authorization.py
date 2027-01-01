@@ -17,9 +17,9 @@ from imia.tga_dry_run import validate_dry_run_evidence
 from imia.tga_transformation_plan import validate_transformation_plan
 
 AUTHORIZATION_SCHEMA = "imia.tga.authorization-receipt.v1"
-DOMAIN = b"IMIA-TGA-OMEGA-AUTHORIZATION-V1\\0"
-_HEX_64 = re.compile(r"[0-9a-f]{64}\\Z")
-_HEX_128 = re.compile(r"[0-9a-f]{128}\\Z")
+DOMAIN = b"IMIA-TGA-OMEGA-AUTHORIZATION-V1\0"
+_HEX_64 = re.compile(r"[0-9a-f]{64}\Z")
+_HEX_128 = re.compile(r"[0-9a-f]{128}\Z")
 
 
 class TgaAuthorizationError(ValueError):
