@@ -258,3 +258,15 @@ def test_invalidate_commit_rejects_non_hex_sha_without_mutation():
         reg.invalidate_commit("N1", "z" * 40, "auditor", "Invalid SHA")
     assert reg.claim("N1")["state"] == "TESTED"
     assert reg.history() == before_history
+
+
+def test_new_evidence_cannot_supersede_invalidated_evidence():
+    reg = registry()
+    add(reg, "root", "prior_art", commit="")
+    reg.invalidate_evidence("N1", "root", "auditor", "Source withdrawn")
+    with pytest.raises(ValueError, match="cannot supersede invalidated evidence"):
+        reg.add_evidence("N1", Evidence(
+            "replacement", "prior_art", "reviewer", "artifact://replacement",
+            "", False, False, (), "root"
+        ))
+    assert "replacement" not in reg.claim("N1")["evidence"]
