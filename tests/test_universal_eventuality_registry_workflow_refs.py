@@ -1,0 +1,33 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+REGISTRY = ROOT / "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json"
+
+
+def test_e073_workflow_references_are_concrete_affected_workflows():
+    registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    event = next(row for row in registry["events"] if row["event_id"] == "E073")
+
+    assert event["mapping_status"] == "PARTIALLY_MAPPED"
+    for reference in event["test_refs"]:
+        assert reference.startswith("workflow:")
+        workflow_path = reference.removeprefix("workflow:")
+        assert workflow_path in event["affected_components"]
+        assert workflow_path.startswith(".github/workflows/")
+        assert (ROOT / workflow_path).is_file()
+
+
+def test_universal_eventuality_registry_validator_accepts_typed_workflow_refs():
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/validate_universal_eventuality_registry.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "PASS: Draft 2020-12 schemas and canonical catalog linkage" in result.stdout
