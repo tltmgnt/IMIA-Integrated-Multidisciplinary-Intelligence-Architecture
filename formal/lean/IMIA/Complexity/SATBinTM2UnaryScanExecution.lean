@@ -172,6 +172,11 @@ theorem satBinUnaryScan_true_prefix_run
               stackState SATBinStack.frameCounter := by
                 simpa [nextStackState, Function.update] using hcounter
       exact ⟨hl, by
-        simpa [nextStackState, Function.update] using hv, hi, hframe⟩
+        simp only [Nat.succ_ne_zero]
+        change (finTM2RunN satBinUnaryScan n
+          ({ l := some SATBinUnaryScanLabel.scan
+             var := some true
+             stk := nextStackState } : satBinUnaryScan.Cfg)).var = some true
+        exact hv, hi, hframe⟩
 
 end IMIA.Complexity
