@@ -7593,8 +7593,8 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "FURTHER_TESTING",
-      "mapping_status": "PARTIALLY_MAPPED",
-      "source_component": "research/navier-stokes/wp01-eq01-derivative-audit.json",
+      "mapping_status": "UNMAPPED",
+      "source_component": null,
       "affected_components": [
         "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean",
         "research/navier-stokes/wp01-eq01-derivative-audit.json",
@@ -7663,10 +7663,7 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [
-        "test:test_accepts_partial_lean_source_without_promoting_it_to_verified",
-        "test:test_build_passed_partial_state_does_not_promote_theorem_acceptance"
-      ],
+      "test_refs": [],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -7683,7 +7680,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "The lemma is one finite combinatorial sub-obligation only. The audit deliberately retains BUILD_PENDING, TECT-X BLOCKED, and theorem acceptance NOT_ACCEPTED until exact-head Lean validation and remaining EQ-01 obligations are discharged. This maps scope and governance references, not a complete-theorem detector or event handler."
+      "mapping_notes": "No event-specific classifier, runtime handler, or verified lifecycle mapping is asserted. The EQ-01 audit, Lean source, and associated tests remain contextual affected components for a separate theorem workstream; they do not establish UEM event classification or handling. Mapping remains unverified and no coverage PASS is claimed."
     },
     {
       "event_id": "E075",
