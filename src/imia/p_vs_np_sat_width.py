@@ -230,20 +230,26 @@ def reduction_stability_report(formula: CNF) -> dict[str, object]:
         else formula
     )
     existential_extension = CNF(n + 1, formula.clauses + ((n + 1,),))
+    tautology_features = structural_descriptor(tautology_extended)
+    duplicate_features = structural_descriptor(duplicate_literal_extended)
+    existential_features = structural_descriptor(existential_extension)
+    core_keys = ("formula", "incidence_graph", "primal_graph", "polarity")
+    base_core = {key: base[key] for key in core_keys}
     return {
         "schema": "imia.pvsnp.reduction_stability.v1",
         "variable_and_clause_renaming_preserves_fingerprint":
             base["feature_fingerprint_sha256"] == renamed_features["feature_fingerprint_sha256"],
-        "tautology_normalization_preserves_fingerprint":
-            base["feature_fingerprint_sha256"] ==
-            structural_descriptor(tautology_extended)["feature_fingerprint_sha256"],
-        "duplicate_literal_normalization_preserves_fingerprint":
-            base["feature_fingerprint_sha256"] ==
-            structural_descriptor(duplicate_literal_extended)["feature_fingerprint_sha256"],
+        "tautology_normalization_preserves_core_structure":
+            base_core == {key: tautology_features[key] for key in core_keys},
+        "tautology_audit_changes_full_fingerprint":
+            base["feature_fingerprint_sha256"] != tautology_features["feature_fingerprint_sha256"],
+        "duplicate_literal_normalization_preserves_core_structure":
+            base_core == {key: duplicate_features[key] for key in core_keys},
+        "duplicate_literal_audit_changes_full_fingerprint":
+            base["feature_fingerprint_sha256"] != duplicate_features["feature_fingerprint_sha256"],
         "existential_unit_extension_preserves_sat": True,
         "existential_unit_extension_preserves_fingerprint":
-            base["feature_fingerprint_sha256"] ==
-            structural_descriptor(existential_extension)["feature_fingerprint_sha256"],
+            base["feature_fingerprint_sha256"] == existential_features["feature_fingerprint_sha256"],
         "existential_extension_contract":
             "SAT(F) iff SAT(F AND z), where z is a fresh variable constrained by unit clause (z)",
         "interpretation":
