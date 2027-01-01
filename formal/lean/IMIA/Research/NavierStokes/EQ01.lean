@@ -1,5 +1,4 @@
 import Mathlib
-import IMIA.Research.NavierStokes.EQ01.Combinatorics
 
 /-!
 # Navier–Stokes EQ-01: one direction of derivative-norm comparison
@@ -12,6 +11,38 @@ within-domain derivatives at the time boundary.
 -/
 
 namespace IMIA.Research.NavierStokes.EQ01
+
+/-- The coordinatewise absolute-value sum on a finite-dimensional real
+Euclidean space is bounded by the square root of the dimension times the
+Euclidean norm. This is the Cauchy--Schwarz factor needed in EQ01-L2. -/
+theorem euclideanSpace_sum_abs_le_sqrt_card_mul_norm
+    {ι : Type*} [Fintype ι]
+    (x : EuclideanSpace ℝ ι) :
+    (∑ i, |x i|) ≤ Real.sqrt (Fintype.card ι : ℝ) * ‖x‖ := by
+  have hcs :
+      (∑ i, |x i|) ^ 2 ≤
+        (Fintype.card ι : ℝ) * ∑ i, |x i| ^ 2 := by
+    simpa using
+      (sq_sum_le_card_mul_sum_sq (s := Finset.univ)
+        (f := fun i : ι => |x i|))
+  have hnorm :
+      ‖x‖ ^ 2 = ∑ i, |x i| ^ 2 := by
+    rw [EuclideanSpace.norm_eq]
+    rw [Real.sq_sqrt]
+    · simp
+    · exact Finset.sum_nonneg fun i hi => sq_nonneg ‖x i‖
+  have hsum : 0 ≤ ∑ i, |x i| :=
+    Finset.sum_nonneg fun i hi => abs_nonneg (x i)
+  have hcard : 0 ≤ (Fintype.card ι : ℝ) := Nat.cast_nonneg _
+  have hsqrt : 0 ≤ Real.sqrt (Fintype.card ι : ℝ) :=
+    Real.sqrt_nonneg _
+  have hnorm_nonneg : 0 ≤ ‖x‖ := norm_nonneg _
+  apply (sq_le_sq₀ hsum (mul_nonneg hsqrt hnorm_nonneg)).mp
+  calc
+    (∑ i, |x i|) ^ 2 ≤
+        (Fintype.card ι : ℝ) * ∑ i, |x i| ^ 2 := hcs
+    _ = (Real.sqrt (Fintype.card ι : ℝ) * ‖x‖) ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt hcard, hnorm]
 
 /-- A continuous multilinear map evaluated on unit vectors is bounded by
 its operator norm. This is the operator-to-coordinate direction needed by
