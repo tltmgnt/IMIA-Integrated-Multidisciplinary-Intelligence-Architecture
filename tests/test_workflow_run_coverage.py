@@ -25,7 +25,7 @@ class WorkflowRunCoverageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             self.write_workflow(directory, "curriculum-evidence.yml", "Curriculum Evidence Intake",
-                '"on":\n  workflow_run:\n    workflows: []\n    types: [completed]\n')
+                '"on":\n  workflow_run:\n    workflows:\n      - "Other workflow"\n    types: [completed]\n')
             self.write_workflow(directory, "ci.yml", "CI")
             errors = validate(directory)
             self.assertTrue(any("CI" in error for error in errors))
