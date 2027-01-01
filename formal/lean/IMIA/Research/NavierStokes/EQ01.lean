@@ -12,6 +12,34 @@ within-domain derivatives at the time boundary.
 
 namespace IMIA.Research.NavierStokes.EQ01
 
+/-- The coordinatewise absolute-value sum on a finite-dimensional real
+Euclidean space is bounded by the square root of the dimension times the
+Euclidean norm. This is the Cauchy--Schwarz factor needed in EQ01-L2. -/
+theorem euclideanSpace_sum_abs_le_sqrt_card_mul_norm
+    {ι : Type*} [Fintype ι]
+    (x : EuclideanSpace ℝ ι) :
+    (∑ i, |x i|) ≤ Real.sqrt (Fintype.card ι : ℝ) * ‖x‖ := by
+  have hcs :
+      (∑ i, |x i|) ^ 2 ≤
+        (Fintype.card ι : ℝ) * ∑ i, |x i| ^ 2 := by
+    simpa using
+      (sq_sum_le_card_mul_sum_sq (s := Finset.univ)
+        (f := fun i : ι => |x i|))
+  have hnorm :
+      ‖x‖ ^ 2 = ∑ i, |x i| ^ 2 := by
+    rw [EuclideanSpace.norm_eq]
+    rw [Real.sq_sqrt]
+    · simp
+    · exact Finset.sum_nonneg fun i hi => sq_nonneg ‖x i‖
+  have hsum : 0 ≤ ∑ i, |x i| :=
+    Finset.sum_nonneg fun i hi => abs_nonneg (x i)
+  have hcard : 0 ≤ (Fintype.card ι : ℝ) := Nat.cast_nonneg _
+  have hsqrt : 0 ≤ Real.sqrt (Fintype.card ι : ℝ) :=
+    Real.sqrt_nonneg _
+  have hnorm_nonneg : 0 ≤ ‖x‖ := norm_nonneg _
+  nlinarith [Real.sq_sqrt hcard]
+
+
 /-- A continuous multilinear map evaluated on unit vectors is bounded by
 its operator norm. This is the operator-to-coordinate direction needed by
 EQ-01; the proof is the standard multilinear operator-norm inequality. -/
