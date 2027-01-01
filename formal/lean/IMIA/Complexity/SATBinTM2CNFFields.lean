@@ -79,7 +79,9 @@ def decodeSATBinCNFFormula (bits : List Bool) : Option CNFFormula :=
 semantics, including rejection of malformed fields and trailing bits. -/
 theorem decodeSATBinCNFFormula_eq_decodeCNFFormula (bits : List Bool) :
     decodeSATBinCNFFormula bits = decodeCNFFormula bits := by
-  rfl
+  simp [decodeSATBinCNFFormula, decodeSATBinCNFFields,
+    decodeSATBinVariableHeader, decodeSATBinClauseHeader,
+    decodeSATBinClausePayload, decodeCNFFormula]
 
 /-- A valid empty formula has two zero-length unary headers and no suffix. -/
 theorem decodeSATBinCNFFields_empty :
