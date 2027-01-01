@@ -93,9 +93,8 @@ def test_implementation_requires_full_commit_and_matching_evidence():
 def test_stale_evidence_is_rejected_without_state_change():
     reg = registry()
     advance_to_tested(reg)
-    add(reg, "stale", "comparative_result", commit="b" * 40)
     with pytest.raises(ValueError, match="stale or mismatched"):
-        reg.transition("N1", "EVALUATED", "evaluator", "Evaluate", ["stale"], commit_sha=COMMIT)
+        add(reg, "stale", "comparative_result", commit="b" * 40)
     assert reg.claim("N1")["state"] == "TESTED"
     assert len(reg.history()) == 4
 
@@ -226,3 +225,36 @@ def test_invalidation_is_idempotence_guarded_and_requires_rationale():
     reg.invalidate_evidence("N1", "prior", "auditor", "Evidence superseded")
     with pytest.raises(ValueError, match="already invalidated"):
         reg.invalidate_evidence("N1", "prior", "auditor", "Repeat invalidation")
+
+
+
+def test_new_evidence_cannot_depend_on_previously_invalidated_evidence():
+    reg = registry()
+    add(reg, "root", "prior_art", commit="")
+    reg.invalidate_evidence("N1", "root", "auditor", "Source withdrawn")
+    with pytest.raises(ValueError, match="cannot reference invalidated evidence"):
+        reg.add_evidence("N1", Evidence(
+            "late-dependent", "falsifier", "reviewer", "artifact://late-dependent",
+            "", False, False, ("root",)
+        ))
+    assert "late-dependent" not in reg.claim("N1")["evidence"]
+    assert set(reg.claim("N1")["invalidated_evidence"]) == {"root"}
+
+
+def test_dependency_ids_must_be_non_empty_strings():
+    reg = registry()
+    with pytest.raises(ValueError, match="non-empty evidence IDs"):
+        reg.add_evidence("N1", Evidence(
+            "bad-dependency", "test_result", "owner", "artifact://bad",
+            COMMIT, False, False, (None,)
+        ))
+
+
+def test_invalidate_commit_rejects_non_hex_sha_without_mutation():
+    reg = registry()
+    advance_to_tested(reg)
+    before_history = reg.history()
+    with pytest.raises(ValueError, match="hexadecimal SHA"):
+        reg.invalidate_commit("N1", "z" * 40, "auditor", "Invalid SHA")
+    assert reg.claim("N1")["state"] == "TESTED"
+    assert reg.history() == before_history
