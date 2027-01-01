@@ -52,6 +52,8 @@ class Evidence:
     commit_sha: str = ""
     independent: bool = False
     conflict_declared: bool = False
+    depends_on: tuple[str, ...] = ()
+    supersedes_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,7 @@ class _Claim:
     commit_sha: str = ""
     narrowed_statement: str = ""
     evidence: dict[str, Evidence] = field(default_factory=dict)
+    invalidated_evidence: dict[str, str] = field(default_factory=dict)
 
 
 class NoveltyRegistry:
@@ -127,6 +130,14 @@ class NoveltyRegistry:
             raise ValueError("evidence ID, kind, actor, and artifact reference are required")
         if evidence.evidence_id in claim.evidence:
             raise ValueError(f"duplicate evidence ID: {evidence.evidence_id}")
+        if not isinstance(evidence.depends_on, tuple) or len(evidence.depends_on) != len(set(evidence.depends_on)):
+            raise ValueError("evidence dependencies must be a tuple of unique evidence IDs")
+        if evidence.evidence_id in evidence.depends_on or any(
+            dependency not in claim.evidence for dependency in evidence.depends_on
+        ):
+            raise ValueError("evidence dependencies must reference previously registered evidence")
+        if evidence.supersedes_id and evidence.supersedes_id not in claim.evidence:
+            raise ValueError("superseded evidence must already exist on this claim")
         if claim.commit_sha and evidence.commit_sha != claim.commit_sha:
             raise ValueError("stale or mismatched evidence commit")
         claim.evidence[evidence.evidence_id] = evidence
@@ -145,6 +156,8 @@ class NoveltyRegistry:
         claim = self._get_claim(claim_id)
         if not isinstance(actor, str) or not actor.strip() or not isinstance(rationale, str) or not rationale.strip():
             raise ValueError("actor and rationale are required")
+        if claim.invalidated_evidence:
+            raise ValueError("claim evidence is stale; create a new claim revision and revalidate")
         if target != NEXT_STATE.get(claim.state) and not (
             claim.state == "HUMAN_REVIEWED" and target in DECISIONS
         ):
@@ -155,6 +168,8 @@ class NoveltyRegistry:
         if any(evidence_id not in claim.evidence for evidence_id in ids):
             raise ValueError("transition references unregistered evidence")
         selected = [claim.evidence[evidence_id] for evidence_id in ids]
+        if any(item.evidence_id in claim.invalidated_evidence for item in selected):
+            raise ValueError("transition cannot use invalidated evidence")
         kinds = {item.kind for item in selected}
 
         required = REQUIRED_EVIDENCE.get(target, set())
@@ -212,6 +227,63 @@ class NoveltyRegistry:
         self._history.append(transition)
         return transition
 
+    def invalidate_evidence(
+        self, claim_id: str, evidence_id: str, actor: str, rationale: str
+    ) -> tuple[str, ...]:
+        """Invalidate an evidence item and all transitive dependents, preserving records."""
+        claim = self._get_claim(claim_id)
+        if evidence_id not in claim.evidence:
+            raise ValueError("cannot invalidate unregistered evidence")
+        if not isinstance(actor, str) or not actor.strip() or not isinstance(rationale, str) or not rationale.strip():
+            raise ValueError("invalidation actor and rationale are required")
+        affected = {evidence_id}
+        changed = True
+        while changed:
+            changed = False
+            for item in claim.evidence.values():
+                if item.evidence_id not in affected and any(dep in affected for dep in item.depends_on):
+                    affected.add(item.evidence_id)
+                    changed = True
+        newly_invalidated = tuple(sorted(
+            item for item in affected if item not in claim.invalidated_evidence
+        ))
+        if not newly_invalidated:
+            raise ValueError("evidence and its dependents are already invalidated")
+        for item in newly_invalidated:
+            claim.invalidated_evidence[item] = rationale
+        self._history.append(Transition(
+            claim_id=claim_id,
+            from_state=claim.state,
+            to_state=claim.state,
+            actor=actor,
+            rationale=rationale,
+            evidence_ids=newly_invalidated,
+            commit_sha=claim.commit_sha,
+            metadata={"event": "EVIDENCE_INVALIDATED", "root_evidence_id": evidence_id},
+        ))
+        return newly_invalidated
+
+    def invalidate_commit(
+        self, claim_id: str, current_commit_sha: str, actor: str, rationale: str
+    ) -> tuple[str, ...]:
+        """Invalidate commit-bound evidence when the implementation revision changes."""
+        claim = self._get_claim(claim_id)
+        if not isinstance(current_commit_sha, str) or len(current_commit_sha) != 40:
+            raise ValueError("current commit must be a full 40-character SHA")
+        if current_commit_sha.lower() == claim.commit_sha:
+            raise ValueError("implementation commit has not changed")
+        roots = [
+            item.evidence_id for item in claim.evidence.values()
+            if item.commit_sha and item.commit_sha != current_commit_sha.lower()
+            and item.evidence_id not in claim.invalidated_evidence
+        ]
+        affected: set[str] = set()
+        for root in roots:
+            affected.update(self.invalidate_evidence(claim_id, root, actor, rationale))
+        if not affected:
+            raise ValueError("no prior commit-bound evidence requires invalidation")
+        return tuple(sorted(affected))
+
     def claim(self, claim_id: str) -> dict:
         claim = self._get_claim(claim_id)
         return {
@@ -221,7 +293,9 @@ class NoveltyRegistry:
             "prior_art_boundary": claim.prior_art_boundary,
             "falsifiers": claim.falsifiers,
             "components": claim.components,
-            "state": claim.state,
+            "state": "REVALIDATION_REQUIRED" if claim.invalidated_evidence else claim.state,
+            "recorded_state": claim.state,
+            "invalidated_evidence": dict(claim.invalidated_evidence),
             "commit_sha": claim.commit_sha,
             "narrowed_statement": claim.narrowed_statement,
             "evidence": {key: asdict(value) for key, value in claim.evidence.items()},
