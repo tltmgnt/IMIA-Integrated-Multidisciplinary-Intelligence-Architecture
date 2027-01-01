@@ -176,6 +176,6 @@ theorem satBinUnaryScan_true_prefix_run
           ({ l := some SATBinUnaryScanLabel.scan
              var := some true
              stk := nextStackState } : satBinUnaryScan.Cfg)).var = some true
-        exact hv, hi, hframe⟩
+        simpa using hv, hi, hframe⟩
 
 end IMIA.Complexity
