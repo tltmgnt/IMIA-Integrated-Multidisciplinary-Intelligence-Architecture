@@ -7475,21 +7475,27 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REPAIR",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean",
+      "affected_components": [
+        "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean",
+        ".github/workflows/canonical-polynomial-coefficients.yml",
+        ".github/workflows/three-language-assurance.yml",
+        ".github/workflows/e14-dependency-export-smoke.yml",
+        ".github/workflows/ci.yml"
+      ],
       "tga_assessment": {
-        "status": "NOT_ASSESSED",
+        "status": "ASSESSED",
         "dimensions": [
           {
             "dimension": "structural",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean"
           },
           {
             "dimension": "functional",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean"
           },
           {
             "dimension": "temporal",
@@ -7498,38 +7504,38 @@
           },
           {
             "dimension": "dependency",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "lake-manifest.json"
           },
           {
             "dimension": "constraint",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "causal",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "GitHub Actions diagnostic artifacts"
           },
           {
             "dimension": "evidence",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "GitHub Actions workflow logs and retained artifacts"
           },
           {
             "dimension": "recovery",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "ABSENT",
+            "gap_ref": "ResearchEventStore recovery adapter not implemented for this scoped event"
           },
           {
             "dimension": "governance",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "learning",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
           }
         ]
       },
@@ -7541,9 +7547,19 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "workflow:.github/workflows/canonical-polynomial-coefficients.yml",
+        "workflow:.github/workflows/three-language-assurance.yml",
+        "workflow:.github/workflows/e14-dependency-export-smoke.yml",
+        "workflow:.github/workflows/ci.yml"
+      ],
       "recovery_procedure_ref": null,
-      "evidence_artifact_refs": [],
+      "evidence_artifact_refs": [
+        "github-actions-run:53138752442",
+        "github-actions-artifact:18401103935",
+        "github-actions-run:53138752413",
+        "github-actions-artifact:18401431503"
+      ],
       "tect_x_decision": {
         "status": "PENDING",
         "policy_ref": null,
@@ -7558,7 +7574,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Classifier mapping only: PR #1278 observed repeated Lean 4.37.1 elaboration/build failures. Failed workflow logs and diagnostic artifacts are retained for commits 26927b97340881dc25a9a3db159a443ef1e69028; manual repair is in progress. The canonical event is mapped to the affected formal source and CI paths only. No automated durable ResearchEventStore emission or recovery handler is demonstrated; all six coverage dimensions remain NOT_IMPLEMENTED."
     },
     {
       "event_id": "E074",
@@ -7579,19 +7595,23 @@
       "terminal_disposition": "FURTHER_TESTING",
       "mapping_status": "UNMAPPED",
       "source_component": null,
-      "affected_components": [],
+      "affected_components": [
+        "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean",
+        "research/navier-stokes/wp01-eq01-derivative-audit.json",
+        "tests/test_navier_stokes_eq01.py"
+      ],
       "tga_assessment": {
-        "status": "NOT_ASSESSED",
+        "status": "ASSESSED",
         "dimensions": [
           {
             "dimension": "structural",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "functional",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "temporal",
@@ -7600,38 +7620,38 @@
           },
           {
             "dimension": "dependency",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "lake-manifest.json"
           },
           {
             "dimension": "constraint",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "causal",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "GitHub Actions diagnostic artifacts"
           },
           {
             "dimension": "evidence",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "GitHub Actions workflow logs and retained artifacts"
           },
           {
             "dimension": "recovery",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "ABSENT",
+            "gap_ref": "ResearchEventStore recovery adapter not implemented for this scoped event"
           },
           {
             "dimension": "governance",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "learning",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
           }
         ]
       },
@@ -7660,7 +7680,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "No event-specific classifier, runtime handler, or verified lifecycle mapping is asserted. The EQ-01 audit, Lean source, and associated tests remain contextual affected components for a separate theorem workstream; they do not establish UEM event classification or handling. Mapping remains unverified and no coverage PASS is claimed."
     },
     {
       "event_id": "E075",
@@ -7885,19 +7905,23 @@
       "terminal_disposition": "REVIEW",
       "mapping_status": "UNMAPPED",
       "source_component": null,
-      "affected_components": [],
+      "affected_components": [
+        "formal/lean/lakefile.lean",
+        "formal/lean/lean-toolchain",
+        "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean"
+      ],
       "tga_assessment": {
-        "status": "NOT_ASSESSED",
+        "status": "ASSESSED",
         "dimensions": [
           {
             "dimension": "structural",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "lake-manifest.json"
           },
           {
             "dimension": "functional",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "lake-manifest.json"
           },
           {
             "dimension": "temporal",
@@ -7906,38 +7930,38 @@
           },
           {
             "dimension": "dependency",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "formal/lean/lakefile.lean and formal/lean/lean-toolchain"
           },
           {
             "dimension": "constraint",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "causal",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "GitHub Actions diagnostic artifacts"
           },
           {
             "dimension": "evidence",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "GitHub Actions workflow logs and retained artifacts"
           },
           {
             "dimension": "recovery",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "ABSENT",
+            "gap_ref": "ResearchEventStore recovery adapter not implemented for this scoped event"
           },
           {
             "dimension": "governance",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "learning",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
           }
         ]
       },
@@ -7966,7 +7990,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "No event-specific classifier, runtime handler, or verified lifecycle mapping is asserted. The referenced workflow, environment, or research audit artifacts are contextual affected components only; they do not establish UEM event classification or handling. Mapping remains unverified and no coverage PASS is claimed."
     },
     {
       "event_id": "E078",
@@ -10639,19 +10663,23 @@
       "terminal_disposition": "STALE",
       "mapping_status": "UNMAPPED",
       "source_component": null,
-      "affected_components": [],
+      "affected_components": [
+        ".github/workflows/canonical-polynomial-coefficients.yml",
+        ".github/workflows/imia-three-language-assurance.yml",
+        ".github/workflows/ci.yml"
+      ],
       "tga_assessment": {
-        "status": "NOT_ASSESSED",
+        "status": "ASSESSED",
         "dimensions": [
           {
             "dimension": "structural",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": ".github/workflows/canonical-polynomial-coefficients.yml"
           },
           {
             "dimension": "functional",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": ".github/workflows/canonical-polynomial-coefficients.yml"
           },
           {
             "dimension": "temporal",
@@ -10660,38 +10688,38 @@
           },
           {
             "dimension": "dependency",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "lake-manifest.json"
           },
           {
             "dimension": "constraint",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "causal",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "GitHub Actions diagnostic artifacts"
           },
           {
             "dimension": "evidence",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "GitHub Actions workflow logs and retained artifacts"
           },
           {
             "dimension": "recovery",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "ABSENT",
+            "gap_ref": "ResearchEventStore recovery adapter not implemented for this scoped event"
           },
           {
             "dimension": "governance",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "learning",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
           }
         ]
       },
@@ -10720,7 +10748,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "No event-specific classifier, runtime handler, or verified lifecycle mapping is asserted. The referenced workflow, environment, or research audit artifacts are contextual affected components only; they do not establish UEM event classification or handling. Mapping remains unverified and no coverage PASS is claimed."
     },
     {
       "event_id": "E105",
@@ -14617,19 +14645,23 @@
       "terminal_disposition": "SUPPORTED_BOUNDED",
       "mapping_status": "UNMAPPED",
       "source_component": null,
-      "affected_components": [],
+      "affected_components": [
+        "formal/lean/IMIA/Research/NavierStokes/EQ01/Combinatorics.lean",
+        "research/navier-stokes/wp01-eq01-derivative-audit.json",
+        "tests/test_navier_stokes_eq01.py"
+      ],
       "tga_assessment": {
-        "status": "NOT_ASSESSED",
+        "status": "ASSESSED",
         "dimensions": [
           {
             "dimension": "structural",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "functional",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "temporal",
@@ -14638,38 +14670,38 @@
           },
           {
             "dimension": "dependency",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "lake-manifest.json"
           },
           {
             "dimension": "constraint",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "causal",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "GitHub Actions diagnostic artifacts"
           },
           {
             "dimension": "evidence",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "GitHub Actions workflow logs and retained artifacts"
           },
           {
             "dimension": "recovery",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "ABSENT",
+            "gap_ref": "ResearchEventStore recovery adapter not implemented for this scoped event"
           },
           {
             "dimension": "governance",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/navier-stokes/wp01-eq01-derivative-audit.json"
           },
           {
             "dimension": "learning",
-            "gap_status": "UNKNOWN",
-            "gap_ref": null
+            "gap_status": "PRESENT",
+            "gap_ref": "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
           }
         ]
       },
@@ -14698,7 +14730,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "No event-specific classifier, runtime handler, or verified lifecycle mapping is asserted. The referenced workflow, environment, or research audit artifacts are contextual affected components only; they do not establish UEM event classification or handling. Mapping remains unverified and no coverage PASS is claimed."
     },
     {
       "event_id": "E144",

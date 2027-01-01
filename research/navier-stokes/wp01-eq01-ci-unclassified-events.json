@@ -1,0 +1,30 @@
+{
+  "event_id": "UNCLASSIFIED",
+  "event_type": "CURRICULUM_EVIDENCE_WORKFLOW_FAILED_WITH_ZERO_JOBS",
+  "experiment_id": "IMIA-NS-EQ01",
+  "claim_id": "EQ01-L3",
+  "occurred_at": "2027-01-01T12:38:47Z",
+  "source_component": ".github/workflows/curriculum-evidence.yml",
+  "input_digest": null,
+  "previous_state": null,
+  "proposed_state": "UNCLASSIFIED_INVESTIGATION_REQUIRED",
+  "evidence_refs": [
+    "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/actions/runs/53139617240",
+    "https://api.github.com/repos/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/actions/runs/53139617240/jobs?per_page=100",
+    "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/.github/workflows/curriculum-evidence.yml"
+  ],
+  "verification_status": "UNVERIFIED",
+  "severity": "MEDIUM",
+  "recovery_action": "Revalidate on the reconciled exact head; inspect any resulting job and artifact evidence; investigate why the original run concluded failure while the Jobs API returned total_count=0. Preserve the original failed run and do not infer a source or infrastructure cause.",
+  "governance_decision": "DEFER",
+  "commit_sha": "76c117dcf4535c12054247b8f0be80bacd6c7ff3",
+  "curriculum_reference": "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md#pr-1278-eq-01-tuple-multiplicity-imia-Ω∞-repair-cycle",
+  "record_id": "PR1278-CI-UNCLASSIFIED-53139617240",
+  "artifact_digests": [],
+  "supersedes": null,
+  "event_scope_id": "PR1278-CI-UNKNOWN-001",
+  "classification_status": "UNCLASSIFIED",
+  "investigation_required": true,
+  "assessment_event_digest": null,
+  "candidate_occurrence_ids": []
+}
