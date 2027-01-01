@@ -10,9 +10,9 @@ The unary scanner's earlier transition lemmas described TM2.stepAux directly.
 This module states the same three cases through the bundled FinTM2 execution
 interface used by the repository's finite-machine execution helpers.
 
-These are exact one-advance results. They do not yet establish an n-step
-invariant, full pair-frame parsing, suffix preservation beyond the immediate
-transition, or a polynomial-time bound.
+These include exact one-advance results and an n-step invariant for an
+all-true unary prefix. They do not establish full pair-frame parsing,
+delimiter/payload refinement, or a polynomial-time bound.
 -/
 
 namespace IMIA.Complexity
