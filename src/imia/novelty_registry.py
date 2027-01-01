@@ -130,14 +130,23 @@ class NoveltyRegistry:
             raise ValueError("evidence ID, kind, actor, and artifact reference are required")
         if evidence.evidence_id in claim.evidence:
             raise ValueError(f"duplicate evidence ID: {evidence.evidence_id}")
-        if not isinstance(evidence.depends_on, tuple) or len(evidence.depends_on) != len(set(evidence.depends_on)):
-            raise ValueError("evidence dependencies must be a tuple of unique evidence IDs")
+        if not isinstance(evidence.depends_on, tuple) or any(
+            not isinstance(dependency, str) or not dependency.strip()
+            for dependency in evidence.depends_on
+        ):
+            raise ValueError("evidence dependencies must be a tuple of non-empty evidence IDs")
+        if len(evidence.depends_on) != len(set(evidence.depends_on)):
+            raise ValueError("evidence dependencies must contain unique evidence IDs")
         if evidence.evidence_id in evidence.depends_on or any(
             dependency not in claim.evidence for dependency in evidence.depends_on
         ):
             raise ValueError("evidence dependencies must reference previously registered evidence")
+        if any(dependency in claim.invalidated_evidence for dependency in evidence.depends_on):
+            raise ValueError("evidence dependencies cannot reference invalidated evidence")
         if evidence.supersedes_id and evidence.supersedes_id not in claim.evidence:
             raise ValueError("superseded evidence must already exist on this claim")
+        if evidence.supersedes_id in claim.invalidated_evidence:
+            raise ValueError("evidence cannot supersede invalidated evidence")
         if claim.commit_sha and evidence.commit_sha != claim.commit_sha:
             raise ValueError("stale or mismatched evidence commit")
         claim.evidence[evidence.evidence_id] = evidence
@@ -268,8 +277,14 @@ class NoveltyRegistry:
     ) -> tuple[str, ...]:
         """Invalidate commit-bound evidence when the implementation revision changes."""
         claim = self._get_claim(claim_id)
-        if not isinstance(current_commit_sha, str) or len(current_commit_sha) != 40:
-            raise ValueError("current commit must be a full 40-character SHA")
+        if (
+            not isinstance(current_commit_sha, str)
+            or len(current_commit_sha) != 40
+            or any(char not in "0123456789abcdef" for char in current_commit_sha.lower())
+        ):
+            raise ValueError("current commit must be a full 40-character hexadecimal SHA")
+        if not isinstance(actor, str) or not actor.strip() or not isinstance(rationale, str) or not rationale.strip():
+            raise ValueError("invalidation actor and rationale are required")
         if current_commit_sha.lower() == claim.commit_sha:
             raise ValueError("implementation commit has not changed")
         roots = [
