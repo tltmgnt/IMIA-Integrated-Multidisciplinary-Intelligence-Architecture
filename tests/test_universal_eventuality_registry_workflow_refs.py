@@ -42,3 +42,15 @@ def test_e074_remains_unmapped_until_event_classifier_is_implemented():
     assert event["evidence_artifact_refs"] == []
     assert all(value != "PASS" for value in event["coverage"].values())
     assert "do not establish UEM event classification or handling" in event["mapping_notes"]
+
+def test_unverified_research_and_environment_events_are_not_mapped_as_classifiers():
+    registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    events = {row["event_id"]: row for row in registry["events"]}
+
+    for event_id in ("E074", "E077", "E104", "E143"):
+        event = events[event_id]
+        assert event["mapping_status"] == "UNMAPPED"
+        assert event["source_component"] is None
+        assert event["test_refs"] == []
+        assert event["evidence_artifact_refs"] == []
+        assert all(value != "PASS" for value in event["coverage"].values())
