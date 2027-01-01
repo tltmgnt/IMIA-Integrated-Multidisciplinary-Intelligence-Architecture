@@ -1,0 +1,480 @@
+{
+  "schema": "imia.p_vs_np.clay_curriculum.v1",
+  "campaign_id": "P-NP-TGA-OMEGA-RESEARCHOS",
+  "title": "P versus NP — Clay Curriculum and TGA-Ω Research Architecture",
+  "version": 1,
+  "status": "PROPOSED_RESEARCH_CURRICULUM",
+  "problem_status": "OPEN",
+  "solution_claimed": false,
+  "target": {
+    "alphabet": "{0,1}",
+    "language": "A subset of {0,1}*",
+    "input_length": "|x| is the length of the fixed binary encoding",
+    "machine_model": "Deterministic and nondeterministic Turing machines; alternative models require explicit simulation theorems",
+    "polynomial_time": "There exist fixed constants c>0 and k>=1 such that every input x is handled within c(|x|+1)^k steps",
+    "reductions": "Total deterministic polynomial-time many-one reductions f satisfying x in A iff f(x) in B for every x",
+    "definitions": {
+      "P": "Languages decided by one deterministic TM with a fixed polynomial worst-case time bound.",
+      "NP_verifier": "Languages L for which there are a deterministic polynomial-time verifier V and a fixed polynomial witness bound p with x in L iff there exists w, |w|<=p(|x|), V(x,w)=1.",
+      "NP_machine": "Languages accepted by a nondeterministic TM in polynomial time, where at least one branch accepts.",
+      "SAT": "Encodings of Boolean formulas admitting a satisfying assignment; parsing and evaluation are polynomial in encoded input plus assignment length.",
+      "reduction": "A total deterministic polynomial-time function f with the membership biconditional for all inputs."
+    },
+    "established_theorems": [
+      {
+        "id": "T1",
+        "statement": "P subseteq NP",
+        "status": "ESTABLISHED"
+      },
+      {
+        "id": "T2",
+        "statement": "SAT is NP-complete under polynomial-time many-one reductions (Cook–Levin)",
+        "status": "ESTABLISHED"
+      },
+      {
+        "id": "T3",
+        "statement": "P = NP iff SAT is in P",
+        "status": "ESTABLISHED"
+      },
+      {
+        "id": "T4",
+        "statement": "P != NP iff SAT is not in P",
+        "status": "ESTABLISHED"
+      },
+      {
+        "id": "T5",
+        "statement": "For any NP-complete B, B in P iff P = NP",
+        "status": "ESTABLISHED"
+      }
+    ],
+    "open_target": "Determine whether P=NP or P!=NP; neither outcome is assumed."
+  },
+  "branches": [
+    {
+      "id": "EQUALITY",
+      "target": "There exist a deterministic total SAT decider M and fixed c,k such that for every encoded input x, M decides SAT and T_M(x)<=c(|x|+1)^k.",
+      "required": [
+        "totality including malformed encodings per the fixed language convention",
+        "soundness and completeness for every input",
+        "one uniform machine for all lengths",
+        "fixed polynomial exponent and constants",
+        "all parsing, arithmetic, memory, preprocessing and subroutines included",
+        "polynomial-time reduction transfer"
+      ],
+      "non_implications": [
+        "benchmarks",
+        "average-case performance",
+        "randomized or promise algorithms without a transfer theorem",
+        "restricted formula-family algorithms",
+        "subexponential algorithms"
+      ]
+    },
+    {
+      "id": "SEPARATION",
+      "target": "For every deterministic polynomial-time TM decider candidate M for the fixed SAT encoding, M fails to decide SAT on some input.",
+      "required": [
+        "explicit machine and encoding conventions",
+        "quantification over every deterministic polynomial-time decider and every fixed polynomial exponent/constant",
+        "valid hard inputs and full input family",
+        "uniformity and simulation overhead accounting",
+        "no hidden advice, oracle, promise, distribution, or restricted-family assumption",
+        "explicit transfer to P!=NP"
+      ],
+      "non_implications": [
+        "failure of a particular solver",
+        "restricted circuit or proof-system lower bounds without a bridge theorem",
+        "almost-all-function lower bounds not applying to SAT",
+        "finite searches"
+      ]
+    },
+    {
+      "id": "INTERMEDIATE",
+      "target": "Prove scoped intermediate theorems and state the exact implication, if any, to an open target obligation.",
+      "required": [
+        "exact proposition and assumptions",
+        "model and quantifier declaration",
+        "dependency closure",
+        "falsification strategy",
+        "transfer theorem or explicit no-transfer classification"
+      ]
+    }
+  ],
+  "tga_omega": {
+    "definition": "DeltaOmega_t = d_Omega(S_t,S*) is a structured assurance-gap representation; no scalar metric or numerical progress score is asserted.",
+    "dimensions": [
+      {
+        "id": "G_s",
+        "name": "Structural",
+        "question": "What global theorem establishes or refutes the relevant class relation?",
+        "evidence": "A theorem with exact model, quantifiers, and scope."
+      },
+      {
+        "id": "G_c",
+        "name": "Conceptual",
+        "question": "What missing construction, invariant, or proof idea is required?",
+        "evidence": "A precise conjecture or construction with explicit assumptions."
+      },
+      {
+        "id": "G_d",
+        "name": "Derivational",
+        "question": "Which lemmas or inference steps remain open?",
+        "evidence": "Complete derivations and dependency closure."
+      },
+      {
+        "id": "G_k",
+        "name": "Computational",
+        "question": "Which algorithmic, circuit, experiment, or formalization obligations remain?",
+        "evidence": "Reproducible bounded experiments, proven complexity bounds, and formal artifacts where appropriate."
+      },
+      {
+        "id": "G_e",
+        "name": "Epistemic",
+        "question": "What independent validation, provenance, or objection remains?",
+        "evidence": "Immutable artifacts, adversarial review, independent reproduction, and signed human disposition."
+      }
+    ],
+    "rule": "A computational result may reduce an implementation uncertainty without reducing the decisive structural gap. Do not aggregate dimensions into a progress percentage."
+  },
+  "work_packages": [
+    {
+      "id": "WP-01",
+      "name": "Foundations, encodings, and model equivalence",
+      "status": "ESTABLISHED_THEORY_FORMALIZATION_PENDING",
+      "deliverables": [
+        "fixed alphabet and formula encoding",
+        "deterministic and nondeterministic TM definitions",
+        "fixed-polynomial time predicates",
+        "verifier/NDTM equivalence proof",
+        "P subseteq NP",
+        "malformed-input and totality edge cases"
+      ],
+      "acceptance": "Definitions are consistent; witness and runtime bounds use total encoded input length; equivalence is proved under explicit encoding assumptions."
+    },
+    {
+      "id": "WP-02",
+      "name": "Cook–Levin reconstruction",
+      "status": "ESTABLISHED_THEORY_FORMALIZATION_PENDING",
+      "deliverables": [
+        "SAT verifier and evaluation bounds",
+        "computation tableau",
+        "initial, transition, consistency, and acceptance constraints",
+        "two-direction correctness",
+        "polynomial output-size and construction-time proofs"
+      ],
+      "acceptance": "Universal reduction theorem with both directions and polynomial construction bound; tests are supplementary only."
+    },
+    {
+      "id": "WP-03",
+      "name": "Reduction transfer library",
+      "status": "ESTABLISHED_THEORY_FORMALIZATION_PENDING",
+      "deliverables": [
+        "reduction composition theorem",
+        "SAT/3-SAT/Circuit-SAT encoding audits",
+        "domain, codomain, totality, runtime and biconditional per reduction",
+        "machine-readable dependency graph"
+      ],
+      "acceptance": "Every reduction has explicit domain, codomain, polynomial runtime and membership biconditional."
+    },
+    {
+      "id": "WP-04",
+      "name": "Equality-route algorithm discovery",
+      "status": "OPEN",
+      "deliverables": [
+        "candidate uniform deterministic SAT decider",
+        "soundness, completeness and termination proofs",
+        "worst-case recurrence and polynomial bound",
+        "encoding and subroutine accounting",
+        "adversarial formula corpus"
+      ],
+      "acceptance": "One fixed machine decides every encoded input with a proven fixed polynomial worst-case bound."
+    },
+    {
+      "id": "WP-05",
+      "name": "Separation-route unrestricted lower bounds",
+      "status": "OPEN",
+      "deliverables": [
+        "explicit unrestricted target lower bound",
+        "machine-to-circuit simulation theorem if circuits are used",
+        "uniformity/nonuniformity analysis",
+        "restricted-class results separately labeled",
+        "bridge theorem to P!=NP"
+      ],
+      "acceptance": "The result excludes every standard deterministic polynomial-time SAT decider; restricted bounds alone do not pass."
+    },
+    {
+      "id": "WP-06",
+      "name": "Barrier-aware proof strategy",
+      "status": "RESEARCH_WORK",
+      "deliverables": [
+        "relativization audit",
+        "natural-proofs audit and assumptions",
+        "algebrization audit",
+        "proof-method novelty and limitations"
+      ],
+      "acceptance": "The argument identifies which barrier applies and proves how the proposed method escapes or is outside its scope; an audit is not itself a proof."
+    },
+    {
+      "id": "WP-07",
+      "name": "Adversarial counterexample laboratory",
+      "status": "INFRASTRUCTURE_AND_RESEARCH",
+      "deliverables": [
+        "quantifier extraction",
+        "boundary and malformed-encoding attacks",
+        "runtime and reduction attacks",
+        "model and nonuniformity attacks",
+        "logical circularity and literature attacks",
+        "retained TIC records"
+      ],
+      "acceptance": "Each candidate claim has an attack report; absence of finite counterexamples is not universal validation."
+    },
+    {
+      "id": "WP-08",
+      "name": "Lean foundations and proof engineering",
+      "status": "PARTIAL_FOUNDATION_EXISTS",
+      "deliverables": [
+        "formal machine and encoding predicates",
+        "fixed-polynomial complexity predicates",
+        "P subseteq NP and verifier/NDTM equivalence",
+        "Cook–Levin and reduction interfaces",
+        "axiom/import/sorry audit",
+        "clean pinned build and statement-fidelity review"
+      ],
+      "acceptance": "No sorry in accepted dependencies, no unapproved axioms, reproducible clean build, and human semantic correspondence review."
+    },
+    {
+      "id": "WP-09",
+      "name": "Independent reproduction and reviewer enrollment",
+      "status": "PENDING_CANDIDATE_PROOF",
+      "deliverables": [
+        "immutable theorem version",
+        "expert reviewer roles and conflict declarations",
+        "independent proof reconstruction",
+        "clean formal build reproduction",
+        "adversarial report and signed disposition"
+      ],
+      "acceptance": "Qualified reviewers inspect exact immutable artifacts; no author self-approval."
+    },
+    {
+      "id": "WP-10",
+      "name": "Synthesis and publication dossier",
+      "status": "PENDING",
+      "deliverables": [
+        "theorem statement and assumptions",
+        "literature and proof graph",
+        "complete derivations and counterexample reports",
+        "experiments, formal artifacts, reviews",
+        "unresolved objections and final TECT-X decision"
+      ],
+      "acceptance": "Publication labels distinguish established, conjectural, partial, restricted, computational, formally verified, independently reproduced, and unresolved results."
+    }
+  ],
+  "tect_x": {
+    "gates": [
+      {
+        "id": "G0",
+        "name": "Specification",
+        "evidence": "Exact theorem, definitions, quantifiers, assumptions and encoding",
+        "failure": "REVALIDATE"
+      },
+      {
+        "id": "G1",
+        "name": "Dependencies",
+        "evidence": "All cited lemmas and theorem dependencies established",
+        "failure": "BLOCKED"
+      },
+      {
+        "id": "G2",
+        "name": "Adversarial",
+        "evidence": "Counterexample, contradiction and literature attack reports",
+        "failure": "ESCALATE"
+      },
+      {
+        "id": "G3",
+        "name": "Formal",
+        "evidence": "Faithful formal proof or justified proof-verification route; axiom audit",
+        "failure": "REVALIDATE"
+      },
+      {
+        "id": "G4",
+        "name": "Independent review",
+        "evidence": "Qualified independent mathematical review of exact artifact",
+        "failure": "BLOCKED"
+      },
+      {
+        "id": "G5",
+        "name": "Provenance",
+        "evidence": "Immutable artifact versions, source commits and reproducibility",
+        "failure": "REJECT"
+      },
+      {
+        "id": "G6",
+        "name": "Global determination",
+        "evidence": "Proven implication to T3/T4 and human governance decision",
+        "failure": "BLOCKED"
+      }
+    ],
+    "transitions": [
+      "ACCEPT",
+      "REJECT",
+      "REVALIDATE",
+      "ESCALATE",
+      "BLOCKED"
+    ],
+    "rules": [
+      "No generator self-approval",
+      "Tests never substitute for proof",
+      "Finite search never proves a universal statement",
+      "Formal compilation does not establish statement fidelity",
+      "Every objection and failed attempt remains traceable",
+      "Human authorization is required for consequential publication",
+      "Accepting a restricted theorem does not accept the global Clay resolution"
+    ]
+  },
+  "milestones": [
+    {
+      "id": "M1",
+      "weeks": "1-3",
+      "focus": "Turing machines, encodings, computability and exact definitions",
+      "outputs": [
+        "formal model",
+        "encoding specification",
+        "problem set",
+        "counterexample report"
+      ]
+    },
+    {
+      "id": "M2",
+      "weeks": "4-6",
+      "focus": "P, NP, verifiers, fixed polynomial bounds and reductions",
+      "outputs": [
+        "verifier/NDTM equivalence",
+        "P subseteq NP",
+        "formal exercises"
+      ]
+    },
+    {
+      "id": "M3",
+      "weeks": "7-9",
+      "focus": "SAT, Cook–Levin and NP-completeness",
+      "outputs": [
+        "tableau reduction",
+        "two-direction proof",
+        "polynomial bound"
+      ]
+    },
+    {
+      "id": "M4",
+      "weeks": "10-12",
+      "focus": "Boolean circuits, simulation, uniformity and nonuniformity",
+      "outputs": [
+        "circuit model",
+        "machine-to-circuit theorem",
+        "scope audit"
+      ]
+    },
+    {
+      "id": "M5",
+      "weeks": "13-15",
+      "focus": "Proof complexity, SAT algorithms and structural decomposition",
+      "outputs": [
+        "parallel route dossiers",
+        "intermediate theorem proposals",
+        "falsification plan"
+      ]
+    },
+    {
+      "id": "M6",
+      "weeks": "16-18",
+      "focus": "Lean foundations and proof dependencies",
+      "outputs": [
+        "formal definitions",
+        "foundational theorem builds",
+        "axiom audit"
+      ]
+    },
+    {
+      "id": "M7",
+      "weeks": "19-21",
+      "focus": "Equality-route algorithm discovery and runtime analysis",
+      "outputs": [
+        "candidate algorithm or documented negative result",
+        "correctness and recurrence ledger"
+      ]
+    },
+    {
+      "id": "M8",
+      "weeks": "22-24",
+      "focus": "Separation-route lower bounds and circuit methods",
+      "outputs": [
+        "lower-bound candidates",
+        "uniformity and unrestricted-scope audit"
+      ]
+    },
+    {
+      "id": "M9",
+      "weeks": "25-27",
+      "focus": "Relativization, natural proofs, algebrization and adversarial verification",
+      "outputs": [
+        "barrier dossiers",
+        "counterexample reports",
+        "assumption ledger"
+      ]
+    },
+    {
+      "id": "M10",
+      "weeks": "28-30",
+      "focus": "Independent reproduction, formal audit and reviewer enrollment",
+      "outputs": [
+        "immutable review packet",
+        "independent build",
+        "review dispositions"
+      ]
+    },
+    {
+      "id": "M11",
+      "weeks": "31-33",
+      "focus": "Cross-method synthesis and unresolved proof obligations",
+      "outputs": [
+        "dependency-closed dossier",
+        "transfer theorem audit",
+        "objection register"
+      ]
+    },
+    {
+      "id": "M12",
+      "weeks": "34-36",
+      "focus": "Publication-quality research assessment and TECT-X decision",
+      "outputs": [
+        "complete research dossier",
+        "human governance decision",
+        "scope-accurate publication status"
+      ]
+    }
+  ],
+  "evidence_labels": [
+    "ESTABLISHED_RESULT",
+    "NEW_CONJECTURE",
+    "PARTIAL_THEOREM",
+    "RESTRICTED_MODEL_RESULT",
+    "COMPUTATIONAL_OBSERVATION",
+    "FORMALLY_VERIFIED",
+    "INDEPENDENTLY_REPRODUCED",
+    "UNRESOLVED"
+  ],
+  "linked_existing_authorities": {
+    "claim_register": "research/p-vs-np/CLAIM_REGISTER.json",
+    "definitions": "research/p-vs-np/DEFINITIONS.md",
+    "proof_obligation_graph": "docs/research/P_VS_NP_PROOF_OBLIGATION_GRAPH.json",
+    "evidence_protocol": "research/p-vs-np/EVIDENCE_PROTOCOL.md",
+    "paper1_candidate": "research/paper1/candidates/p-vs-np.json",
+    "paper1_obligations": "research/paper1/obligations/p-vs-np.json",
+    "lean_reduction_interface": "formal/lean/IMIA/Complexity/ManyOneReduction.lean"
+  },
+  "governance": {
+    "automatic_claim_promotion": false,
+    "tests_imply_theorem": false,
+    "lean_build_implies_statement_fidelity": false,
+    "finite_search_proves_universal": false,
+    "solution_claimed": false
+  }
+}
