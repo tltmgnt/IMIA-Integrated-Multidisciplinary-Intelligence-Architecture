@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+from jsonschema import validate
+
 ROOT = Path(__file__).resolve().parents[1]
 JSON_PATH = ROOT / "research/p-vs-np/CLAY_CURRICULUM.json"
 SCHEMA_PATH = ROOT / "research/p-vs-np/CLAY_CURRICULUM.schema.json"
@@ -11,8 +13,9 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_curriculum_is_open_and_never_claims_a_solution():
+def test_curriculum_matches_schema_and_never_claims_a_solution():
     data = load(JSON_PATH)
+    validate(data, load(SCHEMA_PATH))
     assert data["problem_status"] == "OPEN"
     assert data["solution_claimed"] is False
     assert data["governance"]["solution_claimed"] is False
@@ -52,7 +55,7 @@ def test_tect_x_gates_and_agent_governance_fail_closed():
         f"G{i}" for i in range(7)
     ]
     rules = data["tect_x"]["rules"]
-    assert any("generator self-approval" in rule for rule in rules)
+    assert any("generating agent" in rule for rule in rules)
     assert any("Finite search" in rule for rule in rules)
     assert data["governance"]["tests_imply_theorem"] is False
     assert data["governance"]["lean_build_implies_statement_fidelity"] is False
@@ -76,4 +79,3 @@ def test_schema_and_curriculum_document_agree_on_scope():
     for token in ("WP-01", "WP-10", "M12", "G6", "EQUALITY", "SEPARATION"):
         assert token in markdown
         assert token in json.dumps(data)
-    assert "No P=NP or P≠NP result" not in markdown or data["solution_claimed"] is False
