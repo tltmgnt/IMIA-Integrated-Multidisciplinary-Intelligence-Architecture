@@ -13,22 +13,11 @@ theorem sum_coordinateMultiplicity_eq_order
     {d m : ℕ} (i : Fin m → Fin d) :
     (∑ j : Fin d, coordinateMultiplicity i j) = m := by
   classical
-  let e : (Σ j : Fin d, {k : Fin m // i k = j}) ≃ Fin m where
-    toFun := fun (p : Σ j : Fin d, {k : Fin m // i k = j}) => p.2.val
-    invFun := fun (k : Fin m) =>
-      (⟨i k, ⟨k, rfl⟩⟩ : Σ j : Fin d, {k : Fin m // i k = j})
-    left_inv := by
-      rintro ⟨j, ⟨k, hk⟩⟩
-      subst j
-      rfl
-    right_inv := by
-      intro k
-      rfl
   calc
     (∑ j : Fin d, coordinateMultiplicity i j) =
         Fintype.card (Σ j : Fin d, {k : Fin m // i k = j}) := by
           simp [coordinateMultiplicity]
-    _ = Fintype.card (Fin m) := Fintype.card_congr e
+    _ = Fintype.card (Fin m) := Fintype.card_congr (Equiv.sigmaFiberEquiv i)
     _ = m := Fintype.card_fin m
 
 end IMIA.Research.NavierStokes.EQ01
