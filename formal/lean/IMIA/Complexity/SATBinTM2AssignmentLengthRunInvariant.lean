@@ -162,7 +162,7 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
   | cons bit rest ih =>
       have hcounterHead :
           stackState SATBinStack.frameCounter = true :: List.replicate rest.length true := by
-        simpa [hcounter, List.replicate_succ] using hcounter
+        simp [hcounter, List.replicate_succ]
       have hpair := satBinAssignmentLengthTM2_lockstep_pair_general
         prior bit rest (List.replicate rest.length true) stackState
         hassignment hcounterHead
@@ -187,8 +187,12 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
               ({ l := some SATBinAssignmentLengthLabel.scanAssignment
                  var := prior
                  stk := stackState } : satBinAssignmentLengthTM2.Cfg)) := by
-        rw [show 2 * (rest.length + 1) = 2 + 2 * rest.length by omega,
-          finTM2RunN_add]
+        rw [show 2 * (rest.length + 1) = 2 + 2 * rest.length by omega]
+        exact finTM2RunN_add satBinAssignmentLengthTM2 2 (2 * rest.length)
+          ({ l := some SATBinAssignmentLengthLabel.scanAssignment
+             var := prior
+             stk := stackState } : satBinAssignmentLengthTM2.Cfg)
+      dsimp only
       rw [hrun, hpair]
       have htail := ih (some true) afterPair hassignAfter hcounterAfter
       simp only at htail
