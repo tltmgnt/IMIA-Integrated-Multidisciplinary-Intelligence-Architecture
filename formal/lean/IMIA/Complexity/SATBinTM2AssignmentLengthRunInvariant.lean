@@ -206,6 +206,17 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
       · have hscratchAfter : afterPair SATBinStack.scratch =
             bit :: stackState SATBinStack.scratch := by
           simp [afterPair]
-        simpa [afterPair, hscratchAfter, List.reverse_cons, List.append_assoc] using htail.2.2.2
+        have htailScratch := htail.2.2.2
+        rw [hscratchAfter] at htailScratch
+        calc
+          (finTM2RunN satBinAssignmentLengthTM2 (2 * rest.length)
+            (finTM2RunN satBinAssignmentLengthTM2 2
+              ({ l := some SATBinAssignmentLengthLabel.scanAssignment
+                 var := prior
+                 stk := stackState } : satBinAssignmentLengthTM2.Cfg))).stk
+              SATBinStack.scratch =
+              rest.reverse ++ (bit :: stackState SATBinStack.scratch) := htailScratch
+          _ = (bit :: rest).reverse ++ stackState SATBinStack.scratch := by
+            simp [List.reverse_cons, List.append_assoc]
 
 end IMIA.Complexity
