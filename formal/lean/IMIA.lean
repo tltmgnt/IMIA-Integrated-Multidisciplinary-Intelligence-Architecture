@@ -79,6 +79,7 @@ import IMIA.Complexity.SATBinTM2CNFHeader
 import IMIA.Complexity.SATBinTM2CNFPayload
 import IMIA.Complexity.SATBinTM2ClauseReconstruction
 import IMIA.Complexity.SATBinTM2SplitStreamCorrespondence
+import IMIA.Complexity.SATBinTM2StackOrientation
 import IMIA.Complexity.CNFDecoderRoundTrip
 import IMIA.Complexity.CNFClauseListRoundTrip
 import IMIA.Complexity.CNFFormulaRoundTrip
