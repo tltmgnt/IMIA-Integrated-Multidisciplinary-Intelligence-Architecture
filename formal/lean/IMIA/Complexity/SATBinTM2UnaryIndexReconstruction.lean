@@ -42,7 +42,8 @@ theorem decodeSATBinRetainedLiteralStack_variable_index
       ((encodeCNFLiteral literal ++ suffix).reverse)).map
         (fun result => result.1.variableIndex) =
       some literal.variableIndex := by
-  simp [decodeSATBinRetainedLiteralStack_encode_append]
+  rw [decodeSATBinRetainedLiteralStack_encode_append]
+  simp only [Option.map_some]
 
 /-- The polarity bit is preserved by retained-stack reconstruction. -/
 theorem decodeSATBinRetainedLiteralStack_polarity
