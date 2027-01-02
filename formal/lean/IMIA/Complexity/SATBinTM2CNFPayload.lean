@@ -11,9 +11,12 @@ declared number of clauses. Each clause begins with a unary literal count;
 each literal consists of a unary variable-index field followed by one polarity
 bit. The clause and literal counters are stored on Boolean stacks.
 
-This scanner preserves each literal's unary index and polarity on the
-literalData stack in reverse stream order. It does not enforce variable-index bounds, compare assignment length, evaluate
-clauses, or prove semantic equivalence with the canonical decoder.
+This scanner preserves each clause's unary literal-count header on
+clauseData and each literal's unary index and polarity on literalData, both
+in reverse stream order. This retains clause boundaries for a later record
+reconstruction pass. It does not enforce variable-index bounds, compare
+assignment length, evaluate clauses, or prove semantic equivalence with the
+canonical decoder.
 -/
 
 namespace IMIA.Complexity
@@ -63,12 +66,16 @@ def satBinCNFPayloadTM2 : Turing.FinTM2 where
             (fun symbol => symbol == some true)
             (Turing.TM2.Stmt.push SATBinStack.literalCounter
               (fun _ => true)
-              (Turing.TM2.Stmt.goto
-                (fun _ => SATBinCNFPayloadLabel.clauseHeader)))
+              (Turing.TM2.Stmt.push SATBinStack.clauseData
+                (fun _ => true)
+                (Turing.TM2.Stmt.goto
+                  (fun _ => SATBinCNFPayloadLabel.clauseHeader))))
             (Turing.TM2.Stmt.branch
               (fun symbol => symbol == some false)
-              (Turing.TM2.Stmt.goto
-                (fun _ => SATBinCNFPayloadLabel.beginLiteral))
+              (Turing.TM2.Stmt.push SATBinStack.clauseData
+                (fun _ => false)
+                (Turing.TM2.Stmt.goto
+                  (fun _ => SATBinCNFPayloadLabel.beginLiteral)))
               (Turing.TM2.Stmt.goto
                 (fun _ => SATBinCNFPayloadLabel.rejected))))
     | SATBinCNFPayloadLabel.beginLiteral =>
@@ -156,9 +163,11 @@ theorem satBinCNFPayloadTM2_clause_count_true_step
       { l := some SATBinCNFPayloadLabel.clauseHeader
         var := some true
         stk := Function.update
-          (Function.update stackState SATBinStack.scratch rest)
-          SATBinStack.literalCounter
-          (true :: stackState SATBinStack.literalCounter) } := by
+          (Function.update
+            (Function.update stackState SATBinStack.scratch rest)
+            SATBinStack.literalCounter
+            (true :: stackState SATBinStack.literalCounter))
+          SATBinStack.clauseData (true :: stackState SATBinStack.clauseData) } := by
   simp [satBinCNFPayloadTM2, Turing.TM2.stepAux, hinput, Function.update]
 
 /-- The false delimiter after a clause count begins literal scanning. -/
@@ -170,7 +179,9 @@ theorem satBinCNFPayloadTM2_clause_delimiter_step
       none stackState =
       { l := some SATBinCNFPayloadLabel.beginLiteral
         var := some false
-        stk := Function.update stackState SATBinStack.scratch rest } := by
+        stk := Function.update
+          (Function.update stackState SATBinStack.scratch rest)
+          SATBinStack.clauseData (false :: stackState SATBinStack.clauseData) } := by
   simp [satBinCNFPayloadTM2, Turing.TM2.stepAux, hinput, Function.update]
 
 /-- EOF within a clause-count header rejects. -/
