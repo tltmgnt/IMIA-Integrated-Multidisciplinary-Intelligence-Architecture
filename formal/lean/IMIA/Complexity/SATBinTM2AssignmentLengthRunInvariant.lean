@@ -158,7 +158,7 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
     final.stk SATBinStack.scratch = bits.reverse ++ stackState SATBinStack.scratch := by
   induction bits generalizing prior stackState with
   | nil =>
-      simp [finTM2RunN, hassignment, hcounter]
+      simp [finTM2RunN, List.replicate, hassignment, hcounter]
   | cons bit rest ih =>
       have hcounterHead :
           stackState SATBinStack.frameCounter = true :: List.replicate rest.length true := by
@@ -193,6 +193,7 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
              var := prior
              stk := stackState } : satBinAssignmentLengthTM2.Cfg)
       dsimp only
+      simp only [List.length_cons]
       rw [hrun, hpair]
       have htail := ih (some true) afterPair hassignAfter hcounterAfter
       simp only at htail
