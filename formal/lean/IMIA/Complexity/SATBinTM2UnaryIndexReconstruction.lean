@@ -42,8 +42,7 @@ theorem decodeSATBinRetainedLiteralStack_variable_index
       ((encodeCNFLiteral literal ++ suffix).reverse)).map
         (fun result => result.1.variableIndex) =
       some literal.variableIndex := by
-  rw [decodeSATBinRetainedLiteralStack_encode_append]
-  rfl
+  simp [decodeSATBinRetainedLiteralStack_encode_append]
 
 /-- The polarity bit is preserved by retained-stack reconstruction. -/
 theorem decodeSATBinRetainedLiteralStack_polarity
@@ -52,8 +51,7 @@ theorem decodeSATBinRetainedLiteralStack_polarity
       ((encodeCNFLiteral literal ++ suffix).reverse)).map
         (fun result => result.1.positive) =
       some literal.positive := by
-  rw [decodeSATBinRetainedLiteralStack_encode_append]
-  rfl
+  simp [decodeSATBinRetainedLiteralStack_encode_append]
 
 /-- The decoder rejects a physical stack whose stream-order view ends
 before the unary delimiter. -/
