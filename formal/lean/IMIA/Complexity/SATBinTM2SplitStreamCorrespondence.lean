@@ -60,8 +60,7 @@ theorem decodeSATBinRetainedClauses_encode_split
             (clause.flatMap encodeCNFLiteral ++ satBinLiteralStream rest) =
             some (clause, satBinLiteralStream rest) :=
         decodeCNFLiterals_encode_append clause (satBinLiteralStream rest)
-      simp only [decodeSATBinRetainedClauses, hheader, hliterals]
-      simpa using ih
+      simp only [decodeSATBinRetainedClauses, hheader, hliterals, ih]
 
 /-- If every literal index is within the declared variable range, the
 complete split-stream decoder accepts and returns the original clauses. -/
