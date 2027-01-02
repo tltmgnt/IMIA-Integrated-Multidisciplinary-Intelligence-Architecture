@@ -54,6 +54,7 @@ jobs:
           run_build IMIA.Complexity.SATBinTM2CNFFields || exit $?
           run_build IMIA.Complexity.SATBinTM2Frame || exit $?
           run_build IMIA.Complexity.SATBinTM2CNFHeader || exit $?
+          run_build IMIA.Complexity.SATBinTM2CNFPayload || exit $?
           run_build IMIA || exit $?
       - name: Retain SAT_bin Lean build diagnostics
         if: always()
