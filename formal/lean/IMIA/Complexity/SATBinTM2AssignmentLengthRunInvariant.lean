@@ -208,6 +208,11 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
           simp [afterPair]
         have htailScratch := htail.2.2.2
         rw [hscratchAfter] at htailScratch
-        simpa only [afterPair, List.reverse_cons, List.append_assoc, List.singleton_append] using htailScratch
+        rw [List.reverse_cons]
+        calc
+          _ = rest.reverse ++ (bit :: stackState SATBinStack.scratch) := htailScratch
+          _ = (rest.reverse ++ [bit]) ++ stackState SATBinStack.scratch := by
+            simpa only [List.singleton_append] using
+              (List.append_assoc rest.reverse [bit] (stackState SATBinStack.scratch)).symm
 
 end IMIA.Complexity
