@@ -59,7 +59,7 @@ def decodeSATBinRetainedCNF (variableCount clauseCount : Nat)
   match decodeSATBinRetainedClauses clauseCount headers literals with
   | none => none
   | some parsed =>
-      if parsed.headerSuffix = [] ∧ parsed.literalSuffix = [] ∧
+      if parsed.headerSuffix.isEmpty && parsed.literalSuffix.isEmpty &&
           parsed.clauses.all (fun clause =>
             clause.all (fun literal =>
               decide (literal.variableIndex < variableCount))) then
