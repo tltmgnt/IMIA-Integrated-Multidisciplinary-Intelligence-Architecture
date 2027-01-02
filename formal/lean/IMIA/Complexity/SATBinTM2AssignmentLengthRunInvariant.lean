@@ -63,7 +63,11 @@ theorem satBinAssignmentLengthTM2_lockstep_pair
         SATBinStack.scratch (bit :: stackState SATBinStack.scratch))
         SATBinStack.frameCounter = true :: counterRest := by
     simp [Function.update, hcounter]
-  simp only [finTM2RunN]
+  change finTM2Advance satBinAssignmentLengthTM2
+      (finTM2Advance satBinAssignmentLengthTM2
+        ({ l := some SATBinAssignmentLengthLabel.scanAssignment
+           var := none
+           stk := stackState } : satBinAssignmentLengthTM2.Cfg)) = _
   rw [satBinAssignmentLengthTM2_assignment_present_advance
     bit assignmentRest stackState hassignment]
   rw [satBinAssignmentLengthTM2_counter_present_advance_general
