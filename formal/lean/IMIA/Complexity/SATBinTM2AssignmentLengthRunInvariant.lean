@@ -160,6 +160,7 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
   | nil =>
       dsimp only
       simp [finTM2RunN, hassignment, hcounter]
+      exact ⟨rfl, rfl, rfl, rfl⟩
   | cons bit rest ih =>
       have hcounterHead :
           stackState SATBinStack.frameCounter = true :: List.replicate rest.length true := by
@@ -202,6 +203,9 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
       · exact htail.1
       · exact htail.2.1
       · exact htail.2.2.1
-      · exact htail.2.2.2
+      · have hscratchAfter : afterPair SATBinStack.scratch =
+            bit :: stackState SATBinStack.scratch := by
+          simp [afterPair]
+        simpa only [afterPair, hscratchAfter, List.reverse_cons] using htail.2.2.2
 
 end IMIA.Complexity
