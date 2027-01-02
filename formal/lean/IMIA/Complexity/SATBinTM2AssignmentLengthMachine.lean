@@ -53,7 +53,7 @@ def satBinAssignmentLengthTM2 : Turing.FinTM2 where
               (Turing.TM2.Stmt.goto
                 (fun _ => SATBinAssignmentLengthLabel.scanCounter)))
             (Turing.TM2.Stmt.goto
-              (fun _ => SATBinAssignmentLengthLabel.checkCounterRemainder))
+              (fun _ => SATBinAssignmentLengthLabel.checkCounterRemainder)))
     | SATBinAssignmentLengthLabel.scanCounter =>
         Turing.TM2.Stmt.pop SATBinStack.frameCounter
           (fun _ symbol => symbol)
