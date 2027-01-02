@@ -4,43 +4,45 @@ import IMIA.Complexity.FinTM2Execution
 import IMIA.Complexity.SATBinTM2AssignmentLengthMachine
 
 /-!
-# W27.87 — Gate B3b.15: assignment-length lockstep execution invariant
+# W27.88 — Gate B3b.16: arbitrary-length assignment/counter lockstep
 
-This module lifts the local comparator transitions into a concrete two-step
-execution theorem. One pair consumes one assignment bit and one unary counter
-bit, preserves the assignment bit on scratch, and returns to the assignment
-scan state.
+Generalizes the local pair theorem to arbitrary auxiliary-register contents
+and proves an arbitrary-length run over a Boolean assignment and an equally
+long unary counter. The theorem tracks exhaustion of both stacks and the
+LIFO-preserved assignment prefix on scratch.
 
-This is a one-pair execution invariant only. It does not yet establish an
-arbitrary-length run theorem, the final accept/reject iff contract, clause
-evaluation, or a polynomial transition bound.
+This remains a length-comparison submachine result. It does not prove
+whole SAT_bin verification, clause evaluation, or a polynomial transition
+bound for the complete verifier.
 -/
 
 namespace IMIA.Complexity
 
-/-- The counter transition overwrites the auxiliary register with the popped
-counter symbol, so its correctness is independent of the register's prior
-value. -/
-theorem satBinAssignmentLengthTM2_counter_present_advance_general
-    (prior : Option Bool) (rest : List Bool)
+/-- The assignment transition overwrites the auxiliary register with the
+popped assignment bit, independently of its previous value. -/
+theorem satBinAssignmentLengthTM2_assignment_present_advance_general
+    (prior : Option Bool) (bit : Bool) (rest : List Bool)
     (stackState : SATBinStack → List Bool)
-    (hcounter : stackState SATBinStack.frameCounter = true :: rest) :
+    (hassignment : stackState SATBinStack.assignment = bit :: rest) :
     finTM2Advance satBinAssignmentLengthTM2
-      ({ l := some SATBinAssignmentLengthLabel.scanCounter
+      ({ l := some SATBinAssignmentLengthLabel.scanAssignment
          var := prior
          stk := stackState } : satBinAssignmentLengthTM2.Cfg) =
-      { l := some SATBinAssignmentLengthLabel.scanAssignment
-        var := some true
-        stk := Function.update stackState SATBinStack.frameCounter rest } := by
+      { l := some SATBinAssignmentLengthLabel.scanCounter
+        var := some bit
+        stk := Function.update
+          (Function.update stackState SATBinStack.assignment rest)
+          SATBinStack.scratch (bit :: stackState SATBinStack.scratch) } := by
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
     satBinAssignmentLengthTM2, Turing.TM2.stepAux,
-    hcounter]
+    hassignment, Function.update]
   rfl
 
-/-- One complete lockstep iteration consumes one assignment bit and one true
-unary counter bit. The assignment bit is pushed onto scratch in LIFO order. -/
-theorem satBinAssignmentLengthTM2_lockstep_pair
-    (bit : Bool) (assignmentRest counterRest : List Bool)
+/-- One complete lockstep iteration works for every prior auxiliary-register
+value: it consumes one assignment bit and one true unary counter bit. -/
+theorem satBinAssignmentLengthTM2_lockstep_pair_general
+    (prior : Option Bool) (bit : Bool)
+    (assignmentRest counterRest : List Bool)
     (stackState : SATBinStack → List Bool)
     (hassignment :
       stackState SATBinStack.assignment = bit :: assignmentRest)
@@ -48,7 +50,7 @@ theorem satBinAssignmentLengthTM2_lockstep_pair
       stackState SATBinStack.frameCounter = true :: counterRest) :
     finTM2RunN satBinAssignmentLengthTM2 2
       ({ l := some SATBinAssignmentLengthLabel.scanAssignment
-         var := none
+         var := prior
          stk := stackState } : satBinAssignmentLengthTM2.Cfg) =
       { l := some SATBinAssignmentLengthLabel.scanAssignment
         var := some true
@@ -66,15 +68,75 @@ theorem satBinAssignmentLengthTM2_lockstep_pair
   change finTM2Advance satBinAssignmentLengthTM2
       (finTM2Advance satBinAssignmentLengthTM2
         ({ l := some SATBinAssignmentLengthLabel.scanAssignment
-           var := none
+           var := prior
            stk := stackState } : satBinAssignmentLengthTM2.Cfg)) = _
-  rw [satBinAssignmentLengthTM2_assignment_present_advance
-    bit assignmentRest stackState hassignment]
+  rw [satBinAssignmentLengthTM2_assignment_present_advance_general
+    prior bit assignmentRest stackState hassignment]
   exact satBinAssignmentLengthTM2_counter_present_advance_general
     (some bit) counterRest
     (Function.update
       (Function.update stackState SATBinStack.assignment assignmentRest)
       SATBinStack.scratch (bit :: stackState SATBinStack.scratch))
     hcounter'
+
+/-- After exactly one pair per bit, the assignment and unary counter stacks
+are both empty, and scratch contains the original assignment in reverse
+(LIFO) order. The initial auxiliary register is unrestricted. -/
+theorem satBinAssignmentLengthTM2_arbitrary_run
+    (bits : List Bool) (prior : Option Bool)
+    (stackState : SATBinStack → List Bool)
+    (hassignment : stackState SATBinStack.assignment = bits)
+    (hcounter :
+      stackState SATBinStack.frameCounter = List.replicate bits.length true) :
+    let final := finTM2RunN satBinAssignmentLengthTM2 (2 * bits.length)
+      ({ l := some SATBinAssignmentLengthLabel.scanAssignment
+         var := prior
+         stk := stackState } : satBinAssignmentLengthTM2.Cfg)
+    final.l = some SATBinAssignmentLengthLabel.scanAssignment ∧
+    final.stk SATBinStack.assignment = [] ∧
+    final.stk SATBinStack.frameCounter = [] ∧
+    final.stk SATBinStack.scratch = bits.reverse ++ stackState SATBinStack.scratch := by
+  induction bits generalizing prior stackState with
+  | nil =>
+      simp [finTM2RunN, hassignment, hcounter]
+  | cons bit rest ih =>
+      have hcounterHead :
+          stackState SATBinStack.frameCounter = true :: List.replicate rest.length true := by
+        simpa [hcounter, List.replicate_succ] using hcounter
+      have hpair := satBinAssignmentLengthTM2_lockstep_pair_general
+        prior bit rest (List.replicate rest.length true) stackState
+        hassignment hcounterHead
+      let afterPair :=
+        Function.update
+          (Function.update
+            (Function.update stackState SATBinStack.assignment rest)
+            SATBinStack.scratch (bit :: stackState SATBinStack.scratch))
+          SATBinStack.frameCounter (List.replicate rest.length true)
+      have hassignAfter : afterPair SATBinStack.assignment = rest := by
+        simp [afterPair, Function.update]
+      have hcounterAfter :
+          afterPair SATBinStack.frameCounter = List.replicate rest.length true := by
+        simp [afterPair, Function.update]
+      have hrun :
+          finTM2RunN satBinAssignmentLengthTM2 (2 * (rest.length + 1))
+            ({ l := some SATBinAssignmentLengthLabel.scanAssignment
+               var := prior
+               stk := stackState } : satBinAssignmentLengthTM2.Cfg) =
+          finTM2RunN satBinAssignmentLengthTM2 (2 * rest.length)
+            (finTM2RunN satBinAssignmentLengthTM2 2
+              ({ l := some SATBinAssignmentLengthLabel.scanAssignment
+                 var := prior
+                 stk := stackState } : satBinAssignmentLengthTM2.Cfg)) := by
+        rw [show 2 * (rest.length + 1) = 2 + 2 * rest.length by omega,
+          finTM2RunN_add]
+      rw [hrun, hpair]
+      have htail := ih (some true) afterPair hassignAfter hcounterAfter
+      simp only at htail
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · exact htail.1
+      · exact htail.2.1
+      · exact htail.2.2.1
+      · simpa [afterPair, Function.update, List.reverse_cons,
+          List.append_assoc] using htail.2.2.2
 
 end IMIA.Complexity
