@@ -16,7 +16,7 @@ semantics and cost.
 
 namespace IMIA.Complexity
 
-/-- The eleven logical stack roles required by the SAT_bin construction. -/
+/-- The twelve logical stack roles required by the SAT_bin construction. -/
 inductive SATBinStack
   | input
   | instanceBits
@@ -28,6 +28,7 @@ inductive SATBinStack
   | indexCounter
   | scratch
   | literalData
+  | clauseData
   | output
   deriving DecidableEq, Fintype, Repr
 
@@ -65,9 +66,9 @@ def satBinTM2Skeleton : Turing.FinTM2 where
   initialState := SATBinPhase.framePrefix
   m _ := Turing.TM2.Stmt.halt
 
-/-- The machine has exactly eleven finite stack roles. -/
+/-- The machine has exactly twelve finite stack roles. -/
 theorem satBinTM2Skeleton_stack_count :
-    Fintype.card SATBinStack = 11 := by
+    Fintype.card SATBinStack = 12 := by
   decide
 
 /-- The control-state vocabulary is finite. -/
