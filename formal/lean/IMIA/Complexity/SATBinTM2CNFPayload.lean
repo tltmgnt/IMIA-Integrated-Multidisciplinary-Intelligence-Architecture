@@ -11,8 +11,8 @@ declared number of clauses. Each clause begins with a unary literal count;
 each literal consists of a unary variable-index field followed by one polarity
 bit. The clause and literal counters are stored on Boolean stacks.
 
-This scanner checks framing and truncation only. It does not retain literal
-values, enforce variable-index bounds, compare assignment length, evaluate
+This scanner preserves each literal's unary index and polarity on the
+literalData stack in reverse stream order. It does not enforce variable-index bounds, compare assignment length, evaluate
 clauses, or prove semantic equivalence with the canonical decoder.
 -/
 
@@ -87,12 +87,16 @@ def satBinCNFPayloadTM2 : Turing.FinTM2 where
           (fun _ symbol => symbol)
           (Turing.TM2.Stmt.branch
             (fun symbol => symbol == some true)
-            (Turing.TM2.Stmt.goto
-              (fun _ => SATBinCNFPayloadLabel.literalIndex))
+            (Turing.TM2.Stmt.push SATBinStack.literalData
+              (fun symbol => symbol.getD false)
+              (Turing.TM2.Stmt.goto
+                (fun _ => SATBinCNFPayloadLabel.literalIndex)))
             (Turing.TM2.Stmt.branch
               (fun symbol => symbol == some false)
-              (Turing.TM2.Stmt.goto
-                (fun _ => SATBinCNFPayloadLabel.literalPolarity))
+              (Turing.TM2.Stmt.push SATBinStack.literalData
+                (fun symbol => symbol.getD false)
+                (Turing.TM2.Stmt.goto
+                  (fun _ => SATBinCNFPayloadLabel.literalPolarity)))
               (Turing.TM2.Stmt.goto
                 (fun _ => SATBinCNFPayloadLabel.rejected))))
     | SATBinCNFPayloadLabel.literalPolarity =>
@@ -100,8 +104,10 @@ def satBinCNFPayloadTM2 : Turing.FinTM2 where
           (fun _ symbol => symbol)
           (Turing.TM2.Stmt.branch
             (fun symbol => symbol.isSome)
-            (Turing.TM2.Stmt.goto
-              (fun _ => SATBinCNFPayloadLabel.finishLiteral))
+            (Turing.TM2.Stmt.push SATBinStack.literalData
+              (fun symbol => symbol.getD false)
+              (Turing.TM2.Stmt.goto
+                (fun _ => SATBinCNFPayloadLabel.finishLiteral)))
             (Turing.TM2.Stmt.goto
               (fun _ => SATBinCNFPayloadLabel.rejected)))
     | SATBinCNFPayloadLabel.finishLiteral =>
@@ -188,7 +194,10 @@ theorem satBinCNFPayloadTM2_literal_index_true_step
       none stackState =
       { l := some SATBinCNFPayloadLabel.literalIndex
         var := some true
-        stk := Function.update stackState SATBinStack.scratch rest } := by
+        stk := Function.update
+          (Function.update stackState SATBinStack.scratch rest)
+          SATBinStack.literalData
+          (true :: stackState SATBinStack.literalData) } := by
   simp [satBinCNFPayloadTM2, Turing.TM2.stepAux, hinput, Function.update]
 
 /-- The false delimiter after a literal index requires a polarity bit. -/
@@ -200,7 +209,10 @@ theorem satBinCNFPayloadTM2_literal_index_delimiter_step
       none stackState =
       { l := some SATBinCNFPayloadLabel.literalPolarity
         var := some false
-        stk := Function.update stackState SATBinStack.scratch rest } := by
+        stk := Function.update
+          (Function.update stackState SATBinStack.scratch rest)
+          SATBinStack.literalData
+          (false :: stackState SATBinStack.literalData) } := by
   simp [satBinCNFPayloadTM2, Turing.TM2.stepAux, hinput, Function.update]
 
 /-- EOF in a literal-index field rejects. -/
@@ -224,7 +236,10 @@ theorem satBinCNFPayloadTM2_polarity_step
       none stackState =
       { l := some SATBinCNFPayloadLabel.finishLiteral
         var := some bit
-        stk := Function.update stackState SATBinStack.scratch rest } := by
+        stk := Function.update
+          (Function.update stackState SATBinStack.scratch rest)
+          SATBinStack.literalData
+          (bit :: stackState SATBinStack.literalData) } := by
   cases bit <;> simp [satBinCNFPayloadTM2, Turing.TM2.stepAux, hinput, Function.update]
 
 
