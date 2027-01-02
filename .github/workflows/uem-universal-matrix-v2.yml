@@ -1,0 +1,34 @@
+name: UEM Omega universal matrix v2
+
+on:
+  pull_request:
+    paths:
+      - "docs/assurance/UEM_OMEGA_UNIVERSAL_EVENT_MATRIX_V2.json"
+      - "docs/UEM_OMEGA_UNIVERSAL_EVENT_MATRIX_V2.md"
+      - "src/imia/uem_universal_matrix.py"
+      - "tests/test_uem_universal_matrix.py"
+      - ".github/workflows/uem-universal-matrix-v2.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/assurance/UEM_OMEGA_UNIVERSAL_EVENT_MATRIX_V2.json"
+      - "docs/UEM_OMEGA_UNIVERSAL_EVENT_MATRIX_V2.md"
+      - "src/imia/uem_universal_matrix.py"
+      - "tests/test_uem_universal_matrix.py"
+      - ".github/workflows/uem-universal-matrix-v2.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-universal-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate UEM universal taxonomy and lifecycle
+        run: PYTHONPATH=src python -m unittest discover -s tests -p "test_uem_universal_matrix.py" -v
