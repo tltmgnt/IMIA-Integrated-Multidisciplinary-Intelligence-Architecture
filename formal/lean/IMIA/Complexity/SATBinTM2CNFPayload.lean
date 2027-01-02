@@ -27,6 +27,7 @@ inductive SATBinCNFPayloadLabel
   | literalPolarity
   | finishLiteral
   | finishClause
+  | checkTrailing
   | complete
   | rejected
   deriving DecidableEq, Fintype, Repr
@@ -54,7 +55,7 @@ def satBinCNFPayloadTM2 : Turing.FinTM2 where
               (Turing.TM2.Stmt.goto
                 (fun _ => SATBinCNFPayloadLabel.clauseHeader)))
             (Turing.TM2.Stmt.goto
-              (fun _ => SATBinCNFPayloadLabel.complete)))
+              (fun _ => SATBinCNFPayloadLabel.checkTrailing)))
     | SATBinCNFPayloadLabel.clauseHeader =>
         Turing.TM2.Stmt.pop SATBinStack.scratch
           (fun _ symbol => symbol)
@@ -120,13 +121,22 @@ def satBinCNFPayloadTM2 : Turing.FinTM2 where
             (Turing.TM2.Stmt.goto
               (fun _ => SATBinCNFPayloadLabel.beginClause))
             (Turing.TM2.Stmt.goto
+              (fun _ => SATBinCNFPayloadLabel.checkTrailing)))
+    | SATBinCNFPayloadLabel.checkTrailing =>
+        Turing.TM2.Stmt.pop SATBinStack.scratch
+          (fun _ symbol => symbol)
+          (Turing.TM2.Stmt.branch
+            (fun symbol => symbol.isSome)
+            (Turing.TM2.Stmt.goto
+              (fun _ => SATBinCNFPayloadLabel.rejected))
+            (Turing.TM2.Stmt.goto
               (fun _ => SATBinCNFPayloadLabel.complete)))
     | SATBinCNFPayloadLabel.complete => Turing.TM2.Stmt.halt
     | SATBinCNFPayloadLabel.rejected => Turing.TM2.Stmt.halt
 
 /-- The payload scanner uses nine finite control labels. -/
 theorem satBinCNFPayloadTM2_label_count :
-    Fintype.card SATBinCNFPayloadLabel = 9 := by
+    Fintype.card SATBinCNFPayloadLabel = 10 := by
   decide
 
 /-- A true bit in a clause's unary literal-count header is consumed and
@@ -216,5 +226,32 @@ theorem satBinCNFPayloadTM2_polarity_step
         var := some bit
         stk := Function.update stackState SATBinStack.scratch rest } := by
   cases bit <;> simp [satBinCNFPayloadTM2, Turing.TM2.stepAux, hinput, Function.update]
+
+
+/-- Once the declared clauses are consumed, a remaining payload bit rejects
+instead of being silently accepted as trailing data. -/
+theorem satBinCNFPayloadTM2_trailing_bit_rejects_step
+    (bit : Bool) (rest : List Bool) (stackState : SATBinStack → List Bool)
+    (hinput : stackState SATBinStack.scratch = bit :: rest) :
+    Turing.TM2.stepAux
+      (satBinCNFPayloadTM2.m SATBinCNFPayloadLabel.checkTrailing)
+      none stackState =
+      { l := some SATBinCNFPayloadLabel.rejected
+        var := some bit
+        stk := Function.update stackState SATBinStack.scratch rest } := by
+  simp [satBinCNFPayloadTM2, Turing.TM2.stepAux, hinput, Function.update]
+
+/-- Exhausting the payload after the declared clauses is the only route from
+the trailing-data check to the successful terminal label. -/
+theorem satBinCNFPayloadTM2_no_trailing_bits_completes_step
+    (stackState : SATBinStack → List Bool)
+    (hinput : stackState SATBinStack.scratch = []) :
+    Turing.TM2.stepAux
+      (satBinCNFPayloadTM2.m SATBinCNFPayloadLabel.checkTrailing)
+      none stackState =
+      { l := some SATBinCNFPayloadLabel.complete
+        var := none
+        stk := Function.update stackState SATBinStack.scratch [] } := by
+  simp [satBinCNFPayloadTM2, Turing.TM2.stepAux, hinput, Function.update]
 
 end IMIA.Complexity
