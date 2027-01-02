@@ -73,7 +73,7 @@ def main():
         print("BLOCKED: "+str(e),file=sys.stderr); return 2
     payload=json.dumps(asdict(report),indent=2)
     if a.output:
-        with open(a.output,"w",encoding="utf-8") as f: f.write(payload+"\\n")
+        with open(a.output,"w",encoding="utf-8") as f: f.write(payload+"\n")
     print(payload)
     return 0 if report.decision==Decision.ACCEPT.value else 1
 
