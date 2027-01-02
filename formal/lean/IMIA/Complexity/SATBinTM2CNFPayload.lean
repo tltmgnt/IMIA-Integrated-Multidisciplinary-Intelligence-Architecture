@@ -54,7 +54,7 @@ def satBinCNFPayloadTM2 : Turing.FinTM2 where
               (Turing.TM2.Stmt.goto
                 (fun _ => SATBinCNFPayloadLabel.clauseHeader)))
             (Turing.TM2.Stmt.goto
-              (fun _ => SATBinCNFPayloadLabel.complete))))
+              (fun _ => SATBinCNFPayloadLabel.complete)))
     | SATBinCNFPayloadLabel.clauseHeader =>
         Turing.TM2.Stmt.pop SATBinStack.scratch
           (fun _ symbol => symbol)
