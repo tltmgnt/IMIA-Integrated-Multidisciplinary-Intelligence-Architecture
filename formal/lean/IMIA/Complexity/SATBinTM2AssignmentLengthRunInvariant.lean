@@ -34,7 +34,7 @@ theorem satBinAssignmentLengthTM2_counter_present_advance_general
         stk := Function.update stackState SATBinStack.frameCounter rest } := by
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
     satBinAssignmentLengthTM2, Turing.TM2.stepAux,
-    hcounter, Function.update]
+    hcounter]
   rfl
 
 /-- One complete lockstep iteration consumes one assignment bit and one true
@@ -68,33 +68,13 @@ theorem satBinAssignmentLengthTM2_lockstep_pair
         ({ l := some SATBinAssignmentLengthLabel.scanAssignment
            var := none
            stk := stackState } : satBinAssignmentLengthTM2.Cfg)) = _
-  calc
-    finTM2Advance satBinAssignmentLengthTM2
-        (finTM2Advance satBinAssignmentLengthTM2
-          ({ l := some SATBinAssignmentLengthLabel.scanAssignment
-             var := none
-             stk := stackState } : satBinAssignmentLengthTM2.Cfg)) =
-        finTM2Advance satBinAssignmentLengthTM2
-          ({ l := some SATBinAssignmentLengthLabel.scanCounter
-             var := some bit
-             stk := Function.update
-               (Function.update stackState SATBinStack.assignment assignmentRest)
-               SATBinStack.scratch (bit :: stackState SATBinStack.scratch) } :
-             satBinAssignmentLengthTM2.Cfg) := by
-          rw [satBinAssignmentLengthTM2_assignment_present_advance
-            bit assignmentRest stackState hassignment]
-    _ = { l := some SATBinAssignmentLengthLabel.scanAssignment
-          var := some true
-          stk := Function.update
-            (Function.update
-              (Function.update stackState SATBinStack.assignment assignmentRest)
-              SATBinStack.scratch (bit :: stackState SATBinStack.scratch))
-            SATBinStack.frameCounter counterRest } := by
-          exact satBinAssignmentLengthTM2_counter_present_advance_general
-            (some bit) counterRest
-            (Function.update
-              (Function.update stackState SATBinStack.assignment assignmentRest)
-              SATBinStack.scratch (bit :: stackState SATBinStack.scratch))
-            hcounter'
+  rw [satBinAssignmentLengthTM2_assignment_present_advance
+    bit assignmentRest stackState hassignment]
+  exact satBinAssignmentLengthTM2_counter_present_advance_general
+    (some bit) counterRest
+    (Function.update
+      (Function.update stackState SATBinStack.assignment assignmentRest)
+      SATBinStack.scratch (bit :: stackState SATBinStack.scratch))
+    hcounter'
 
 end IMIA.Complexity
