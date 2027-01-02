@@ -107,6 +107,7 @@ theorem satBinAssignmentLengthTM2_assignment_present_advance
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
     satBinAssignmentLengthTM2, Turing.TM2.stepAux,
     hassignment, Function.update]
+  rfl
 
 /-- If the assignment is exhausted, the machine enters the counter-remainder
 check instead of accepting immediately. -/
@@ -123,6 +124,7 @@ theorem satBinAssignmentLengthTM2_assignment_empty_advance
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
     satBinAssignmentLengthTM2, Turing.TM2.stepAux,
     hassignment, Function.update]
+  rfl
 
 /-- A true unary counter symbol is consumed and the comparator returns to
 the assignment scan. -/
@@ -139,6 +141,7 @@ theorem satBinAssignmentLengthTM2_counter_present_advance
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
     satBinAssignmentLengthTM2, Turing.TM2.stepAux,
     hcounter, Function.update]
+  rfl
 
 /-- An exhausted counter while an assignment symbol remains rejects. -/
 theorem satBinAssignmentLengthTM2_counter_empty_rejects
@@ -154,6 +157,7 @@ theorem satBinAssignmentLengthTM2_counter_empty_rejects
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
     satBinAssignmentLengthTM2, Turing.TM2.stepAux,
     hcounter, Function.update]
+  rfl
 
 /-- With the assignment exhausted, a remaining unary counter symbol rejects. -/
 theorem satBinAssignmentLengthTM2_extra_counter_rejects
@@ -170,6 +174,7 @@ theorem satBinAssignmentLengthTM2_extra_counter_rejects
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
     satBinAssignmentLengthTM2, Turing.TM2.stepAux,
     hcounter, Function.update]
+  rfl
 
 /-- If both stacks are exhausted, the comparator enters its accept label. -/
 theorem satBinAssignmentLengthTM2_both_empty_accepts
@@ -185,5 +190,6 @@ theorem satBinAssignmentLengthTM2_both_empty_accepts
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
     satBinAssignmentLengthTM2, Turing.TM2.stepAux,
     hcounter, Function.update]
+  rfl
 
 end IMIA.Complexity
