@@ -215,6 +215,6 @@ theorem satBinCNFPayloadTM2_polarity_step
       { l := some SATBinCNFPayloadLabel.finishLiteral
         var := some bit
         stk := Function.update stackState SATBinStack.scratch rest } := by
-  simp [satBinCNFPayloadTM2, Turing.TM2.stepAux, hinput, Function.update]
+  cases bit <;> simp [satBinCNFPayloadTM2, Turing.TM2.stepAux, hinput, Function.update]
 
 end IMIA.Complexity
