@@ -175,10 +175,10 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
             SATBinStack.scratch (bit :: stackState SATBinStack.scratch))
           SATBinStack.frameCounter (List.replicate rest.length true)
       have hassignAfter : afterPair SATBinStack.assignment = rest := by
-        simp [afterPair, Function.update]
+        simp [afterPair]
       have hcounterAfter :
           afterPair SATBinStack.frameCounter = List.replicate rest.length true := by
-        simp [afterPair, Function.update]
+        simp [afterPair]
       have hrun :
           finTM2RunN satBinAssignmentLengthTM2 (2 * (rest.length + 1))
             ({ l := some SATBinAssignmentLengthLabel.scanAssignment
@@ -208,6 +208,6 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
           simp [afterPair]
         have htailScratch := htail.2.2.2
         rw [hscratchAfter] at htailScratch
-        simpa [afterPair, List.reverse_cons, List.append_assoc] using htailScratch
+        exact htailScratch
 
 end IMIA.Complexity
