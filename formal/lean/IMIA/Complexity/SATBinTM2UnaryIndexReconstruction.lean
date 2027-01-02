@@ -52,7 +52,8 @@ theorem decodeSATBinRetainedLiteralStack_polarity
       ((encodeCNFLiteral literal ++ suffix).reverse)).map
         (fun result => result.1.positive) =
       some literal.positive := by
-  simp [decodeSATBinRetainedLiteralStack_encode_append]
+  rw [decodeSATBinRetainedLiteralStack_encode_append]
+  simp only [Option.map_some]
 
 /-- The decoder rejects a physical stack whose stream-order view ends
 before the unary delimiter. -/
