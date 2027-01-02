@@ -82,6 +82,7 @@ import IMIA.Complexity.SATBinTM2SplitStreamCorrespondence
 import IMIA.Complexity.SATBinTM2StackOrientation
 import IMIA.Complexity.SATBinTM2UnaryIndexReconstruction
 import IMIA.Complexity.SATBinTM2AssignmentLength
+import IMIA.Complexity.SATBinTM2AssignmentLengthMachine
 import IMIA.Complexity.CNFDecoderRoundTrip
 import IMIA.Complexity.CNFClauseListRoundTrip
 import IMIA.Complexity.CNFFormulaRoundTrip
