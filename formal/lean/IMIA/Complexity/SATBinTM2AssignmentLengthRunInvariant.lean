@@ -210,10 +210,9 @@ theorem satBinAssignmentLengthTM2_arbitrary_run
         rw [hscratchAfter] at htailScratch
         calc
           (finTM2RunN satBinAssignmentLengthTM2 (2 * rest.length)
-            (finTM2RunN satBinAssignmentLengthTM2 2
-              ({ l := some SATBinAssignmentLengthLabel.scanAssignment
-                 var := prior
-                 stk := stackState } : satBinAssignmentLengthTM2.Cfg))).stk
+            ({ l := some SATBinAssignmentLengthLabel.scanAssignment
+               var := some true
+               stk := afterPair } : satBinAssignmentLengthTM2.Cfg)).stk
               SATBinStack.scratch =
               rest.reverse ++ (bit :: stackState SATBinStack.scratch) := htailScratch
           _ = (bit :: rest).reverse ++ stackState SATBinStack.scratch := by
