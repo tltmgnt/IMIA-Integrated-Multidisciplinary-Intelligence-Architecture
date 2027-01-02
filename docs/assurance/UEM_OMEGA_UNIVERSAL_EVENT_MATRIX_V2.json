@@ -1,0 +1,432 @@
+{
+  "schema_version": "imia.uem_omega.universal_event_matrix.v2",
+  "taxonomy_id": "UEM-OMEGA-UNIVERSAL",
+  "version": "2.0.0",
+  "authority": "EXTENSIBLE_DISCOVERY_TAXONOMY_NOT_CANONICAL_EVENT_CATALOG",
+  "scope": "Open-world classification vocabulary. It does not enumerate all possible future events and does not replace canonical E### records, UEE scenarios, or existing UEM operational matrices.",
+  "governing_rules": [
+    "Unknown or unenumerated events are never treated as absent or verified.",
+    "Predictions, hypotheses, observations and verified outcomes remain distinct.",
+    "Taxonomy membership does not establish semantic equivalence or event coverage.",
+    "Canonical event identifiers require the existing separately governed catalog process.",
+    "Critical unresolved events block dependent acceptance."
+  ],
+  "domains": [
+    {
+      "id": "D01",
+      "label": "Requirements and intent"
+    },
+    {
+      "id": "D02",
+      "label": "Identity and trust"
+    },
+    {
+      "id": "D03",
+      "label": "Input and interface data"
+    },
+    {
+      "id": "D04",
+      "label": "Data lifecycle and quality"
+    },
+    {
+      "id": "D05",
+      "label": "Knowledge and epistemic state"
+    },
+    {
+      "id": "D06",
+      "label": "Models and inference"
+    },
+    {
+      "id": "D07",
+      "label": "Agents and delegation"
+    },
+    {
+      "id": "D08",
+      "label": "Orchestration and scheduling"
+    },
+    {
+      "id": "D09",
+      "label": "Tools and external capabilities"
+    },
+    {
+      "id": "D10",
+      "label": "Execution and side effects"
+    },
+    {
+      "id": "D11",
+      "label": "Distributed systems"
+    },
+    {
+      "id": "D12",
+      "label": "Cybersecurity"
+    },
+    {
+      "id": "D13",
+      "label": "Privacy and confidentiality"
+    },
+    {
+      "id": "D14",
+      "label": "Evidence and provenance"
+    },
+    {
+      "id": "D15",
+      "label": "Verification and validation"
+    },
+    {
+      "id": "D16",
+      "label": "Formal reasoning and specification"
+    },
+    {
+      "id": "D17",
+      "label": "Governance and authorization"
+    },
+    {
+      "id": "D18",
+      "label": "Recovery and continuity"
+    },
+    {
+      "id": "D19",
+      "label": "Resources and budgets"
+    },
+    {
+      "id": "D20",
+      "label": "Time and temporal semantics"
+    },
+    {
+      "id": "D21",
+      "label": "Schemas and interfaces"
+    },
+    {
+      "id": "D22",
+      "label": "Integration and dependencies"
+    },
+    {
+      "id": "D23",
+      "label": "Deployment and configuration"
+    },
+    {
+      "id": "D24",
+      "label": "Monitoring and observability"
+    },
+    {
+      "id": "D25",
+      "label": "Learning and adaptation"
+    },
+    {
+      "id": "D26",
+      "label": "Scientific research"
+    },
+    {
+      "id": "D27",
+      "label": "Mathematical research"
+    },
+    {
+      "id": "D28",
+      "label": "Human interaction and oversight"
+    },
+    {
+      "id": "D29",
+      "label": "External environment and providers"
+    },
+    {
+      "id": "D30",
+      "label": "Meta-assurance and self-monitoring"
+    }
+  ],
+  "event_classes": [
+    {
+      "id": "C01",
+      "label": "Structural",
+      "definition": "Existence, configuration or topology changes"
+    },
+    {
+      "id": "C02",
+      "label": "Functional",
+      "definition": "Capability behavior succeeds, fails or changes"
+    },
+    {
+      "id": "C03",
+      "label": "Temporal",
+      "definition": "Timing, ordering, duration or synchronization changes"
+    },
+    {
+      "id": "C04",
+      "label": "Dependency",
+      "definition": "Prerequisite, relationship or reachability changes"
+    },
+    {
+      "id": "C05",
+      "label": "Constraint",
+      "definition": "Rule, invariant, assumption or boundary changes"
+    },
+    {
+      "id": "C06",
+      "label": "Causal",
+      "definition": "Cause, mechanism or consequence is proposed or observed"
+    },
+    {
+      "id": "C07",
+      "label": "Information",
+      "definition": "Data, knowledge, evidence or communication changes"
+    },
+    {
+      "id": "C08",
+      "label": "Resource",
+      "definition": "Capacity, availability, cost or consumption changes"
+    },
+    {
+      "id": "C09",
+      "label": "Security and governance",
+      "definition": "Trust, authorization, safety or compliance changes"
+    },
+    {
+      "id": "C10",
+      "label": "Emergent and unknown",
+      "definition": "Unanticipated interaction or unmodeled behavior"
+    }
+  ],
+  "behaviors": [
+    {
+      "id": "B01",
+      "label": "Appearance"
+    },
+    {
+      "id": "B02",
+      "label": "Disappearance"
+    },
+    {
+      "id": "B03",
+      "label": "Initiation"
+    },
+    {
+      "id": "B04",
+      "label": "Termination"
+    },
+    {
+      "id": "B05",
+      "label": "Transition"
+    },
+    {
+      "id": "B06",
+      "label": "Escalation"
+    },
+    {
+      "id": "B07",
+      "label": "De-escalation"
+    },
+    {
+      "id": "B08",
+      "label": "Propagation"
+    },
+    {
+      "id": "B09",
+      "label": "Cascading"
+    },
+    {
+      "id": "B10",
+      "label": "Recurrence"
+    },
+    {
+      "id": "B11",
+      "label": "Oscillation"
+    },
+    {
+      "id": "B12",
+      "label": "Accumulation"
+    },
+    {
+      "id": "B13",
+      "label": "Degradation"
+    },
+    {
+      "id": "B14",
+      "label": "Recovery"
+    },
+    {
+      "id": "B15",
+      "label": "Adaptation"
+    },
+    {
+      "id": "B16",
+      "label": "Substitution"
+    },
+    {
+      "id": "B17",
+      "label": "Convergence"
+    },
+    {
+      "id": "B18",
+      "label": "Divergence"
+    },
+    {
+      "id": "B19",
+      "label": "Contradiction"
+    },
+    {
+      "id": "B20",
+      "label": "Emergence"
+    }
+  ],
+  "intelligence_engines": [
+    {
+      "id": "E01",
+      "label": "Discovery",
+      "mission": "Detect candidate events from observations and telemetry."
+    },
+    {
+      "id": "E02",
+      "label": "Classification",
+      "mission": "Assign domains, classes and behaviors with uncertainty."
+    },
+    {
+      "id": "E03",
+      "label": "Prediction",
+      "mission": "Forecast possible events; preserve prediction/observation distinction."
+    },
+    {
+      "id": "E04",
+      "label": "Anomaly",
+      "mission": "Detect deviations from declared baselines."
+    },
+    {
+      "id": "E05",
+      "label": "Causal",
+      "mission": "Maintain competing causal hypotheses and test evidence."
+    },
+    {
+      "id": "E06",
+      "label": "Dependency",
+      "mission": "Trace prerequisites, propagation and downstream impact."
+    },
+    {
+      "id": "E07",
+      "label": "Temporal",
+      "mission": "Analyze ordering, duration, deadlines and temporal constraints."
+    },
+    {
+      "id": "E08",
+      "label": "Topological",
+      "mission": "Detect graph structure, reachability and connectivity changes."
+    },
+    {
+      "id": "E09",
+      "label": "Constraint",
+      "mission": "Check invariants, policies and boundary conditions."
+    },
+    {
+      "id": "E10",
+      "label": "Contradiction",
+      "mission": "Detect conflicts among states, claims and evidence."
+    },
+    {
+      "id": "E11",
+      "label": "Risk",
+      "mission": "Assess impact, likelihood, exposure and uncertainty."
+    },
+    {
+      "id": "E12",
+      "label": "Optimization",
+      "mission": "Rank permitted response options under constraints."
+    },
+    {
+      "id": "E13",
+      "label": "Recovery",
+      "mission": "Coordinate safe restoration, rollback and replay."
+    },
+    {
+      "id": "E14",
+      "label": "Verification",
+      "mission": "Verify handling, recovery and closure obligations."
+    },
+    {
+      "id": "E15",
+      "label": "Learning",
+      "mission": "Update taxonomy and models only from governed outcomes."
+    },
+    {
+      "id": "E16",
+      "label": "Unknown-event",
+      "mission": "Quarantine and investigate unmodeled observations."
+    }
+  ],
+  "tga_crosswalk": {
+    "Gs": [
+      "C01",
+      "C02",
+      "C06",
+      "C08",
+      "C09",
+      "C10"
+    ],
+    "Gc": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C07",
+      "C09",
+      "C10"
+    ],
+    "Gd": [
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C10"
+    ],
+    "Gk": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10"
+    ],
+    "Ge": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10"
+    ]
+  },
+  "observation_statuses": [
+    "PREDICTED",
+    "HYPOTHESIZED",
+    "OBSERVED",
+    "UNKNOWN"
+  ],
+  "lifecycle_states": [
+    "DETECTED",
+    "CLASSIFIED",
+    "VALIDATED",
+    "HYPOTHESIZED",
+    "CONFIRMED",
+    "RESPONDING",
+    "RECOVERED",
+    "VERIFIED",
+    "ESCALATED",
+    "UNKNOWN",
+    "CLOSED"
+  ],
+  "severity_levels": [
+    "S0",
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5"
+  ]
+}
