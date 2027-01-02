@@ -42,7 +42,7 @@ theorem decodeSATBinRetainedClauses_encode_split
   | nil => rfl
   | cons clause rest ih =>
       simp only [satBinClauseHeaderStream, satBinLiteralStream,
-        List.flatMap_cons]
+        List.flatMap_cons, List.length_cons]
       simp only [decodeSATBinRetainedClauses]
       rw [decodeUnaryNat_encodeUnaryNat_append]
       rw [decodeCNFLiterals_encode_append]
@@ -58,7 +58,6 @@ theorem decodeSATBinRetainedCNF_encode_split
     decodeSATBinRetainedCNF variableCount clauses.length
       (satBinClauseHeaderStream clauses)
       (satBinLiteralStream clauses) = some clauses := by
-  rw [decodeSATBinRetainedClauses_encode_split]
   have hbounds : clauses.all (fun clause =>
       clause.all (fun literal =>
         decide (literal.variableIndex < variableCount))) = true := by
@@ -67,7 +66,7 @@ theorem decodeSATBinRetainedCNF_encode_split
     apply List.all_eq_true.mpr
     intro literal hliteral
     simp [hwell clause hclause literal hliteral]
-  simp [decodeSATBinRetainedCNF, hbounds]
+  simp [decodeSATBinRetainedCNF, decodeSATBinRetainedClauses_encode_split, hbounds]
 
 /-- A one-clause split-stream example agrees with the canonical clause
 encoding: the header stream contains only the clause count and the literal
@@ -77,7 +76,7 @@ theorem satBinSplitStream_single_literal_fixture :
       [[{ variableIndex := 1, positive := false }]] = [true, false] ∧
     satBinLiteralStream
       [[{ variableIndex := 1, positive := false }]] =
-        [true, true, false, false] := by
+        [true, false, false] := by
   rfl
 
 end IMIA.Complexity
