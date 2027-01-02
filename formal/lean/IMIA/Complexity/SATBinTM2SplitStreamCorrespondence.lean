@@ -41,13 +41,27 @@ theorem decodeSATBinRetainedClauses_encode_split
   induction clauses with
   | nil => rfl
   | cons clause rest ih =>
-      simp only [satBinClauseHeaderStream, satBinLiteralStream,
-        List.flatMap_cons, List.length_cons]
-      simp only [decodeSATBinRetainedClauses]
-      rw [decodeUnaryNat_encodeUnaryNat_append]
-      rw [decodeCNFLiterals_encode_append]
-      simpa [satBinClauseHeaderStream, satBinLiteralStream,
-        List.flatMap_cons] using ih
+      change decodeSATBinRetainedClauses (rest.length + 1)
+        (encodeUnaryNat clause.length ++ satBinClauseHeaderStream rest)
+        (clause.flatMap encodeCNFLiteral ++ satBinLiteralStream rest) =
+        some {
+          clauses := clause :: rest
+          headerSuffix := []
+          literalSuffix := []
+        }
+      have hheader :
+          decodeUnaryNat (encodeUnaryNat clause.length ++
+            satBinClauseHeaderStream rest) =
+            some (clause.length, satBinClauseHeaderStream rest) :=
+        decodeUnaryNat_encodeUnaryNat_append clause.length
+          (satBinClauseHeaderStream rest)
+      have hliterals :
+          decodeCNFLiterals clause.length
+            (clause.flatMap encodeCNFLiteral ++ satBinLiteralStream rest) =
+            some (clause, satBinLiteralStream rest) :=
+        decodeCNFLiterals_encode_append clause (satBinLiteralStream rest)
+      simp only [decodeSATBinRetainedClauses, hheader, hliterals]
+      simpa using ih
 
 /-- If every literal index is within the declared variable range, the
 complete split-stream decoder accepts and returns the original clauses. -/
@@ -77,6 +91,7 @@ theorem satBinSplitStream_single_literal_fixture :
     satBinLiteralStream
       [[{ variableIndex := 1, positive := false }]] =
         [true, false, false] := by
-  rfl
+  simp [satBinClauseHeaderStream, satBinLiteralStream,
+    encodeUnaryNat, encodeCNFLiteral]
 
 end IMIA.Complexity
